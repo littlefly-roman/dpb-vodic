@@ -321,7 +321,11 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       const vynimka = nazov === "Zlaté piesky" || nazov === "Hlavná stanica" || nazov === "Stn. Vinohrady";
       const pz = vynimka ? pred1 : last;
       const pp = pz && polohy[pz.kod] ? { kod: pz.kod, nazov: stanice[pz.kod] || pz.kod, lat: polohy[pz.kod][0], lon: polohy[pz.kod][1] } : null;
-      out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj, pred: pp });
+      // zastávka pred spúšťacou zastávkou: z jej polohy sa električka musí priblížiť (jazda správnym smerom)
+      const iz = spoj.zastavky.length - (vynimka ? 2 : 1);
+      const pz0 = iz >= 1 ? spoj.zastavky[iz - 1] : null;
+      const pp0 = pz0 && polohy[pz0.kod] ? { kod: pz0.kod, nazov: stanice[pz0.kod] || pz0.kod, lat: polohy[pz0.kod][0], lon: polohy[pz0.kod][1] } : null;
+      out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj, pred: pp, pred0: pp0 });
     });
     // Výhybky: podľa KÓDU zastávky (nie názvu). Okno sa ukáže pri odchode zo zastávky; smer = nasledujúca zastávka spoja.
     // okna(zs, i) vráti zoznam smerov, každý smer = jedno okno (ukážu sa postupne, po tlačidle Rozumiem)
@@ -355,6 +359,6 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       }
     });
     out.sort((a, b) => a.t - b.t);
-    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred, vyhybka: x.vyhybka, smer: x.smer, id: x.id }));
+    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred, pred0: x.pred0, vyhybka: x.vyhybka, smer: x.smer, id: x.id }));
   } catch (e) { return []; }
 };
