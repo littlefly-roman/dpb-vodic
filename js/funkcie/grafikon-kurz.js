@@ -291,6 +291,14 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
     ]);
     if (!staniceText || !jr || !sm) return [];
     const stanice = window._parseKV(staniceText);
+    // súradnice zastávok (STANICE.ZS: kód, názov, dĺžka, šírka) – na spúšťanie upozornenia podľa polohy
+    const polohy = {};
+    for (const riadok of staniceText.split("\n")) {
+      const q = riadok.trim().split("\t");
+      if (q.length < 4) continue;
+      const lo = parseFloat(String(q[2]).replace(",", ".")), la = parseFloat(String(q[3]).replace(",", "."));
+      if (isFinite(lo) && isFinite(la)) polohy[q[0].trim()] = [la, lo];
+    }
     const smMapa = window._parseSM(sm);
     const spoje = window._parseSpoje(window._extractObeh(jr, "#" + String(linka).padStart(3, "0") + kn + typDna));
     if (!spoje.length) return [];
@@ -307,9 +315,12 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       const kolaj = window.getKolajInfo(linka, parseInt(kn), typDna, nazov, prva.time.substring(0, 5), stanice[prva.kod] || "");
       if (!kolaj) return;
       const tt = t % 86400;
-      out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj });
+      // predposledná zastávka spoja (tá pred obratiskom) – presná zastávka daného smeru podľa kódu v spoji
+      const pz = spoj.zastavky.length > 1 ? spoj.zastavky[spoj.zastavky.length - 2] : null;
+      const pp = pz && polohy[pz.kod] ? { kod: pz.kod, nazov: stanice[pz.kod] || pz.kod, lat: polohy[pz.kod][0], lon: polohy[pz.kod][1] } : null;
+      out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj, pred: pp });
     });
     out.sort((a, b) => a.t - b.t);
-    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj }));
+    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred }));
   } catch (e) { return []; }
 };

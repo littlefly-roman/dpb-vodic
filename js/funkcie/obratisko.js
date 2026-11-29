@@ -9,13 +9,14 @@
   var CHIPS = [[180, "3 min"], [120, "2 min"], [90, "1,5 min"], [60, "1 min"], [30, "30 s"]];
   var POP = { 180: "3 minúty", 120: "2 minúty", 90: "1,5 minúty", 60: "1 minútu", 30: "30 sekúnd" };
   var IK = '<svg width="{S}" height="{S}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21 9 3M20 21 15 3M6.5 9h11M5.2 15h13.6"/></svg>';
-  var NAST = { zvuk: true, vibr: false, predstih: [120], on: false, reg: {} };
+  var NAST = { zvuk: true, vibr: false, predstih: [120], on: false, reg: {}, spust: "cas" };
   try {
     var u = JSON.parse(localStorage.getItem(KL) || "{}");
     if (typeof u.zvuk === "boolean") NAST.zvuk = u.zvuk;
     if (typeof u.vibr === "boolean") NAST.vibr = u.vibr;
     if (Array.isArray(u.predstih)) NAST.predstih = u.predstih.filter(function (x) { return typeof x === "number"; });
     if (typeof u.on === "boolean") NAST.on = u.on;
+    if (u.spust === "cas" || u.spust === "poloha" || u.spust === "oboje") NAST.spust = u.spust;
     if (u.reg && typeof u.reg === "object") NAST.reg = u.reg;
   } catch (e) {}
   function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} }
@@ -29,6 +30,53 @@
     var n = new Date(), now = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(), d = sekHms(cas);
     if (d < 4 * 3600 && now > 12 * 3600) d += 86400;
     return d - now;
+  }
+
+  // ── poloha (GPS): upozornenie po príchode na predposlednú zastávku pred obratiskom ──
+  var SPUST = [["cas", "Podľa času"], ["poloha", "Podľa polohy"], ["oboje", "Oboje"]];
+  var POLOHA_R = 25;            // m od zastávky
+  var OKNO_PRED = 1500, OKNO_PO = 600;   // s pred / po plánovanom príchode na konečnú, v ktorých sa poloha vyhodnocuje
+  var gps = { id: null, last: null, t: 0, hlasene: false }, hotove = {}, ukazane = {};
+  function dm(a1, o1, a2, o2) {
+    var x = (o2 - o1) * Math.PI / 180 * Math.cos((a1 + a2) / 2 * Math.PI / 180), y = (a2 - a1) * Math.PI / 180;
+    return 6371000 * Math.sqrt(x * x + y * y);
+  }
+  function gpsOk() { return !!gps.last && Date.now() - gps.t < 20000 && gps.last.accuracy < 30; }
+  function gpsStart() {
+    if (gps.id != null || !navigator.geolocation) return;
+    try {
+      gps.id = navigator.geolocation.watchPosition(function (p) {
+        gps.last = p.coords; gps.t = Date.now(); naPolohe();
+      }, function (e) {
+        if (e && e.code === 1 && !gps.hlasene) {
+          gps.hlasene = true;
+          if (window._showToast) window._showToast("Poloha nie je povolená, upozornenie ide podľa času", 3500);
+        }
+      }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    } catch (e) {}
+  }
+  function gpsStop() {
+    if (gps.id != null) { try { navigator.geolocation.clearWatch(gps.id); } catch (e) {} }
+    gps.id = null; gps.last = null;
+  }
+  function naPolohe() {
+    if (!NAST.on || NAST.spust === "cas") return;
+    var c = gps.last; if (!c || c.accuracy >= 30) return;
+    Object.keys(NAST.reg).forEach(function (key) {
+      var z = NAST.reg[key], arr = hotove[key];
+      if (!z || !arr || skoncila(z)) return;
+      arr.forEach(function (a) {
+        if (!a.pred) return;
+        var kc = key + "|" + a.cas;
+        if (ukazane[kc]) return;
+        var zo = zostava(a.cas);
+        if (zo > OKNO_PRED || zo < -OKNO_PO) return;
+        if (dm(c.latitude, c.longitude, a.pred.lat, a.pred.lon) > POLOHA_R) return;
+        ukazane[kc] = 1;
+        signal(NAST.predstih[0] || 120);
+        ukazOkno({ pred: 0, nazov: a.nazov, kolaj: a.kolaj });
+      });
+    });
   }
 
   // ── príchody (z grafikonu), cache podľa kľúča služby ──
@@ -66,7 +114,7 @@
       '<div style="font-size:1.0625rem;color:var(--text-2)">Nasledujúci prejazd obratiskom</div>' +
       '<div style="font-size:1.375rem;font-weight:700;margin:2px 0 0">' + (p.nazov || "") + '</div>' +
       '<div style="font-size:1.75rem;font-weight:800;line-height:1.15;margin:12px 0 16px">cez ' + velke(p.kolaj) + '.</div>';
-    var b = el("button", "width:100%;min-height:52px;border-radius:14px;border:0;background:var(--red);color:#fff;font:inherit;font-size:1rem;font-weight:600;cursor:pointer", "Rozumiem");
+    var b = el("button", "width:100%;min-height:52px;border-radius:14px;border:0;background:var(--text-1);color:var(--surface);font:inherit;font-size:1rem;font-weight:600;cursor:pointer", "Rozumiem");
     b.type = "button"; b.className = "obr-rozumiem";
     b.addEventListener("click", zavriOkno);
     box.appendChild(b);
@@ -112,14 +160,30 @@
     var bg = el("div", ""); bg.className = "odp-okno-bg"; bg.style.zIndex = "100002";
     var ok = el("div", ""); ok.className = "odp-okno";
     function kresli() {
-      ok.innerHTML = '<div class="odp-okno-h">Obratisko – koľko pred koncom jazdy</div>' +
+      var pop = "font-size:0.8125rem;color:var(--text-3);margin:0 0 6px";
+      ok.innerHTML = '<div class="odp-okno-h">Obratisko: kedy upozorniť</div>' +
+        '<div style="' + pop + '">Spustiť</div>' +
+        '<div class="odp-chips" style="margin-bottom:8px">' + SPUST.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.spust === c[0] ? " odp-chip-on" : "") + '" data-sp="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
+        '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: okno sa ukáže po príchode na predposlednú zastávku pred obratiskom. Bez GPS sa použije čas. Zatvorí sa len tlačidlom Rozumiem.</div>' +
+        '<div style="' + pop + '">Koľko pred koncom jazdy (platí pre Podľa času a Oboje)</div>' +
         '<div class="odp-chips" style="margin-bottom:14px">' + CHIPS.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.predstih.indexOf(c[0]) >= 0 ? " odp-chip-on" : "") + '" data-st="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div>' +
-        '<button type="button" class="odp-okno-zavri">Hotovo</button>';
-      ok.querySelectorAll(".odp-chip").forEach(function (b) {
+        '<button type="button" class="odp-okno-zavri" style="background:var(--text-1);color:var(--surface)">Hotovo</button>';
+      ok.querySelectorAll(".odp-chip[data-st]").forEach(function (b) {
         b.addEventListener("click", function () {
           var st = +b.getAttribute("data-st");
           NAST.predstih = [st]; signal(st, true);
           uloz(); kresli();
+        });
+      });
+      ok.querySelectorAll(".odp-chip[data-sp]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          NAST.spust = b.getAttribute("data-sp"); uloz();
+          if (NAST.spust !== "cas") {
+            // povolenie polohy sa pýta pri ťuknutí (nie až v službe)
+            try { navigator.geolocation.getCurrentPosition(function () {}, function () {}, { timeout: 10000 }); } catch (e) {}
+            if (NAST.on) tik();
+          } else gpsStop();
+          kresli();
         });
       });
       ok.querySelector(".odp-okno-zavri").addEventListener("click", function () { bg.remove(); });
@@ -145,7 +209,7 @@
   }
 
   function prepni(zap) {
-    NAST.on = !!zap; uloz(); obnovBtn(); if (zap) tik();
+    NAST.on = !!zap; uloz(); obnovBtn(); if (zap) tik(); else gpsStop();
   }
   function registruj(s) {
     var k = (s && s._karta) || {};
@@ -188,7 +252,7 @@
         var sk = skoncilaS(s), zap = zapnute() && !sk;
         r.disabled = sk; r.style.opacity = sk ? ".4" : "";
         r.style.borderColor = zap ? "var(--red)" : "var(--border)";
-        r.innerHTML = '<span style="font-weight:700">' + (sk ? "Služba skončila" : zap ? "Zapnuté" : "Vypnuté") + ' · ' + (NAST.predstih.map(function (p) { return p >= 60 ? (p / 60 + "").replace(".", ",") + " min" : p + " s"; }).join(", ") || "bez času") + ' pred koncom jazdy</span>';
+        r.innerHTML = '<span style="font-weight:700">' + (sk ? "Služba skončila" : zap ? "Zapnuté" : "Vypnuté") + ' · ' + (NAST.predstih.map(function (p) { return p >= 60 ? (p / 60 + "").replace(".", ",") + " min" : p + " s"; }).join(", ") || "bez času") + ' pred koncom jazdy' + (NAST.spust === "poloha" ? " · podľa polohy" : NAST.spust === "oboje" ? " · čas aj poloha" : "") + '</span>';
       }
       kresli();
       podrz(r, function () { if (skoncilaS(s)) return; prepni(!zapnute()); kresli(); }, nastavenia);
@@ -205,19 +269,24 @@
     vykonaj();
   }
   function vykonaj() {
-    if (!NAST.on) { clearInterval(tm); tm = null; return; }
+    if (!NAST.on) { clearInterval(tm); tm = null; gpsStop(); return; }
+    if (NAST.spust !== "cas") gpsStart(); else gpsStop();
     var dnes = dnesKey(), zmena = false;
     Object.keys(NAST.reg).forEach(function (key) {
       var z = NAST.reg[key];
       if (!z || z.d !== dnes) { delete NAST.reg[key]; zmena = true; return; }
       if (skoncila(z)) return;
       priechodyKey(key, z).then(function (arr) {
+        hotove[key] = arr || [];
         (arr || []).forEach(function (a) {
-          var zo = zostava(a.cas);
+          var kc = key + "|" + a.cas, zo = zostava(a.cas);
           NAST.predstih.forEach(function (p) {
-            var id = key + "|" + a.cas + "|" + p;
+            var id = kc + "|" + p;
             if (odpal[id] || zo > p || zo <= p - 20) return;
+            if (NAST.spust === "poloha" && gpsOk()) return;   // rozhoduje poloha, čas je len záloha pri výpadku GPS
             odpal[id] = 1;
+            if (ukazane[kc]) return;                           // okno už ukázala poloha
+            ukazane[kc] = 1;
             signal(p); ukazOkno({ pred: p, nazov: a.nazov, kolaj: a.kolaj });
           });
         });
@@ -228,7 +297,7 @@
   if (NAST.on) setTimeout(tik, 1500);
 
   function zrusVsetko() {
-    NAST.on = false; NAST.reg = {}; odpal = {}; uloz();
+    NAST.on = false; NAST.reg = {}; odpal = {}; ukazane = {}; hotove = {}; uloz(); gpsStop();
     if (tm) { clearInterval(tm); tm = null; }
     zavriOkno(); obnovBtn();
   }
