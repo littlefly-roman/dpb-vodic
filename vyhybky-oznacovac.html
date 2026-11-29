@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Označovač výhybiek</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --fg:#0d0f14; --bg:#fff; --mute:#666; --line:#ddd; --soft:#f1f3f6; }
+  html,body { height:100%; margin:0; }
+  body { display:flex; flex-direction:column; font:15px/1.35 system-ui,sans-serif; color:var(--fg); background:var(--bg); }
+  #bar { padding:8px 10px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #bar h1 { font-size:15px; margin:0; flex:1 1 100%; }
+  button, .btn { font:inherit; font-weight:600; background:var(--fg); color:#fff; border:0; border-radius:10px; padding:9px 13px; cursor:pointer; }
+  button.sec, .btn.sec { background:var(--soft); color:var(--fg); }
+  label.chk { display:inline-flex; gap:5px; align-items:center; }
+  #hint { flex:1 1 100%; color:var(--mute); font-size:13px; }
+  #map { flex:1; min-height:200px; }
+  #panel { max-height:34vh; overflow:auto; border-top:1px solid var(--line); background:var(--bg); }
+  #panelh { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 10px; position:sticky; top:0; background:var(--bg); border-bottom:1px solid var(--line); }
+  #cnt { flex:1 1 auto; font-weight:600; }
+  .row { display:flex; gap:10px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--line); }
+  .row .n { flex:0 0 26px; height:26px; line-height:26px; text-align:center; border-radius:50%; background:var(--fg); color:#fff; font-size:12px; font-weight:700; }
+  .row .t { flex:1; min-width:0; }
+  .row .t small { color:var(--mute); display:block; }
+  .row.empty .t { color:var(--mute); }
+  .mk { width:28px; height:28px; line-height:24px; text-align:center; border-radius:50%; background:var(--fg); color:#fff; font-weight:700; font-size:12px; border:2px solid #fff; box-shadow:0 0 3px rgba(0,0,0,.6); box-sizing:border-box; }
+  .pp input[type=text] { width:200px; font:inherit; padding:7px; border:1px solid var(--line); border-radius:8px; box-sizing:border-box; }
+  .pp .bt { display:flex; gap:6px; margin-top:8px; }
+  .pp .bt button { padding:7px 10px; font-size:14px; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>Označovač výhybiek</h1>
+  <button id="loc" type="button">Moja poloha</button>
+  <label class="chk"><input id="rail" type="checkbox" checked> trať (OpenRailwayMap)</label>
+  <div id="hint">Ťukni na mapu na mieste výhybky. Potom napíš popis (napr. „Račianske mýto, smer Blumentál") a ulož. Značky sa ukladajú len v tomto telefóne alebo prehliadači.</div>
+</div>
+<div id="map"></div>
+<div id="panel">
+  <div id="panelh">
+    <span id="cnt">0 výhybiek</span>
+    <button id="exp" type="button">Exportovať</button>
+    <button id="cpy" type="button" class="sec">Kopírovať</button>
+    <label class="btn sec">Načítať<input id="imp" type="file" accept=".json,application/json,text/plain" hidden></label>
+    <button id="clr" type="button" class="sec">Zmazať všetko</button>
+  </div>
+  <div id="list"></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var KEY = "vyhybky-znacky";
+  var data = [];
+  try { data = JSON.parse(localStorage.getItem(KEY) || "[]") || []; } catch (e) { data = []; }
+  if (!Array.isArray(data)) data = [];
+
+  var map = L.map("map", { zoomControl: true }).setView([48.1486, 17.1077], 13);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(map);
+  var railLayer = L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", { maxZoom: 19, opacity: 0.85, attribution: "&copy; OpenRailwayMap" }).addTo(map);
+  document.getElementById("rail").addEventListener("change", function (e) {
+    if (e.target.checked) railLayer.addTo(map); else map.removeLayer(railLayer);
+  });
+
+  var markers = {};
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function idx(id) { for (var i = 0; i < data.length; i++) if (data[i].id === id) return i; return -1; }
+
+  function popupHtml(z) {
+    return '<div class="pp"><input type="text" id="p-' + z.id + '" value="' + esc(z.popis) + '" placeholder="Popis výhybky">' +
+      '<div class="bt"><button type="button" data-ok="' + z.id + '">Uložiť</button>' +
+      '<button type="button" class="sec" data-del="' + z.id + '">Zmazať</button></div>' +
+      '<small style="color:#666">Značku môžeš presunúť ťahaním.</small></div>';
+  }
+  function makeMarker(z) {
+    var m = L.marker([z.lat, z.lon], { draggable: true, icon: L.divIcon({ className: "", html: '<div class="mk">' + (idx(z.id) + 1) + '</div>', iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map);
+    m.bindPopup(function () { return popupHtml(z); });
+    m.on("dragend", function () { var p = m.getLatLng(); z.lat = +p.lat.toFixed(7); z.lon = +p.lng.toFixed(7); save(); render(); });
+    markers[z.id] = m;
+    return m;
+  }
+  function render() {
+    Object.keys(markers).forEach(function (k) { map.removeLayer(markers[k]); });
+    markers = {};
+    data.forEach(makeMarker);
+    document.getElementById("cnt").textContent = data.length + (data.length === 1 ? " výhybka" : data.length >= 2 && data.length <= 4 ? " výhybky" : " výhybiek");
+    var l = document.getElementById("list");
+    if (!data.length) { l.innerHTML = '<div class="row empty"><div class="t">Zatiaľ nič. Ťukni na mapu.</div></div>'; return; }
+    l.innerHTML = data.map(function (z, i) {
+      return '<div class="row" data-id="' + z.id + '"><div class="n">' + (i + 1) + '</div><div class="t">' + esc(z.popis || "(bez popisu)") +
+        '<small>' + z.lat.toFixed(6) + ', ' + z.lon.toFixed(6) + '</small></div></div>';
+    }).join("");
+  }
+  document.getElementById("list").addEventListener("click", function (e) {
+    var r = e.target.closest(".row[data-id]"); if (!r) return;
+    var z = data[idx(r.getAttribute("data-id"))]; if (!z) return;
+    map.setView([z.lat, z.lon], Math.max(map.getZoom(), 18));
+    if (markers[z.id]) markers[z.id].openPopup();
+  });
+
+  map.on("click", function (e) {
+    var z = { id: "v" + Date.now().toString(36) + Math.floor(Math.random() * 1000), lat: +e.latlng.lat.toFixed(7), lon: +e.latlng.lng.toFixed(7), popis: "", vytvorene: new Date().toISOString() };
+    data.push(z); save(); render();
+    if (markers[z.id]) markers[z.id].openPopup();
+  });
+  map.on("popupopen", function (ev) {
+    var el = ev.popup.getElement(); if (!el) return;
+    var ok = el.querySelector("[data-ok]"), del = el.querySelector("[data-del]");
+    if (ok) ok.addEventListener("click", function () {
+      var id = ok.getAttribute("data-ok"), i = idx(id), inp = document.getElementById("p-" + id);
+      if (i >= 0 && inp) { data[i].popis = inp.value.trim(); save(); map.closePopup(); render(); }
+    });
+    if (del) del.addEventListener("click", function () {
+      var j = idx(del.getAttribute("data-del"));
+      if (j >= 0) { data.splice(j, 1); save(); map.closePopup(); render(); }
+    });
+  });
+
+  document.getElementById("loc").addEventListener("click", function () {
+    if (!navigator.geolocation) { alert("Poloha nie je dostupná."); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      map.setView([p.coords.latitude, p.coords.longitude], 18);
+    }, function () { alert("Polohu sa nepodarilo zistiť. Skontroluj povolenie polohy."); }, { enableHighAccuracy: true, timeout: 15000 });
+  });
+
+  function exportText() { return JSON.stringify({ typ: "vyhybky", verzia: 1, vyhybky: data.map(function (z) { return { popis: z.popis, lat: z.lat, lon: z.lon }; }) }, null, 1); }
+  document.getElementById("exp").addEventListener("click", function () {
+    var b = new Blob([exportText()], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = "vyhybky-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
+  document.getElementById("cpy").addEventListener("click", function () {
+    var t = exportText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { alert("Skopírované. Vlož to do správy."); }, function () { prompt("Skopíruj text:", t); });
+    } else prompt("Skopíruj text:", t);
+  });
+  document.getElementById("imp").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var j = JSON.parse(r.result), arr = Array.isArray(j) ? j : j.vyhybky;
+        if (!Array.isArray(arr)) throw 0;
+        arr.forEach(function (z) {
+          if (typeof z.lat === "number" && typeof z.lon === "number")
+            data.push({ id: "v" + Date.now().toString(36) + Math.floor(Math.random() * 100000), lat: z.lat, lon: z.lon, popis: z.popis || "", vytvorene: new Date().toISOString() });
+        });
+        save(); render(); fit();
+      } catch (x) { alert("Súbor sa nepodarilo načítať."); }
+    };
+    r.readAsText(f); e.target.value = "";
+  });
+  document.getElementById("clr").addEventListener("click", function () {
+    if (data.length && confirm("Zmazať všetkých " + data.length + " značiek?")) { data = []; save(); render(); }
+  });
+
+  function fit() {
+    if (data.length) map.fitBounds(L.latLngBounds(data.map(function (z) { return [z.lat, z.lon]; })).pad(0.2), { maxZoom: 17 });
+  }
+  render(); fit();
+})();
+</script>
+</body>
+</html>
