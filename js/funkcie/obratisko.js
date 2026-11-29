@@ -42,6 +42,20 @@
     return 6371000 * Math.sqrt(x * x + y * y);
   }
   function gpsOk() { return !!gps.last && Date.now() - gps.t < 20000 && gps.last.accuracy < 30; }
+  // červená ikona GPS: ukáže sa, keď je zapnuté upozornenie podľa polohy/oboje a GPS nie je k dispozícii
+  var ikona = null;
+  function gpsIkona() {
+    var treba = NAST.on && NAST.spust !== "cas" && !gpsOk();
+    if (!treba) { if (ikona) ikona.style.display = "none"; return; }
+    if (!ikona) {
+      ikona = document.createElement("div");
+      ikona.setAttribute("aria-label", "GPS nie je k dispozícii");
+      ikona.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:9000;width:34px;height:34px;border-radius:50%;background:var(--surface,#fff);box-shadow:0 1px 6px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;pointer-events:none";
+      ikona.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red,#e8001a)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/><path d="M4 4l16 16"/></svg>';
+      document.body.appendChild(ikona);
+    }
+    ikona.style.display = "flex";
+  }
   function gpsStart() {
     if (gps.id != null || !navigator.geolocation) return;
     try {
@@ -164,7 +178,7 @@
       ok.innerHTML = '<div class="odp-okno-h">Obratisko: kedy upozorniť</div>' +
         '<div style="' + pop + '">Spustiť</div>' +
         '<div class="odp-chips" style="margin-bottom:8px">' + SPUST.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.spust === c[0] ? " odp-chip-on" : "") + '" data-sp="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
-        '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: okno sa ukáže po príchode na predposlednú zastávku pred obratiskom. Bez GPS sa použije čas. Zatvorí sa len tlačidlom Rozumiem.</div>' +
+        '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: len poloha, okno sa ukáže po príchode na predposlednú zastávku pred obratiskom. Pri výpadku GPS sa ukáže červená ikona a upozornenie nepríde. Zatvorí sa len tlačidlom Rozumiem.</div>' +
         '<div style="' + pop + '">Koľko pred koncom jazdy (platí pre Podľa času a Oboje)</div>' +
         '<div class="odp-chips" style="margin-bottom:14px">' + CHIPS.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.predstih.indexOf(c[0]) >= 0 ? " odp-chip-on" : "") + '" data-st="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div>' +
         '<button type="button" class="odp-okno-zavri" style="background:var(--text-1);color:var(--surface)">Hotovo</button>';
@@ -269,8 +283,9 @@
     vykonaj();
   }
   function vykonaj() {
-    if (!NAST.on) { clearInterval(tm); tm = null; gpsStop(); return; }
+    if (!NAST.on) { clearInterval(tm); tm = null; gpsStop(); gpsIkona(); return; }
     if (NAST.spust !== "cas") gpsStart(); else gpsStop();
+    gpsIkona();
     var dnes = dnesKey(), zmena = false;
     Object.keys(NAST.reg).forEach(function (key) {
       var z = NAST.reg[key];
@@ -283,7 +298,7 @@
           NAST.predstih.forEach(function (p) {
             var id = kc + "|" + p;
             if (odpal[id] || zo > p || zo <= p - 20) return;
-            if (NAST.spust === "poloha" && gpsOk()) return;   // rozhoduje poloha, čas je len záloha pri výpadku GPS
+            if (NAST.spust === "poloha") return;               // len poloha, čas sa nepoužije
             odpal[id] = 1;
             if (ukazane[kc]) return;                           // okno už ukázala poloha
             ukazane[kc] = 1;
