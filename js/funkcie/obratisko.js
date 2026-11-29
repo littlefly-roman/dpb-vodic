@@ -36,8 +36,9 @@
   var SPUST = [["cas", "Podľa času"], ["poloha", "Podľa polohy"], ["oboje", "Oboje"]];
   var POLOHA_R = 25;            // m od zastávky
   var OKNO_PRED = 1500, OKNO_PO = 600;   // s pred / po plánovanom príchode na konečnú, v ktorých sa poloha vyhodnocuje
-  var gps = { id: null, last: null, t: 0, hlasene: false }, hotove = {}, ukazane = {}, videne = {};
-  var ODCHOD_R = 40;            // m: vzdialenosť od zastávky, od ktorej sa ráta odchod
+  var gps = { id: null, last: null, t: 0, hlasene: false }, hotove = {}, ukazane = {}, videne = {}, daleko = {};
+  var ODCHOD_R = 40, PRIBLIZ_R = 60;   // PRIBLIZ_R: obratisko sa ukáže, len keď sa električka k zastávke priblížila zďaleka (nie keď od nej odchádza)
+             // m: vzdialenosť od zastávky, od ktorej sa ráta odchod
   function dm(a1, o1, a2, o2) {
     var x = (o2 - o1) * Math.PI / 180 * Math.cos((a1 + a2) / 2 * Math.PI / 180), y = (a2 - a1) * Math.PI / 180;
     return 6371000 * Math.sqrt(x * x + y * y);
@@ -91,7 +92,11 @@
           // výhybka sa ukáže pri odchode: najprv musí byť pri zastávke, potom sa od nej vzdialiť
           if (vz <= POLOHA_R) { videne[kc] = 1; return; }
           if (!videne[kc] || vz < ODCHOD_R) return;
-        } else if (vz > POLOHA_R) return;
+        } else {
+          // obratisko: najprv musí byť električka ďalej od zastávky, až potom blízko (pri odchode z konečnej sa už neukáže)
+          if (vz > PRIBLIZ_R) { daleko[kc] = 1; return; }
+          if (vz > POLOHA_R || !daleko[kc]) return;
+        }
         ukazane[kc] = 1;
         signal(NAST.predstih[0] || 120);
         ukazOkno({ pred: 0, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer });
@@ -321,7 +326,7 @@
   if (NAST.on) setTimeout(tik, 1500);
 
   function zrusVsetko() {
-    NAST.on = false; NAST.reg = {}; odpal = {}; ukazane = {}; videne = {}; hotove = {}; uloz(); gpsStop();
+    NAST.on = false; NAST.reg = {}; odpal = {}; ukazane = {}; videne = {}; daleko = {}; hotove = {}; uloz(); gpsStop();
     if (tm) { clearInterval(tm); tm = null; }
     zavriOkno(); obnovBtn();
   }
