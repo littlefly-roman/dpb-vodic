@@ -1,0 +1,271 @@
+{
+ "typ": "vyhybky",
+ "verzia": 1,
+ "vyhybky": [
+  {
+   "popis": "Kútiky; obratisko Kútiky/Dolné Krčace",
+   "lat": 48.1657368,
+   "lon": 17.0464066
+  },
+  {
+   "popis": "obratisko Kútiky;vonkajšia/vnútorná koľaj",
+   "lat": 48.1662859,
+   "lon": 17.0460123
+  },
+  {
+   "popis": "obratisko Kútiky-vonkajšia koľaj;Dolné Krčace, Kútiky",
+   "lat": 48.1668624,
+   "lon": 17.0464629
+  },
+  {
+   "popis": "Pri kríži;obratisko Pri kíži koľaj č.3/koľaje č. 2/1",
+   "lat": 48.1956862,
+   "lon": 17.0336553
+  },
+  {
+   "popis": "obratisko Pri kríži koľaje č. 2/1; koľaj č.2/koľaj č. 1",
+   "lat": 48.1958255,
+   "lon": 17.0336983
+  },
+  {
+   "popis": "Dolné Krčace; Kútiky/obratisko Kútiky",
+   "lat": 48.166294,
+   "lon": 17.0465621
+  },
+  {
+   "popis": "Kráľovské údolie; Kapucínska/Chatám Sófer",
+   "lat": 48.1418074,
+   "lon": 17.0904404
+  },
+  {
+   "popis": "Chatám Sófer; Kráľovské údolie/Kapucínska",
+   "lat": 48.1412676,
+   "lon": 17.0923179
+  },
+  {
+   "popis": "Most SNP; Jesenského/Šafárikovo nám.",
+   "lat": 48.1398795,
+   "lon": 17.1093446
+  },
+  {
+   "popis": "Šafárikovo nám.; Jesenského/Centrum",
+   "lat": 48.1433192,
+   "lon": 17.1133035
+  },
+  {
+   "popis": "Jesenského; Centrum/Šafárikovo nám.",
+   "lat": 48.1432799,
+   "lon": 17.1128932
+  },
+  {
+   "popis": "Štúrova;Šafárikovo nám./Jesenského",
+   "lat": 48.1435432,
+   "lon": 17.1130353
+  },
+  {
+   "popis": "Štúrova; Centrum(nám SNP)/Centrum(Kamenné nám)",
+   "lat": 48.1438924,
+   "lon": 17.1129736
+  },
+  {
+   "popis": "Centrum(nám SNP); Kapucínska/Poštová",
+   "lat": 48.1455146,
+   "lon": 17.1102244
+  },
+  {
+   "popis": "Centrum(nám. SNP); Centrum(Kamenné nám)/Štúrova",
+   "lat": 48.1448233,
+   "lon": 17.1123782
+  },
+  {
+   "popis": "Centrum(Kamenné nám); Štúrova/ Centrum(nám.SNP)",
+   "lat": 48.1449236,
+   "lon": 17.1130139
+  },
+  {
+   "popis": "Kapucínska; Poštová/Centrum(nám. SNP)",
+   "lat": 48.1458203,
+   "lon": 17.1067911
+  },
+  {
+   "popis": "Poštová; Centrum(nám. SNP)/Kapucínska",
+   "lat": 48.1465331,
+   "lon": 17.1084568
+  },
+  {
+   "popis": "Mariánska; Americké nám>Blumentál/Americké nám>Krížna",
+   "lat": 48.1502839,
+   "lon": 17.117579
+  },
+  {
+   "popis": "Vysoká; STU>Hlavná stanica/Blumentál",
+   "lat": 48.151455,
+   "lon": 17.1165195
+  },
+  {
+   "popis": "Úrad vlády;Blumentál/STU>Obchodná",
+   "lat": 48.1523951,
+   "lon": 17.1153608
+  },
+  {
+   "popis": "Pod stanicou; obratisko Hlavná stanica koľaj č.3/ koľaje č 2/1",
+   "lat": 48.1574054,
+   "lon": 17.1069816
+  },
+  {
+   "popis": "obratisko Hlavná stanica koľaje č. 2/1; koľaj č. 2/koľaj č. 1",
+   "lat": 48.1575092,
+   "lon": 17.1072042
+  },
+  {
+   "popis": "Floriánske nám.; STU>Obchodná/STU>Hlavná stanica",
+   "lat": 48.1525701,
+   "lon": 17.1181422
+  },
+  {
+   "popis": "Blumentál;Americké nám./Floriánske nám.",
+   "lat": 48.1532756,
+   "lon": 17.1187109
+  },
+  {
+   "popis": "Blumentál; Račianske Mýto/Vazovova",
+   "lat": 48.1541584,
+   "lon": 17.1190515
+  },
+  {
+   "popis": "Vazovova; Krížna/Americké nám.",
+   "lat": 48.153743,
+   "lon": 17.1215111
+  },
+  {
+   "popis": "Krížna; Trnavské Mýto>Vajnorská/Trnavské Mýto>Ružinov",
+   "lat": 48.1571379,
+   "lon": 17.1267495
+  },
+  {
+   "popis": "Račianske Mýto;Vazovova/Blumentál",
+   "lat": 48.1548396,
+   "lon": 17.1192071
+  },
+  {
+   "popis": "Vazovova;Blumentál/Račianske Mýto",
+   "lat": 48.1544636,
+   "lon": 17.1197489
+  },
+  {
+   "popis": "Krížna;Americké nám/Vazovova",
+   "lat": 48.1537241,
+   "lon": 17.1223855
+  },
+  {
+   "popis": "Astronomická; obratisko Astronomická vnútorná/vonkajšia koľaj",
+   "lat": 48.1586561,
+   "lon": 17.1786019
+  },
+  {
+   "popis": "Kuchajda; Odborárska/obratisko Stn. Nové Mesto",
+   "lat": 48.1720486,
+   "lon": 17.1414828
+  },
+  {
+   "popis": "obratisko Stn. Nové Mesto;obratisko Stn. Nové Mesto vnútorná/vonkajšia koľaj",
+   "lat": 48.1712538,
+   "lon": 17.1448651
+  },
+  {
+   "popis": "obratisko Stn. Nové Mesto; Kuchajda/Odborárska",
+   "lat": 48.1721238,
+   "lon": 17.1419924
+  },
+  {
+   "popis": "Odborárska; obratisko Stn. Nové Mesto/Kuchajda",
+   "lat": 48.1724675,
+   "lon": 17.1418262
+  },
+  {
+   "popis": "Magnetová; Jurajov Dvor/Depo Jurajov Dvor",
+   "lat": 48.1818846,
+   "lon": 17.1604809
+  },
+  {
+   "popis": "Depo Jurajov Dvor; Magnetová/Jurajov Dvor",
+   "lat": 48.1816358,
+   "lon": 17.1613017
+  },
+  {
+   "popis": "Zlaté Piesky; Obratisko Zlaté Piesky vnútorná/vonkajšia koľaj",
+   "lat": 48.1894936,
+   "lon": 17.1835908
+  },
+  {
+   "popis": "Jurajov Dvor;Depo Jurajov Dvor/Magnetová",
+   "lat": 48.1822731,
+   "lon": 17.161527
+  },
+  {
+   "popis": "nám. Biely kríž; obratisko Stn.Vinohrady vnútorná koľaj/Stn. Vinohrady",
+   "lat": 48.1854471,
+   "lon": 17.1331733
+  },
+  {
+   "popis": "Stn. Vinohrady; obratisko  Stn.Vinohrady vonkajšia koľaj/Krasňany",
+   "lat": 48.1860216,
+   "lon": 17.1337768
+  },
+  {
+   "popis": "Krasňany;Dp.Krasňany/Depo Krasňany",
+   "lat": 48.1875986,
+   "lon": 17.1349999
+  },
+  {
+   "popis": "Dp. Krasňany; Depo Krasňany/Stn. Vinohrady",
+   "lat": 48.1879933,
+   "lon": 17.1347237
+  },
+  {
+   "popis": "Depo Krasňany;Stn.Vinohrady/Dp. Krasňany",
+   "lat": 48.1880695,
+   "lon": 17.1353272
+  },
+  {
+   "popis": "Komisárky; obratisko Komisárky koľaje 1/3/koľaj 2",
+   "lat": 48.2166403,
+   "lon": 17.1672723
+  },
+  {
+   "popis": "obratisko Komisárky koľaje 1/3; koľaj 1/koľaj2",
+   "lat": 48.2168114,
+   "lon": 17.1674654
+  },
+  {
+   "popis": "Americké nám; Vazovova/Krížna",
+   "lat": 48.153166,
+   "lon": 17.1216962
+  },
+  {
+   "popis": "Južné mesto; úvrať Južné mesto/obratisko Južné mesto",
+   "lat": 48.0922802,
+   "lon": 17.1091434
+  },
+  {
+   "popis": "obratisko Južné mesto;vnutorna kolaj/vonkajsia kolaj",
+   "lat": 48.0911429,
+   "lon": 17.1085399
+  },
+  {
+   "popis": "Kapucínska;Chatám Sófer/Kráľovské údolie",
+   "lat": 48.1418319,
+   "lon": 17.0920417
+  },
+  {
+   "popis": "Jesenského; nám.L.Stúra>Šafarikovo/nám. L .Stura>Most SNP",
+   "lat": 48.1406986,
+   "lon": 17.1096987
+  },
+  {
+   "popis": "vjazd do tunela",
+   "lat": 48.1442303,
+   "lon": 17.1026605
+  }
+ ]
+}

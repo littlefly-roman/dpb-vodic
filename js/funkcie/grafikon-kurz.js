@@ -327,51 +327,58 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       const pp0 = pz0 && polohy[pz0.kod] ? { kod: pz0.kod, nazov: stanice[pz0.kod] || pz0.kod, lat: polohy[pz0.kod][0], lon: polohy[pz0.kod][1] } : null;
       out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj, pred: pp, pred0: pp0 });
     });
-    // Výhybky: podľa KÓDU zastávky (nie názvu). Okno sa ukáže pri odchode zo zastávky; smer = nasledujúca zastávka spoja.
-    // okna(zs, i) vráti zoznam smerov, každý smer = jedno okno (ukážu sa postupne, po tlačidle Rozumiem)
-    const VYHYBKY = {
-      // Dp Krasňany: jedna výhybka, smer = nasledujúca zastávka
-      "091002": (zs, i) => [nmz(zs[i + 1])],
-      // Račianske mýto (smer Blumentál/Vazovova): Vazovova = 1 okno, Blumentál = 2 okná (Blumentál, potom Americké nám./STU)
-      "033201": (zs, i) => {
-        const n1 = nmz(zs[i + 1]);
-        if (n1 === "Vazovova") return [n1];
-        if (n1 === "Blumentál") return zs[i + 2] ? [n1, nmz(zs[i + 2])] : [n1];
-        return [];
-      },
-      // Krížna (smer Blumentál): Vazovova sa prechádza bez zastavenia (nie je v zozname zastávok spoja), preto vlastné okná:
-      // 1. výhybka pri Vazovovej, 2. výhybka pred Blumentálom, 3. výhybka v Blumentáli (smer STU alebo ďalšia zastávka)
-      "017301": (zs, i) => {
-        if (nmz(zs[i + 1]) !== "Blumentál") return [];
-        const nx = zs[i + 2] ? nmz(zs[i + 2]) : "";
-        const o = [
-          { hl: "Výhybka pri zastávke", nazov: "Vazovova", smer: "Blumentál" },
-          { hl: "Výhybka pred zastávkou", nazov: "Blumentál", smer: "Blumentál" },
-        ];
-        if (nx) o.push({ hl: "Výhybka v zastávke", nazov: "Blumentál", smer: nx });
-        return o;
-      },
-    };
-    const nmz = (z) => (z ? stanice[z.kod] || z.kod : "");
+    // Výhybky: polohy a popisy z data/vyhybky.json (označené na mape); vetvu určuje trasa jazdy (zastávky za výhybkou).
+    // Okno sa ukáže ~90 m pred výhybkou (rozhoduje obratisko.js podľa polohy), v časovom režime pri odchode zo zastávky pred výhybkou.
+    const VM = window.VYHYBKY_MODEL;
+    let vyhybky = [];
+    try {
+      if (VM) {
+        if (!window._vyhybkyData) window._vyhybkyData = Promise.all([fetch("data/vyhybky.json").then((r) => r.json()), fetch("data/vyhybky-cisla.json").then((r) => r.json()).catch(() => ({}))]).then((a) => { const tun = (a[0].vyhybky || []).find((v) => /^vjazd do tunela/i.test(v.popis || "")); return (a[0].vyhybky || []).map((v, i) => { const q = VM.parsuj(v); if (q) { q.cislo = a[1][i + 1] || ""; if (q.cislo === "23" && tun) q.tunel = { lat: tun.lat, lon: tun.lon }; } return q; }).filter(Boolean); }).catch(() => []);
+        vyhybky = await window._vyhybkyData;
+      }
+    } catch (e) {}
+    const znamN = {};
+    Object.keys(stanice).forEach((k) => { znamN[VM ? VM.norm(stanice[k]) : ""] = 1; });
     spoje.forEach((spoj) => {
-      const zs = spoj.zastavky;
-      for (let i = 0; i < zs.length - 1; i++) {
-        const fn = VYHYBKY[zs[i].kod];
-        if (!fn || !polohy[zs[i].kod]) continue;
-        let t = sek(zs[i].time);
-        if (t == null) continue;
+      // doplnenie zastávok, cez ktoré sa prechádza bez zastavenia (napr. Vazovova medzi Krížnou a Blumentálom)
+      const zs = [];
+      spoj.zastavky.forEach((z, q) => {
+        zs.push(z);
+        const nx = spoj.zastavky[q + 1];
+        (nx && VM.vloz([z.kod, nx.kod]).slice(1, -1) || []).forEach((kv) => zs.push({ kod: kv, time: z.time, virtual: true }));
+      });
+      const trasa = zs.map((z) => stanice[z.kod] || z.kod), vTrase = [];
+      vyhybky.forEach((sw, k) => {
+        const r = VM.zhoda(sw, trasa, znamN, zs.map((z) => (polohy[z.kod] ? { lat: polohy[z.kod][0], lon: polohy[z.kod][1], kod: z.kod } : null)));
+        if (r.i == null) return;
+        const z = zs[r.i];
+        if (!polohy[z.kod]) return;
+        let t = sek(z.time);
+        if (t == null) return;
         if (t < odS && t + 86400 <= doS + 60) t += 86400;
-        if (t < odS || t > doS) continue;
+        if (t < odS || t > doS) return;
         const tt = t % 86400;
         const cas = Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0");
-        const nm = stanice[zs[i].kod] || "";
-        fn(zs, i).forEach((w, k) => {
-          const o = typeof w === "string" ? { smer: w } : w;
-          out.push({ t: t + k * 0.001, cas, nazov: o.nazov || nm, kolaj: "", vyhybka: true, smer: o.smer, hl: o.hl, id: "#" + k, pred: { kod: zs[i].kod, nazov: nm, lat: polohy[zs[i].kod][0], lon: polohy[zs[i].kod][1] } });
-        });
-      }
+        const zl = polohy[z.kod];
+        const vz = VM.dm(zl[0], zl[1], sw.lat, sw.lon);
+        vTrase.push({ t: t + vz / 1e5, cas, nazov: (r.nepriamy || VM.norm(stanice[z.kod]) === VM.norm(sw.zast.replace(/^obratisko\s+/i, ""))) ? (stanice[z.kod] || sw.zast) : sw.zast.replace(/^obratisko\s+/i, ""), kolaj: "", vyhybka: true, smer: VM.smerText ? VM.smerText(r.vetva) : r.vetva, cislo: sw.cislo, ri: r.i, id: "#" + k, pred: { kod: z.kod, nazov: stanice[z.kod] || sw.zast, lat: zl[0], lon: zl[1], p1: (zs[r.i - 1] && polohy[zs[r.i - 1].kod]) ? { lat: polohy[zs[r.i - 1].kod][0], lon: polohy[zs[r.i - 1].kod][1] } : null }, x: sw.tunel ? { lat: sw.tunel.lat, lon: sw.tunel.lon } : { lat: sw.lat, lon: sw.lon }, tunel: !!sw.tunel });
+      });
+      // výhybky tesne za sebou (do 150 m): ďalšie okno sa spustí hneď, ako sa ukáže predchádzajúce (obe sa ukážu postupne)
+      vTrase.sort((a, b) => a.t - b.t);
+      vTrase.forEach((w, n) => {
+        w.skup = w.id;
+        if (n > 0) {
+          const q = vTrase[n - 1];
+          // výhybky za sebou bez obsluhovanej zastávky medzi nimi = jedna skupina (jedno okno)
+          let spolu = w.ri >= q.ri;
+          for (let u = q.ri + 1; spolu && u <= w.ri; u++) if (!zs[u].virtual) spolu = false;
+          if (spolu) w.skup = q.skup;
+          if (VM.dm(q.x.lat, q.x.lon, w.x.lat, w.x.lon) <= 150) { w.pozadu = q.id; w.cas = q.cas; w.t = q.t + 0.0005; w.pred = q.pred; }
+        }
+        out.push(w);
+      });
     });
     out.sort((a, b) => a.t - b.t);
-    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred, pred0: x.pred0, vyhybka: x.vyhybka, smer: x.smer, hl: x.hl, id: x.id }));
+    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred, pred0: x.pred0, vyhybka: x.vyhybka, smer: x.smer, hl: x.hl, id: x.id, x: x.x, pozadu: x.pozadu, cislo: x.cislo, skup: x.skup, tunel: x.tunel }));
   } catch (e) { return []; }
 };

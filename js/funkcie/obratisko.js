@@ -75,8 +75,35 @@
     if (gps.id != null) { try { navigator.geolocation.clearWatch(gps.id); } catch (e) {} }
     gps.id = null; gps.last = null;
   }
+  // výhybky jednej skupiny (za sebou, bez obsluhovanej zastávky) sa ukážu v jednom okne pod sebou
+  function skupina(key, a) {
+    var res = [a];
+    if (a.skup) (hotove[key] || []).forEach(function (b) {
+      if (b === a || !b.vyhybka || b.skup !== a.skup) return;
+      var k2 = key + "|" + b.cas + (b.id || "");
+      if (ukazane[k2]) return;
+      ukazane[k2] = 1; res.push(b);
+    });
+    return res.map(function (b) { return { id: b.id, x: b.x, cislo: b.cislo, nazov: b.nazov, smer: b.smer, cas: b.cas, tunel: b.tunel, st: {} }; });
+  }
+  // záznam zmizne 30 m za výhybkou; keď nezostane žiadny, okno sa zavrie
+  function vyhybkyPoloha(c) {
+    if (!okno || !okno.vyh || !window.VYHYBKY_MODEL) return;
+    var n = okno.vyh.length;
+    okno.vyh = okno.vyh.filter(function (r) { return !(r.x && window.VYHYBKY_MODEL.prejdena(r.st, r.x, c.latitude, c.longitude)); });
+    if (okno.vyh.length !== n) kresliVyh();
+  }
+  // bez polohy (čas): záznam zmizne 90 s po čase zastávky pred výhybkou
+  function vyhybkyCas() {
+    if (!okno || !okno.vyh || (gps.last && Date.now() - gps.t < 20000)) return;
+    var n = okno.vyh.length;
+    okno.vyh = okno.vyh.filter(function (r) { return zostava(r.cas) >= (r.tunel ? -200 : -90); });
+    if (okno.vyh.length !== n) kresliVyh();
+  }
   function naPolohe() {
-    if (!NAST.on || NAST.spust === "cas") return;
+    if (!NAST.on) return;
+    var c0 = gps.last; if (c0 && c0.accuracy < 30) vyhybkyPoloha(c0);
+    if (NAST.spust === "cas") return;
     var c = gps.last; if (!c || c.accuracy >= 30) return;
     Object.keys(NAST.reg).forEach(function (key) {
       var z = NAST.reg[key], arr = hotove[key];
@@ -90,8 +117,15 @@
         var vz = dm(c.latitude, c.longitude, a.pred.lat, a.pred.lon);
         if (a.vyhybka) {
           // výhybka sa ukáže pri odchode: najprv musí byť pri zastávke, potom sa od nej vzdialiť
+          if (a.x && window.VYHYBKY_MODEL) {
+            // známa poloha výhybky: okno ~90 m pred ňou, ak električka predtým prešla zastávkou pred výhybkou (správny smer)
+            var st = videne[kc] || (videne[kc] = {});
+            var predch = a.pozadu && ukazane[key + "|" + a.cas + a.pozadu];   // výhybka tesne za predchádzajúcou: ukáže sa hneď po nej
+            if (!predch && !window.VYHYBKY_MODEL.krok(st, a.pred, a.x, c.latitude, c.longitude)) return;
+          } else {
           if (vz <= POLOHA_R) { videne[kc] = 1; return; }
           if (!videne[kc] || vz < ODCHOD_R) return;
+          }
         } else {
           // obratisko: električka musí byť najprv pri zastávke PRED spúšťacou zastávkou (správny smer jazdy),
           // až potom pri spúšťacej (pri odchode z konečnej sa tak okno nespustí znova)
@@ -105,6 +139,7 @@
         }
         ukazane[kc] = 1;
         signal(NAST.predstih[0] || 120);
+        if (a.vyhybka) { ukazOkno({ vyhybka: true, polozky: skupina(key, a) }); return; }
         ukazOkno({ pred: 0, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer, hl: a.hl });
       });
     });
@@ -141,7 +176,19 @@
   function radius(box, v) { box.style.borderRadius = v; }
   var fronta = [];   // ďalšie okná čakajú, kým sa zavrie aktuálne
   function zavriOkno() { if (!okno) return; try { if (okno.ov) okno.ov.remove(); else okno.box.remove(); } catch (e) {} okno = null; if (fronta.length) { var dalsie = fronta.shift(); setTimeout(function () { ukazOkno(dalsie); }, 0); return; } var O = window.DpbOdpocet; if (O && O.ovWrap && O.ovWrap()) { /* odpočet zostáva */ var b = O.ovBox && O.ovBox(); if (b) { b.style.borderRadius = "20px";  } } }
+  function kresliVyh() {
+    if (!okno || !okno.vyh) return;
+    if (!okno.vyh.length) { zavriOkno(); return; }
+    var box = okno.box, v = okno.vyh, h = '<div style="font-size:1.0625rem;color:var(--text-2)">' + (v.length > 1 ? "Výhybky" : "Výhybka") + '</div>';
+    v.forEach(function (r, i) {
+      h += '<div style="' + (i ? 'border-top:0.5px solid var(--border);' : '') + 'padding:10px 0 ' + (i === v.length - 1 ? '2px' : '10px') + '">' +
+        '<div style="font-size:1rem;color:var(--text-2)">' + (r.cislo ? "Výhybka č. " + r.cislo + " · " : "") + "za zastávkou " + (r.nazov || "") + '</div>' +
+        '<div style="font-size:' + (v.length > 1 ? "1.5rem" : "1.75rem") + ';font-weight:800;line-height:1.15;margin:4px 0 0">Nastav cestu: smer ' + (r.smer || "") + '.</div></div>';
+    });
+    box.innerHTML = h;
+  }
   function naplnBox(box, p) {
+    if (p.vyhybka) { kresliVyh(); return; }
     box.innerHTML =
       '<div style="font-size:1.0625rem;color:var(--text-2)">' + (p.vyhybka ? (p.hl || "Výhybka za zastávkou") : "Nasledujúci prejazd obratiskom") + '</div>' +
       '<div style="font-size:1.375rem;font-weight:700;margin:2px 0 0">' + (p.nazov || "") + '</div>' +
@@ -154,22 +201,31 @@
     box.appendChild(b);
   }
   function ukazOkno(p) {
+    if (p.vyhybka && p.polozky) {
+      if (okno && okno.box.isConnected && okno.vyh) {     // výhybkové okno už je otvorené: pridá sa pod existujúce
+        p.polozky.forEach(function (r) { if (!okno.vyh.some(function (q) { return q.id === r.id && q.cas === r.cas; })) okno.vyh.push(r); });
+        kresliVyh(); return;
+      }
+    }
     if (okno && okno.box.isConnected) { fronta.push(p); return; }
     var box = el("div", "position:relative;background:var(--surface);color:var(--text-1);border-radius:20px;width:100%;padding:20px 18px 18px;box-sizing:border-box;text-align:center");
     box.className = "obr-okno";
+    var vyh = (p.vyhybka && p.polozky) ? p.polozky.slice() : null;
+    okno = vyh ? { ov: null, box: box, vyh: vyh } : okno;
     naplnBox(box, p);
     var O = window.DpbOdpocet, w = O && O.ovWrap && O.ovWrap();
     if (w) {
       w.insertBefore(box, w.firstChild);
       radius(box, "20px 20px 0 0");
       var ob = O.ovBox && O.ovBox(); if (ob) { ob.style.borderRadius = "0 0 20px 20px"; }
-      okno = { ov: null, box: box };
+      okno = { ov: null, box: box, vyh: vyh };
     } else {
       var ov = el("div", "position:fixed;inset:0;z-index:10051;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box");
       var wrap = el("div", "width:100%;max-width:440px;display:flex;flex-direction:column");
       wrap.appendChild(box); ov.appendChild(wrap); document.body.appendChild(ov);
-      okno = { ov: ov, box: box };
+      okno = { ov: ov, box: box, vyh: vyh };
     }
+    if (vyh) kresliVyh();
   }
   // volá odpocet.js, keď otvára svoje okno: obratisko sa pripojí nad neho
   function pripoj(wrap, odpBox) {
@@ -305,7 +361,7 @@
   function vykonaj() {
     if (!NAST.on) { clearInterval(tm); tm = null; gpsStop(); gpsIkona(); return; }
     if (NAST.spust !== "cas") gpsStart(); else gpsStop();
-    gpsIkona();
+    gpsIkona(); vyhybkyCas();
     var dnes = dnesKey(), zmena = false;
     Object.keys(NAST.reg).forEach(function (key) {
       var z = NAST.reg[key];
@@ -322,7 +378,8 @@
             odpal[id] = 1;
             if (ukazane[kc]) return;                           // okno už ukázala poloha
             ukazane[kc] = 1;
-            signal(a.vyhybka ? (NAST.predstih[0] || 120) : p); ukazOkno({ pred: p, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer, hl: a.hl });
+            if (a.vyhybka) { signal(NAST.predstih[0] || 120); ukazOkno({ vyhybka: true, polozky: skupina(key, a) }); return; }
+            signal(p); ukazOkno({ pred: p, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer, hl: a.hl });
           });
         });
       });
