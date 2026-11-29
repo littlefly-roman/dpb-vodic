@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Test akcelerometra – státie električky</title>
+<style>
+  :root { --red:#d71920; --bg:#ffffff; --fg:#1b1b1b; --mute:#6b6b6b; --line:#e2e2e2; --ok:#1b8a3a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#121212; --fg:#eeeeee; --mute:#9a9a9a; --line:#333; --ok:#4cc16b; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:14px; font:16px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  h1 { font-size:18px; margin:0 0 4px; }
+  p.sub { margin:0 0 12px; color:var(--mute); font-size:14px; }
+  button { font:inherit; font-weight:600; color:#fff; background:var(--red); border:0; border-radius:10px; padding:12px 16px; }
+  button:disabled { opacity:.4; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; }
+  .row button { flex:1; min-width:120px; }
+  .card { border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0; }
+  .big { font-size:34px; font-weight:700; }
+  .state { font-size:22px; font-weight:700; }
+  .state.stoji { color:var(--ok); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .lbl { color:var(--mute); font-size:13px; }
+  input[type=range] { width:100%; accent-color:var(--red); }
+  canvas { width:100%; height:200px; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td,th { text-align:left; padding:5px 4px; border-bottom:1px solid var(--line); }
+  a { color:var(--red); }
+  #msg { color:var(--red); font-size:14px; min-height:20px; }
+</style>
+</head>
+<body>
+<h1>Test akcelerometra</h1>
+<p class="sub">Telefón v stojane v električke. Stránka sleduje vibrácie, GPS rýchlosť a zapisuje zastavenia.</p>
+
+<div class="row">
+  <button id="bStart">Štart</button>
+  <button id="bStop" disabled>Stop</button>
+</div>
+<div id="msg"></div>
+
+<div class="card">
+  <div class="lbl">Stav</div>
+  <div class="state" id="stav">–</div>
+  <div class="grid" style="margin-top:8px">
+    <div><div class="lbl">Vibrácie (m/s²)</div><div class="big" id="vib">–</div></div>
+    <div><div class="lbl">GPS rýchlosť (km/h)</div><div class="big" id="spd">–</div></div>
+    <div><div class="lbl">Presnosť GPS (m)</div><div id="acc">–</div></div>
+    <div><div class="lbl">Vzorkovanie senzora (Hz)</div><div id="hz">–</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="lbl">Prah státia: <b id="thrV">0.10</b> m/s² (pod prahom aspoň 3 s = stojí)</div>
+  <input type="range" id="thr" min="0.01" max="1" step="0.01" value="0.10">
+</div>
+
+<div class="card">
+  <div class="lbl">Graf: vibrácie (červená), GPS rýchlosť (modrá), státie (zelený pás), prah (čiarkovaná)</div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="card">
+  <div class="lbl">Zastavenia</div>
+  <table id="tbl"><thead><tr><th>Od</th><th>Trvanie</th><th>Poloha</th></tr></thead><tbody></tbody></table>
+</div>
+
+<div class="row">
+  <button id="bCsv" disabled>Stiahnuť záznam (CSV)</button>
+  <button id="bLoad" style="display:none">Načítať posledný záznam</button>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var HOLD = 3;        // s pod prahom = stojí
+  var LEAVE = 2;       // s nad prahom = ide
+  var running = false;
+  var rows = [], stops = [];
+  var t0 = 0, ema = null, sumSq = 0, n = 0, evCount = 0;
+  var lastPos = null, lastPosT = 0, watchId = null, tickId = null, saveId = null, wake = null;
+  var standCnt = 0, moveCnt = 0, standing = false, curStop = null;
+  var thr = parseFloat($('thr').value);
+
+  function msg(s) { $('msg').textContent = s || ''; }
+  function fmt(v, d) { return v == null ? '–' : v.toFixed(d); }
+  function hhmmss(ms) { return new Date(ms).toLocaleTimeString('sk-SK'); }
+
+  /* ---------- senzor ---------- */
+  function onMotion(e) {
+    var a = e.accelerationIncludingGravity;
+    if (!a || a.x == null) return;
+    var m = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    ema = ema == null ? m : ema * 0.98 + m * 0.02;   // pomalý priemer = gravitácia + pomalé zmeny
+    var d = m - ema;                                  // zvyšok = vibrácie
+    sumSq += d * d; n++; evCount++;
+  }
+
+  function onPos(p) {
+    lastPos = p.coords; lastPosT = Date.now();
+  }
+  function onPosErr(err) { msg('GPS: ' + err.message); }
+
+  async function requestWake() {
+    try {
+      if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen');
+    } catch (e) { /* nevadí */ }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (running && document.visibilityState === 'visible') requestWake();
+  });
+
+  /* ---------- tick každú sekundu ---------- */
+  function tick() {
+    var now = Date.now();
+    var vib = n ? Math.sqrt(sumSq / n) : null;
+    sumSq = 0; n = 0;
+    var hz = evCount; evCount = 0;
+    var fresh = lastPos && (now - lastPosT) < 5000;
+    var spd = fresh && lastPos.speed != null ? lastPos.speed * 3.6 : null;
+    var r = {
+      t: now, s: (now - t0) / 1000, vib: vib, spd: spd,
+      lat: fresh ? lastPos.latitude : null, lon: fresh ? lastPos.longitude : null,
+      acc: fresh ? lastPos.accuracy : null, stand: standing ? 1 : 0
+    };
+
+    // rozhodovanie stojí / ide s hysteréziou
+    if (vib != null) {
+      if (vib < thr) { standCnt++; moveCnt = 0; } else { moveCnt++; standCnt = 0; }
+      if (!standing && standCnt >= HOLD) {
+        standing = true;
+        curStop = { start: now - HOLD * 1000, end: null, lat: null, lon: null, acc: null };
+        if (fresh) { curStop.lat = lastPos.latitude; curStop.lon = lastPos.longitude; curStop.acc = lastPos.accuracy; }
+        stops.push(curStop);
+        zistiPolohu(curStop);
+      } else if (standing && moveCnt >= LEAVE) {
+        standing = false;
+        if (curStop) curStop.end = now - LEAVE * 1000;
+        curStop = null;
+      }
+      r.stand = standing ? 1 : 0;
+    }
+    rows.push(r);
+
+    $('vib').textContent = fmt(vib, 3);
+    $('spd').textContent = fmt(spd, 1);
+    $('acc').textContent = fresh ? Math.round(lastPos.accuracy) : '–';
+    $('hz').textContent = hz;
+    var st = $('stav');
+    st.textContent = vib == null ? 'Bez dát zo senzora' : (standing ? 'STOJÍ' : 'Ide');
+    st.className = 'state' + (standing ? ' stoji' : '');
+    renderStops(); draw();
+  }
+
+  // pri státí si vypýtame čerstvý GPS fix
+  function zistiPolohu(stop) {
+    navigator.geolocation.getCurrentPosition(function (p) {
+      stop.lat = p.coords.latitude; stop.lon = p.coords.longitude; stop.acc = p.coords.accuracy;
+      renderStops();
+    }, function () { /* ostane poloha z watchPosition */ },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+
+  /* ---------- zobrazenie ---------- */
+  function renderStops() {
+    var tb = $('tbl').querySelector('tbody');
+    tb.innerHTML = '';
+    stops.slice().reverse().forEach(function (s) {
+      var tr = document.createElement('tr');
+      var end = s.end || Date.now();
+      var dur = Math.round((end - s.start) / 1000) + ' s' + (s.end ? '' : ' …');
+      var pos = '–';
+      if (s.lat != null) {
+        var url = 'https://www.google.com/maps?q=' + s.lat + ',' + s.lon;
+        pos = '<a href="' + url + '" target="_blank" rel="noopener">' + s.lat.toFixed(5) + ', ' + s.lon.toFixed(5) + '</a>' +
+              (s.acc != null ? ' (±' + Math.round(s.acc) + ' m)' : '');
+      }
+      tr.innerHTML = '<td>' + hhmmss(s.start) + '</td><td>' + dur + '</td><td>' + pos + '</td>';
+      tb.appendChild(tr);
+    });
+  }
+
+  function draw() {
+    var cv = $('cv'), dpr = window.devicePixelRatio || 1;
+    var W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    if (rows.length < 2) return;
+    var style = getComputedStyle(document.body);
+    var fg = style.color;
+    var tMax = rows[rows.length - 1].s || 1;
+    var vMax = 0.2, sMax = 10;
+    rows.forEach(function (r) {
+      if (r.vib != null && r.vib > vMax) vMax = r.vib;
+      if (r.spd != null && r.spd > sMax) sMax = r.spd;
+    });
+    vMax = Math.min(vMax * 1.1, 3);
+    var pad = 4;
+    function X(s) { return pad + (s / tMax) * (W - 2 * pad); }
+    // pásy státia
+    c.fillStyle = 'rgba(40,180,80,0.22)';
+    var i = 0;
+    while (i < rows.length) {
+      if (rows[i].stand) {
+        var j = i; while (j < rows.length && rows[j].stand) j++;
+        c.fillRect(X(rows[i].s), 0, Math.max(2, X(rows[j - 1].s) - X(rows[i].s)), H);
+        i = j;
+      } else i++;
+    }
+    function line(key, max, color) {
+      c.beginPath(); c.strokeStyle = color; c.lineWidth = 1.5;
+      var pen = false;
+      rows.forEach(function (r) {
+        var v = r[key];
+        if (v == null) { pen = false; return; }
+        var x = X(r.s), y = H - 4 - Math.min(v / max, 1) * (H - 8);
+        if (!pen) { c.moveTo(x, y); pen = true; } else c.lineTo(x, y);
+      });
+      c.stroke();
+    }
+    line('spd', sMax, '#2b6fe0');
+    line('vib', vMax, '#d71920');
+    // prah
+    c.setLineDash([5, 4]); c.strokeStyle = fg; c.globalAlpha = 0.6;
+    var ty = H - 4 - Math.min(thr / vMax, 1) * (H - 8);
+    c.beginPath(); c.moveTo(0, ty); c.lineTo(W, ty); c.stroke();
+    c.setLineDash([]); c.globalAlpha = 1;
+  }
+
+  /* ---------- štart / stop ---------- */
+  async function start() {
+    msg('');
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        var r = await DeviceMotionEvent.requestPermission();
+        if (r !== 'granted') { msg('Povolenie pohybu zamietnuté.'); return; }
+      }
+    } catch (e) { msg('Povolenie pohybu: ' + e.message); return; }
+    if (!('geolocation' in navigator)) { msg('GPS nie je dostupné.'); return; }
+    rows = []; stops = []; ema = null; sumSq = 0; n = 0; evCount = 0;
+    standCnt = moveCnt = 0; standing = false; curStop = null; lastPos = null;
+    t0 = Date.now(); running = true;
+    window.addEventListener('devicemotion', onMotion);
+    watchId = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    tickId = setInterval(tick, 1000);
+    saveId = setInterval(autosave, 10000);
+    requestWake();
+    $('bStart').disabled = true; $('bStop').disabled = false; $('bCsv').disabled = true;
+    renderStops();
+  }
+
+  function stop() {
+    running = false;
+    window.removeEventListener('devicemotion', onMotion);
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    clearInterval(tickId); clearInterval(saveId);
+    if (curStop && !curStop.end) curStop.end = Date.now();
+    if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+    autosave();
+    $('bStart').disabled = false; $('bStop').disabled = true; $('bCsv').disabled = !rows.length;
+    $('stav').textContent = 'Zastavené'; $('stav').className = 'state';
+    renderStops(); draw();
+  }
+
+  /* ---------- uloženie / export ---------- */
+  function autosave() {
+    try { localStorage.setItem('tst_akc', JSON.stringify({ rows: rows, stops: stops, thr: thr })); } catch (e) {}
+  }
+  function loadLast() {
+    try {
+      var d = JSON.parse(localStorage.getItem('tst_akc') || 'null');
+      if (!d) return;
+      rows = d.rows || []; stops = d.stops || [];
+      $('bCsv').disabled = !rows.length;
+      renderStops(); draw();
+    } catch (e) {}
+  }
+  function csv() {
+    var h = 'cas;sekundy;vibracie_ms2;gps_kmh;lat;lon;presnost_m;stoji\n';
+    var body = rows.map(function (r) {
+      function f(v, d) { return v == null ? '' : String(v.toFixed ? v.toFixed(d) : v).replace('.', ','); }
+      return [new Date(r.t).toISOString(), f(r.s, 0), f(r.vib, 4), f(r.spd, 2),
+              r.lat == null ? '' : String(r.lat).replace('.', ','), r.lon == null ? '' : String(r.lon).replace('.', ','),
+              f(r.acc, 0), r.stand].join(';');
+    }).join('\n');
+    var blob = new Blob(['﻿' + h + body], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'akcelerometer-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  /* ---------- ovládanie ---------- */
+  $('bStart').addEventListener('click', start);
+  $('bStop').addEventListener('click', stop);
+  $('bCsv').addEventListener('click', csv);
+  $('bLoad').addEventListener('click', loadLast);
+  $('thr').addEventListener('input', function () {
+    thr = parseFloat(this.value); $('thrV').textContent = thr.toFixed(2); draw();
+  });
+  window.addEventListener('resize', draw);
+  try { if (localStorage.getItem('tst_akc')) $('bLoad').style.display = ''; } catch (e) {}
+  if (!window.isSecureContext) msg('Stránka nie je na HTTPS – senzory nebudú fungovať.');
+})();
+</script>
+</body>
+</html>
