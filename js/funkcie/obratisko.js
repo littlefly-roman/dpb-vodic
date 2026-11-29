@@ -178,7 +178,7 @@
       ok.innerHTML = '<div class="odp-okno-h">Obratisko: kedy upozorniť</div>' +
         '<div style="' + pop + '">Spustiť</div>' +
         '<div class="odp-chips" style="margin-bottom:8px">' + SPUST.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.spust === c[0] ? " odp-chip-on" : "") + '" data-sp="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
-        '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: len poloha, okno sa ukáže po príchode na konečnú pred obratiskom (pri Zlatých pieskoch, Hlavnej stanici a Stn. Vinohrady od Nám. Biely kríž na zastávku pred ňou). Pri výpadku GPS sa ukáže žltá ikona a upozornenie nepríde. Zatvorí sa len tlačidlom Rozumiem.</div>' +
+        '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: len poloha, okno sa ukáže po príchode na konečnú pred obratiskom (pri Zlatých pieskoch, Hlavnej stanici a Nám. Biely kríž na zastávku pred ňou). Pri výpadku GPS sa ukáže žltá ikona a upozornenie nepríde. Zatvorí sa len tlačidlom Rozumiem.</div>' +
         '<div style="' + pop + '">Koľko pred koncom jazdy (platí pre Podľa času a Oboje)</div>' +
         '<div class="odp-chips" style="margin-bottom:14px">' + CHIPS.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.predstih.indexOf(c[0]) >= 0 ? " odp-chip-on" : "") + '" data-st="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div>' +
         '<button type="button" class="odp-okno-zavri" style="background:var(--text-1);color:var(--surface)">Hotovo</button>';
