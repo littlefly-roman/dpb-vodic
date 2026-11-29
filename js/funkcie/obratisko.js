@@ -1,6 +1,6 @@
 /* Upozornenie na prejazd obratiskom (koľaj).
    Pred príchodom na koniec jazdy, kde grafikon uvádza koľaj, vyskočí okno „Prejazd obratiskom … KOĽAJ“,
-   ktoré sa zavrie len tlačidlom „Rozumiem“. Zapína sa ikonou pod budíkom na karte (ťuk), dlhé podržanie = nastavenia.
+   ktoré sa zavrie len tlačidlom „Rozumiem“. Zapína sa ikonou pod budíkom na karte (ťuk), dlhé podržanie = nastavenia (čo hlásiť: konečné / výhybky / oboje).
    Ak beží aj okno odpočtu odchodu, pripojí sa nad neho ako jedno spoločné okno (zavrie sa len koľaj).
    DpbObratisko.tlacidlo(service) · .sekcia(service, kam, hl) */
 (function () {
@@ -8,8 +8,8 @@
   var KL = "dpb-obratisko";
   var CHIPS = [[180, "3 min"], [120, "2 min"], [90, "1,5 min"], [60, "1 min"], [30, "30 s"]];
   var POP = { 180: "3 minúty", 120: "2 minúty", 90: "1,5 minúty", 60: "1 minútu", 30: "30 sekúnd" };
-  var IK = '<svg width="{S}" height="{S}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21 9 3M20 21 15 3M6.5 9h11M5.2 15h13.6"/></svg>';
-  var NAST = { zvuk: true, vibr: false, predstih: [120], on: false, reg: {}, spust: "cas" };
+  var IK = '<svg width="{S}" height="{S}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13 6 5"/><path d="M12 13l6-8"/><path d="M6 5v3M6 5h3M18 5v3M18 5h-3"/></svg>';
+  var NAST = { zvuk: true, vibr: false, predstih: [120], on: false, reg: {}, spust: "cas", co: "oboje" };
   try {
     var u = JSON.parse(localStorage.getItem(KL) || "{}");
     if (typeof u.zvuk === "boolean") NAST.zvuk = u.zvuk;
@@ -17,8 +17,11 @@
     if (Array.isArray(u.predstih)) NAST.predstih = u.predstih.filter(function (x) { return typeof x === "number"; });
     if (typeof u.on === "boolean") NAST.on = u.on;
     if (u.spust === "cas" || u.spust === "poloha" || u.spust === "oboje") NAST.spust = u.spust;
+    if (u.co === "oboje" || u.co === "obratiska" || u.co === "vyhybky") NAST.co = u.co;
     if (u.reg && typeof u.reg === "object") NAST.reg = u.reg;
   } catch (e) {}
+  // čo sa hlási: konečné (obratiská), výhybky alebo oboje
+  function hlasi(a) { return a.vyhybka ? NAST.co !== "obratiska" : NAST.co !== "vyhybky"; }
   function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} }
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   function dnesKey() { return window.DpbCas ? window.DpbCas.formatDateKey(new Date()) : new Date().toISOString().slice(0, 10); }
@@ -109,7 +112,7 @@
       var z = NAST.reg[key], arr = hotove[key];
       if (!z || !arr || skoncila(z)) return;
       arr.forEach(function (a) {
-        if (!a.pred) return;
+        if (!a.pred || !hlasi(a)) return;
         var kc = key + "|" + a.cas + (a.id || "");
         if (ukazane[kc]) return;
         var zo = zostava(a.cas);
@@ -251,7 +254,9 @@
     var ok = el("div", ""); ok.className = "odp-okno";
     function kresli() {
       var pop = "font-size:0.8125rem;color:var(--text-3);margin:0 0 6px";
-      ok.innerHTML = '<div class="odp-okno-h">Obratisko: kedy upozorniť</div>' +
+      ok.innerHTML = '<div class="odp-okno-h">Upozornenia: čo a kedy</div>' +
+        '<div style="' + pop + '">Čo hlásiť</div>' +
+        '<div class="odp-chips" style="margin-bottom:14px">' + [["obratiska", "Konečné (obratiská)"], ["vyhybky", "Výhybky"], ["oboje", "Oboje"]].map(function (c) { return '<button type="button" class="odp-chip' + (NAST.co === c[0] ? " odp-chip-on" : "") + '" data-co="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
         '<div style="' + pop + '">Spustiť</div>' +
         '<div class="odp-chips" style="margin-bottom:8px">' + SPUST.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.spust === c[0] ? " odp-chip-on" : "") + '" data-sp="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
         '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: len poloha, okno sa ukáže po príchode na konečnú pred obratiskom (pri Zlatých pieskoch, Hlavnej stanici a Stn. Vinohrady na zastávku pred ňou). Pri výpadku GPS sa ukáže žltá ikona a upozornenie nepríde. Zatvorí sa len tlačidlom Rozumiem.</div>' +
@@ -263,6 +268,13 @@
           var st = +b.getAttribute("data-st");
           NAST.predstih = [st]; signal(st, true);
           uloz(); kresli();
+        });
+      });
+      ok.querySelectorAll(".odp-chip[data-co]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          NAST.co = b.getAttribute("data-co"); uloz();
+          if (NAST.on) tik();
+          kresli();
         });
       });
       ok.querySelectorAll(".odp-chip[data-sp]").forEach(function (b) {
@@ -312,7 +324,7 @@
   // ── ikona na karte (pod budíkom) ──
   function tlacidlo(s) {
     var b = el("button", ""); b.type = "button"; b.className = "card-zvonec card-obrat podrz";
-    b.setAttribute("aria-label", "Upozornenie na prejazd obratiskom"); b.hidden = true;
+    b.setAttribute("aria-label", "Upozornenia: koľaje na konečných a výhybky"); b.hidden = true;
     b.innerHTML = IK.replace(/\{S\}/g, "20");
     b._fn = function () { var sk = skoncilaS(s); b.disabled = sk; b.classList.toggle("off", sk); b.classList.toggle("zap", !sk && zapnute()); };
     var _t = setInterval(function () { if (!b.isConnected) { clearInterval(_t); return; } b._fn(); }, 30000);
@@ -322,7 +334,7 @@
     podrz(b, function () {
       if (skoncilaS(s)) return;
       var zap = !zapnute(); prepni(zap);
-      if (window._showToast) window._showToast(zap ? "Upozornenie na obratisko zapnuté" : "Upozornenie na obratisko vypnuté", 2200);
+      if (window._showToast) window._showToast(zap ? "Upozornenia zapnuté" : "Upozornenia vypnuté", 2200);
     }, nastavenia);
     btns.push(b); b._fn();
     return b;
@@ -335,7 +347,7 @@
     priechody(s).then(function (arr) {
       if (!arr || !arr.length || !kam.isConnected) return;
       kam.innerHTML = "";
-      kam.appendChild(hl("Obratisko"));
+      kam.appendChild(hl("Obratisko a výhybky"));
       var r = el("button", "width:100%;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;font-size:1.0625rem;font-family:inherit;text-align:left;border:2px solid var(--border);background:transparent;color:var(--text-1)");
       r.type = "button";
       function kresli() {
@@ -370,6 +382,7 @@
       priechodyKey(key, z).then(function (arr) {
         hotove[key] = arr || [];
         (arr || []).forEach(function (a) {
+          if (!hlasi(a)) return;
           var kc = key + "|" + a.cas + (a.id || ""), zo = zostava(a.cas);
           (a.vyhybka ? [0] : NAST.predstih).forEach(function (p) {
             var id = kc + "|" + p;
