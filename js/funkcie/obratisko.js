@@ -105,7 +105,7 @@
         }
         ukazane[kc] = 1;
         signal(NAST.predstih[0] || 120);
-        ukazOkno({ pred: 0, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer });
+        ukazOkno({ pred: 0, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer, hl: a.hl });
       });
     });
   }
@@ -143,7 +143,7 @@
   function zavriOkno() { if (!okno) return; try { if (okno.ov) okno.ov.remove(); else okno.box.remove(); } catch (e) {} okno = null; if (fronta.length) { var dalsie = fronta.shift(); setTimeout(function () { ukazOkno(dalsie); }, 0); return; } var O = window.DpbOdpocet; if (O && O.ovWrap && O.ovWrap()) { /* odpočet zostáva */ var b = O.ovBox && O.ovBox(); if (b) { b.style.borderRadius = "20px";  } } }
   function naplnBox(box, p) {
     box.innerHTML =
-      '<div style="font-size:1.0625rem;color:var(--text-2)">' + (p.vyhybka ? "Výhybka za zastávkou" : "Nasledujúci prejazd obratiskom") + '</div>' +
+      '<div style="font-size:1.0625rem;color:var(--text-2)">' + (p.vyhybka ? (p.hl || "Výhybka za zastávkou") : "Nasledujúci prejazd obratiskom") + '</div>' +
       '<div style="font-size:1.375rem;font-weight:700;margin:2px 0 0">' + (p.nazov || "") + '</div>' +
       (p.vyhybka
         ? '<div style="font-size:1.75rem;font-weight:800;line-height:1.15;margin:12px 0 16px">Nastav cestu: smer ' + (p.smer || "") + '.</div>'
@@ -322,7 +322,7 @@
             odpal[id] = 1;
             if (ukazane[kc]) return;                           // okno už ukázala poloha
             ukazane[kc] = 1;
-            signal(a.vyhybka ? (NAST.predstih[0] || 120) : p); ukazOkno({ pred: p, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer });
+            signal(a.vyhybka ? (NAST.predstih[0] || 120) : p); ukazOkno({ pred: p, nazov: a.nazov, kolaj: a.kolaj, vyhybka: a.vyhybka, smer: a.smer, hl: a.hl });
           });
         });
       });

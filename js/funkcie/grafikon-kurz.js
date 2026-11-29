@@ -339,6 +339,18 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
         if (n1 === "Blumentál") return zs[i + 2] ? [n1, nmz(zs[i + 2])] : [n1];
         return [];
       },
+      // Krížna (smer Blumentál): Vazovova sa prechádza bez zastavenia (nie je v zozname zastávok spoja), preto vlastné okná:
+      // 1. výhybka pri Vazovovej, 2. výhybka pred Blumentálom, 3. výhybka v Blumentáli (smer STU alebo ďalšia zastávka)
+      "017301": (zs, i) => {
+        if (nmz(zs[i + 1]) !== "Blumentál") return [];
+        const nx = zs[i + 2] ? nmz(zs[i + 2]) : "";
+        const o = [
+          { hl: "Výhybka pri zastávke", nazov: "Vazovova", smer: "Blumentál" },
+          { hl: "Výhybka pred zastávkou", nazov: "Blumentál", smer: "Blumentál" },
+        ];
+        if (nx) o.push({ hl: "Výhybka v zastávke", nazov: "Blumentál", smer: nx });
+        return o;
+      },
     };
     const nmz = (z) => (z ? stanice[z.kod] || z.kod : "");
     spoje.forEach((spoj) => {
@@ -353,12 +365,13 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
         const tt = t % 86400;
         const cas = Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0");
         const nm = stanice[zs[i].kod] || "";
-        fn(zs, i).forEach((smer, k) => {
-          out.push({ t: t + k * 0.001, cas, nazov: nm, kolaj: "", vyhybka: true, smer, id: "#" + k, pred: { kod: zs[i].kod, nazov: nm, lat: polohy[zs[i].kod][0], lon: polohy[zs[i].kod][1] } });
+        fn(zs, i).forEach((w, k) => {
+          const o = typeof w === "string" ? { smer: w } : w;
+          out.push({ t: t + k * 0.001, cas, nazov: o.nazov || nm, kolaj: "", vyhybka: true, smer: o.smer, hl: o.hl, id: "#" + k, pred: { kod: zs[i].kod, nazov: nm, lat: polohy[zs[i].kod][0], lon: polohy[zs[i].kod][1] } });
         });
       }
     });
     out.sort((a, b) => a.t - b.t);
-    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred, pred0: x.pred0, vyhybka: x.vyhybka, smer: x.smer, id: x.id }));
+    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred, pred0: x.pred0, vyhybka: x.vyhybka, smer: x.smer, hl: x.hl, id: x.id }));
   } catch (e) { return []; }
 };
