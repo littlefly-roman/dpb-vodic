@@ -323,7 +323,38 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       const pp = pz && polohy[pz.kod] ? { kod: pz.kod, nazov: stanice[pz.kod] || pz.kod, lat: polohy[pz.kod][0], lon: polohy[pz.kod][1] } : null;
       out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj, pred: pp });
     });
+    // Výhybky: podľa KÓDU zastávky (nie názvu). Okno sa ukáže pri odchode zo zastávky; smer = nasledujúca zastávka spoja.
+    // okna(zs, i) vráti zoznam smerov, každý smer = jedno okno (ukážu sa postupne, po tlačidle Rozumiem)
+    const VYHYBKY = {
+      // Dp Krasňany: jedna výhybka, smer = nasledujúca zastávka
+      "091002": (zs, i) => [nmz(zs[i + 1])],
+      // Račianske mýto (smer Blumentál/Vazovova): Vazovova = 1 okno, Blumentál = 2 okná (Blumentál, potom Americké nám./STU)
+      "033201": (zs, i) => {
+        const n1 = nmz(zs[i + 1]);
+        if (n1 === "Vazovova") return [n1];
+        if (n1 === "Blumentál") return zs[i + 2] ? [n1, nmz(zs[i + 2])] : [n1];
+        return [];
+      },
+    };
+    const nmz = (z) => (z ? stanice[z.kod] || z.kod : "");
+    spoje.forEach((spoj) => {
+      const zs = spoj.zastavky;
+      for (let i = 0; i < zs.length - 1; i++) {
+        const fn = VYHYBKY[zs[i].kod];
+        if (!fn || !polohy[zs[i].kod]) continue;
+        let t = sek(zs[i].time);
+        if (t == null) continue;
+        if (t < odS && t + 86400 <= doS + 60) t += 86400;
+        if (t < odS || t > doS) continue;
+        const tt = t % 86400;
+        const cas = Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0");
+        const nm = stanice[zs[i].kod] || "";
+        fn(zs, i).forEach((smer, k) => {
+          out.push({ t: t + k * 0.001, cas, nazov: nm, kolaj: "", vyhybka: true, smer, id: "#" + k, pred: { kod: zs[i].kod, nazov: nm, lat: polohy[zs[i].kod][0], lon: polohy[zs[i].kod][1] } });
+        });
+      }
+    });
     out.sort((a, b) => a.t - b.t);
-    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred }));
+    return out.map((x) => ({ cas: x.cas, nazov: x.nazov, kolaj: x.kolaj, pred: x.pred, vyhybka: x.vyhybka, smer: x.smer, id: x.id }));
   } catch (e) { return []; }
 };
