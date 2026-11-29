@@ -316,9 +316,9 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       if (!kolaj) return;
       const tt = t % 86400;
             // Spúšťacia zastávka: štandardne samotná konečná (príchod na obratisko); výnimky = zastávka pred ňou:
-      // Zlaté piesky, Hlavná stanica, Nám. Biely kríž
+      // konečná Zlaté piesky, Hlavná stanica, Stn. Vinohrady (tam je pred ňou Nám. Biely kríž)
       const pred1 = spoj.zastavky.length > 1 ? spoj.zastavky[spoj.zastavky.length - 2] : null;
-      const vynimka = nazov === "Zlaté piesky" || nazov === "Hlavná stanica" || nazov === "Nám. Biely kríž";
+      const vynimka = nazov === "Zlaté piesky" || nazov === "Hlavná stanica" || nazov === "Stn. Vinohrady";
       const pz = vynimka ? pred1 : last;
       const pp = pz && polohy[pz.kod] ? { kod: pz.kod, nazov: stanice[pz.kod] || pz.kod, lat: polohy[pz.kod][0], lon: polohy[pz.kod][1] } : null;
       out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj, pred: pp });
