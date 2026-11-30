@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Import grafikonu BS300</title>
+<style>
+  body{font:16px/1.45 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1c2330}
+  h1{font-size:1.4rem;margin:0 0 4px}
+  .box{border:2px dashed #9aa4b5;border-radius:12px;padding:28px;text-align:center;background:#f6f8fb;cursor:pointer}
+  .box.over{background:#e7eefc;border-color:#2457d6}
+  button{font:inherit;padding:10px 18px;border-radius:10px;border:0;background:#c8102e;color:#fff;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.4;cursor:default}
+  label{display:block;margin:14px 0 4px;font-weight:600}
+  input[type=text]{font:inherit;padding:8px;border:1px solid #9aa4b5;border-radius:8px;width:11em}
+  #log{white-space:pre-wrap;background:#0f1520;color:#d7e2f5;padding:12px;border-radius:10px;font:13px/1.4 ui-monospace,monospace;min-height:4em;margin-top:16px}
+  ul{padding-left:20px} .m{color:#5b6678;font-size:.9rem}
+</style>
+</head>
+<body>
+<h1>Import grafikonu BS300</h1>
+<p class="m">Z balíka BS300 (zip) urobí priečinok pre appku: zbalené súbory, zoznam odchodov zastávok, obehy kurzov. Všetko sa deje v tvojom prehliadači, nič sa nikam neposiela.</p>
+
+<div class="box" id="drop">Pretiahni sem zip balíky BS300 (aj viac naraz)<br>alebo klikni a vyber súbory<input id="file" type="file" accept=".zip" multiple hidden></div>
+<ul id="zoznam"></ul>
+
+<label for="zaklad">Zo ktorého hotového priečinka prevziať SMER a NAST (smery nástupíšť a písmená z GTFS)</label>
+<input type="text" id="zaklad" value="20261003">
+<span class="m">&nbsp;musí existovať v <code>data/</code>; stránku spusti z webu appky, nie zo súboru</span>
+
+<p><button id="go" disabled>Spracovať</button></p>
+<div id="log">Čakám na súbory…</div>
+
+<h3>Čo ďalej</h3>
+<ol>
+  <li>Stiahne sa jeden zip na každý balík (napr. <code>20261031.zip</code>). Rozbaľ ho do priečinka <code>data/</code> v repozitári, aby vznikol <code>data/20261031/…</code>.</li>
+  <li>Názov priečinka pridaj do zoznamu <code>dataFolders</code> v <code>js/app/hlavna.js</code> a spusti <code>node tools/pwa-build.mjs</code> (alebo to nechaj na mne).</li>
+</ol>
+<script src="fflate.umd.js"></script>
+<script src="bs300-import.js"></script>
+<script>
+(function () {
+  var drop = document.getElementById("drop"), inp = document.getElementById("file"), ul = document.getElementById("zoznam");
+  var go = document.getElementById("go"), logEl = document.getElementById("log");
+  var subory = [];
+  function log(s) { logEl.textContent += "\n" + s; logEl.scrollTop = logEl.scrollHeight; }
+  function pridaj(fl) {
+    Array.prototype.forEach.call(fl, function (f) { if (/\.zip$/i.test(f.name)) subory.push(f); });
+    subory.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+    ul.innerHTML = ""; subory.forEach(function (f) { var li = document.createElement("li"); li.textContent = f.name + " (" + (f.size / 1048576).toFixed(1) + " MB)"; ul.appendChild(li); });
+    go.disabled = !subory.length; logEl.textContent = subory.length ? "Pripravené: " + subory.length + " balík(ov). Stlač Spracovať." : "Čakám na súbory…";
+  }
+  drop.addEventListener("click", function () { inp.click(); });
+  inp.addEventListener("change", function () { pridaj(inp.files); });
+  ["dragenter", "dragover"].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (e) { drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (ev) { pridaj(ev.dataTransfer.files); });
+
+  function bajty(s) { var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; }
+  async function gunzipUrl(url) {
+    var r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+    var ds = r.body.pipeThrough(new DecompressionStream("gzip"));
+    return new Uint8Array(await new Response(ds).arrayBuffer());
+  }
+  function stiahni(nazov, data) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/zip" }));
+    a.download = nazov; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  var tick = function () { return new Promise(function (r) { setTimeout(r, 20); }); };
+
+  async function spracuj(f, zaklad) {
+    log("\n== " + f.name);
+    var z = fflate.unzipSync(new Uint8Array(await f.arrayBuffer()));
+    var vstup = {}, surove = {};
+    Object.keys(z).forEach(function (p) {
+      var n = p.split("/").pop(); if (!n || z[p].length === 0 && /\/$/.test(p)) return;
+      surove[n] = z[p];
+      if (/\.(JR|SM)$/i.test(n)) vstup[n.toUpperCase()] = new TextDecoder("latin1").decode(z[p]);
+    });
+    var meno = (/(\d{8})/.exec(f.name) || [])[1];
+    var hx = surove["hashes.xml"] && new TextDecoder().decode(surove["hashes.xml"]);
+    var rel = hx && /grafikon_(\d{8})/.exec(hx);
+    if (rel && !meno) meno = rel[1];
+    if (rel && meno && rel[1] !== meno) log("Pozor: v názve súboru je " + meno + ", ale balík je verzia " + rel[1] + ". Použijem " + rel[1] + ".");
+    if (rel) meno = rel[1];
+    if (!meno) { log("Nepoznám dátum balíka, preskakujem."); return; }
+    if (!Object.keys(vstup).some(function (k) { return /\.JR$/.test(k); })) { log("V balíku nie sú .JR súbory, preskakujem."); return; }
+    await tick();
+    var vyst = Bs300Import.build(vstup, log);
+    var zipObj = {}, gz = function (u) { return fflate.gzipSync(u, { level: 9, mtime: 0 }); };
+    Object.keys(surove).forEach(function (n) {
+      if (/\.(JR|SM)$/i.test(n) || /^(CILE\.CL|STANICE\.ZS)$/i.test(n)) zipObj[meno + "/" + n.toUpperCase() + ".gz"] = [gz(surove[n]), { level: 0 }];
+    });
+    var i = 0, kluce = Object.keys(vyst);
+    for (var k of kluce) {
+      var obsah = vyst[k];
+      if (k === "ZAST/_index.txt") zipObj[meno + "/" + k] = [new TextEncoder().encode(obsah), { level: 0 }];
+      else zipObj[meno + "/" + k + ".gz"] = [gz(bajty(obsah)), { level: 0 }];
+      if (++i % 400 === 0) { log("  zbalené " + i + " / " + kluce.length); await tick(); }
+    }
+    ["SMER.txt.gz", "NAST.txt.gz"].forEach(function () { });
+    for (var nm of ["SMER.txt.gz", "NAST.txt.gz"]) {
+      try { zipObj[meno + "/" + nm] = [await (async function () { var r = await fetch("../data/" + zaklad + "/" + nm); if (!r.ok) throw 0; return new Uint8Array(await r.arrayBuffer()); })(), { level: 0 }]; log("Prevzaté z " + zaklad + ": " + nm); }
+      catch (e) { log("Upozornenie: " + nm + " sa nepodarilo prevziať z data/" + zaklad + " (stránku treba spustiť z webu appky). Bez neho nebudú smery/písmená nástupíšť."); }
+    }
+    log("Skladám zip…"); await tick();
+    stiahni(meno + ".zip", fflate.zipSync(zipObj));
+    log("Hotovo: " + meno + ".zip (" + Object.keys(zipObj).length + " súborov)");
+  }
+  go.addEventListener("click", async function () {
+    go.disabled = true;
+    var zaklad = document.getElementById("zaklad").value.trim();
+    try { for (var f of subory) await spracuj(f, zaklad); log("\nVšetko hotové."); }
+    catch (e) { log("CHYBA: " + (e && e.message || e)); }
+    go.disabled = false;
+  });
+})();
+</script>
+</body>
+</html>
