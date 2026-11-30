@@ -24,7 +24,8 @@
 <div class="box" id="drop">Pretiahni sem zip balíky BS300 (aj viac naraz)<br>alebo klikni a vyber súbory<input id="file" type="file" accept=".zip" multiple hidden></div>
 <ul id="zoznam"></ul>
 
-<label for="zaklad">Zo ktorého hotového priečinka prevziať SMER a NAST (smery nástupíšť a písmená z GTFS)</label>
+<p class="m" style="margin-top:14px">Voliteľne: <b>GTFS zip</b> (stiahnutý z DPB) – z neho sa doplnia písmená nástupíšť (NAST). <input id="gtfs" type="file" accept=".zip"></p>
+<label for="zaklad">Z ktorého hotového priečinka prevziať SMER (smery nástupíšť) a NAST pre zastávky, ktoré GTFS nepokryje</label>
 <input type="text" id="zaklad" value="20261003">
 <span class="m">&nbsp;musí existovať v <code>data/</code>; stránku spusti z webu appky, nie zo súboru</span>
 
@@ -99,7 +100,14 @@
       if (++i % 400 === 0) { log("  zbalené " + i + " / " + kluce.length); await tick(); }
     }
     ["SMER.txt.gz", "NAST.txt.gz"].forEach(function () { });
+    var gf = document.getElementById("gtfs").files[0], stops = null;
+    if (gf) { var gz2 = fflate.unzipSync(new Uint8Array(await gf.arrayBuffer())); var sk = Object.keys(gz2).filter(function (p) { return /(^|\/)stops\.txt$/.test(p); })[0]; if (sk) stops = new TextDecoder().decode(gz2[sk]); else log("V GTFS zipe chýba stops.txt."); }
     for (var nm of ["SMER.txt.gz", "NAST.txt.gz"]) {
+      if (nm === "NAST.txt.gz" && stops) {
+        var stara = ""; try { stara = new TextDecoder().decode(await gunzipUrl("../data/" + zaklad + "/NAST.txt.gz")); } catch (e) { log("Poznámka: starý NAST sa nepodarilo načítať, použijem len GTFS."); }
+        var staniceB = surove["STANICE.ZS"]; var nr = Bs300Import.buildNast(stops, new TextDecoder("windows-1250").decode(staniceB), stara);
+        zipObj[meno + "/NAST.txt.gz"] = [gz(new TextEncoder().encode(nr.text)), { level: 0 }]; log("NAST z GTFS: " + nr.zGtfs + " nástupíšť s písmenom, spolu " + nr.pocet); continue;
+      }
       try { zipObj[meno + "/" + nm] = [await (async function () { var r = await fetch("../data/" + zaklad + "/" + nm); if (!r.ok) throw 0; return new Uint8Array(await r.arrayBuffer()); })(), { level: 0 }]; log("Prevzaté z " + zaklad + ": " + nm); }
       catch (e) { log("Upozornenie: " + nm + " sa nepodarilo prevziať z data/" + zaklad + " (stránku treba spustiť z webu appky). Bez neho nebudú smery/písmená nástupíšť."); }
     }

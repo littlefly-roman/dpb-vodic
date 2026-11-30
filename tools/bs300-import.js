@@ -107,6 +107,46 @@
     out["OBEH/_zoznam.txt"] = Object.keys(obeh).sort().map(function (k) { return k + "\t" + rozsah[k][0] + "\t" + rozsah[k][1]; }).join("\n") + "\n";
     return out;
   }
-  var api = { build: build };
+
+  // ---- NAST: písmená nástupíšť z GTFS (stops.txt) priradené cez názov + vzdialenosť ≤ 40 m k súradniciam zo STANICE.ZS ----
+  function csvRiadok(l) {
+    var o = [], c = "", q = false;
+    for (var i = 0; i < l.length; i++) {
+      var ch = l[i];
+      if (q) { if (ch === '"') { if (l[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+      else if (ch === '"') q = true; else if (ch === ",") { o.push(c); c = ""; } else c += ch;
+    }
+    o.push(c); return o;
+  }
+  function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, ""); }
+  // stopsTxt: obsah GTFS stops.txt; staniceTxt: STANICE.ZS (cp1250 dekódované); staraNast: text NAST z predošlého priečinka (doplní, čo GTFS nepokryje)
+  function buildNast(stopsTxt, staniceTxt, staraNast) {
+    var rows = stopsTxt.replace(/\r/g, "").split("\n").filter(Boolean), h = csvRiadok(rows[0]), ix = {};
+    h.forEach(function (n, i) { ix[n.replace(/^\ufeff/, "")] = i; });
+    var P = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = csvRiadok(rows[i]);
+      if (r[ix.location_type] === "0" && r[ix.platform_code] && r[ix.stop_lat]) P.push({ n: norm(r[ix.stop_name]), la: +r[ix.stop_lat], lo: +r[ix.stop_lon], pc: r[ix.platform_code] });
+    }
+    var res = {};
+    (staraNast || "").split("\n").forEach(function (l) { var p = l.replace(/\r/g, "").split("\t"); if (p.length === 3) res[p[0] + p[1]] = p[2]; });
+    var gtfs = 0;
+    staniceTxt.replace(/\r/g, "").split("\n").forEach(function (l) {
+      var p = l.split("\t");
+      if (p.length < 4 || p[0].length !== 6) return;
+      var lo = parseFloat(p[2].replace(",", ".")), la = parseFloat(p[3].replace(",", "."));
+      if (isNaN(lo) || isNaN(la)) return;
+      var nn = norm(p[1]), best = null;
+      P.forEach(function (x) {
+        if (x.n !== nn) return;
+        var d = Math.hypot((la - x.la) * 111000, (lo - x.lo) * 111000 * Math.cos(la * Math.PI / 180));
+        if (!best || d < best.d) best = { d: d, pc: x.pc };
+      });
+      if (best && best.d <= 40) { res[p[0]] = best.pc; gtfs++; }
+    });
+    var out = Object.keys(res).sort().map(function (k) { return k.slice(0, 4) + "\t" + k.slice(4) + "\t" + res[k]; }).join("\n") + "\n";
+    return { text: out, pocet: Object.keys(res).length, zGtfs: gtfs };
+  }
+  var api = { build: build, buildNast: buildNast };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Bs300Import = api;
 })(typeof self !== "undefined" ? self : this);
