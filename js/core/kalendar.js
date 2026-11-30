@@ -99,15 +99,26 @@
          * folders = ["20260216", "20260101", ...]
          * Vráti najbližší priečinok <= dátumu služby.
          */
+        // Balíky BS300 pridané 30.11.2026 (názov = verzia balíka, nie začiatok platnosti): staré dni ostávajú
+        // na pôvodných dátach, nové balíky platia najskôr od 30.11.2026. Ďalšie výnimky sa dopĺňajú sem.
+        var PLATNOST_OD = {
+          "20261031": "20261130",
+          "20261102": "20261130",
+          "20261116": "20261130",
+          "20261125": "20261130",
+        };
+        function platnostOd(f) {
+          return PLATNOST_OD[f] || f.slice(0, 8);
+        }
         function findDataFolder(dateKey, folders) {
           if (!folders || !folders.length) return null;
           var key = String(dateKey || "").replace(/-/g, "");
           var sorted = [...folders].sort(function (a, b) {
-            return b.localeCompare(a);
+            return platnostOd(b).localeCompare(platnostOd(a)) || b.localeCompare(a);
           });
-          // najnovší priečinok platný k danému dňu (názov = RRRRMMDD[_prípona])
+          // najnovší priečinok platný k danému dňu
           for (var i = 0; i < sorted.length; i++) {
-            if (sorted[i].slice(0, 8) <= key) return sorted[i];
+            if (platnostOd(sorted[i]) <= key) return sorted[i];
           }
           // dátum je pred všetkými grafikonmi -> najstarší dostupný
           return sorted[sorted.length - 1];
