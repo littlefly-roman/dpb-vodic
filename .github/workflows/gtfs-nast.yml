@@ -1,0 +1,27 @@
+name: GTFS → NAST
+on:
+  schedule:
+    - cron: "17 3 * * *"   # každý deň o 3:17 UTC
+  workflow_dispatch: {}      # aj ručne: Actions → GTFS → NAST → Run workflow
+permissions:
+  contents: write
+jobs:
+  nast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Stiahni GTFS a obnov NAST
+        env:
+          GTFS_PASS: ${{ secrets.GTFS_PASS }}
+        run: node tools/gtfs-nast.mjs
+      - name: Zapíš zmeny
+        run: |
+          node tools/pwa-build.mjs
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "gtfs-bot"; git config user.email "gtfs-bot@users.noreply.github.com"
+            git add -A data pwa-manifest.js sw.js
+            git commit -m "NAST: obnovený z GTFS"
+            git push
+          fi
