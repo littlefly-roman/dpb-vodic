@@ -99,14 +99,8 @@
          * folders = ["20260216", "20260101", ...]
          * Vráti najbližší priečinok <= dátumu služby.
          */
-        // Balíky BS300 pridané 30.11.2026 (názov = verzia balíka, nie začiatok platnosti): staré dni ostávajú
-        // na pôvodných dátach, nové balíky platia najskôr od 30.11.2026. Ďalšie výnimky sa dopĺňajú sem.
-        var PLATNOST_OD = {
-          "20261031": "20261130",
-          "20261102": "20261130",
-          "20261116": "20261130",
-          "20261125": "20261130",
-        };
+        // Názov priečinka = dátum začiatku platnosti grafikonu. Výnimky (ak by balík platil od iného dňa) sa dopĺňajú sem.
+        var PLATNOST_OD = {};
         function platnostOd(f) {
           return PLATNOST_OD[f] || f.slice(0, 8);
         }
