@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Test akcelerometra a GPS</title>
+<style>
+  :root { --bg:#f4f4f4; --card:#fff; --t1:#111; --t2:#666; --line:#d4d4d4; --dark:#111; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1c1c1c; --t1:#f2f2f2; --t2:#999; --line:#3a3a3a; --dark:#f2f2f2; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--t1); font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif; padding:12px calc(12px + env(safe-area-inset-right)) 40px calc(12px + env(safe-area-inset-left)); }
+  h1 { font-size:1.2rem; margin:4px 0 10px; }
+  .karta { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:12px; }
+  .pop { color:var(--t2); font-size:.85rem; }
+  button { font:inherit; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--t1); min-height:48px; padding:0 14px; cursor:pointer; }
+  button.hl { background:var(--dark); color:var(--bg); border-color:var(--dark); font-weight:600; }
+  button:disabled { opacity:.4; }
+  .riadok { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .riadok > button { flex:1 1 40%; }
+  .cisla { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; text-align:center; }
+  .cisla b { display:block; font-size:1.3rem; font-variant-numeric:tabular-nums; }
+  canvas { width:100%; display:block; background:var(--card); border-radius:10px; }
+  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:10px; }
+  .legenda span { margin-right:12px; white-space:nowrap; font-size:.85rem; }
+  input[type=range] { width:100%; }
+</style>
+</head>
+<body>
+<h1>Test akcelerometra a GPS</h1>
+
+<div class="karta">
+  <div class="pop">Telefón daj do stojana v električke, ako pri jazde. Stlač Štart, rozbehni sa a jazdi. Značkami si označ zastávky a výhybky, potom Stop a pozri graf.</div>
+  <div class="riadok">
+    <button id="bStart" class="hl">Štart</button>
+    <button id="bStop" disabled>Stop</button>
+  </div>
+  <div class="riadok">
+    <button id="mZast" disabled>Značka: zastávka</button>
+    <button id="mVyh" disabled>Značka: výhybka</button>
+    <button id="mInak" disabled>Značka: iné</button>
+  </div>
+  <div class="pop" id="stav" style="margin-top:8px">Nezačaté.</div>
+</div>
+
+<div class="karta" id="kLive" hidden>
+  <div class="cisla">
+    <div><span class="pop">Dopredu / dozadu</span><b id="vF">0.00</b></div>
+    <div><span class="pop">Do strany</span><b id="vL">0.00</b></div>
+    <div><span class="pop">Nahor / nadol</span><b id="vV">0.00</b></div>
+  </div>
+  <div class="cisla">
+    <div><span class="pop">Rýchlosť (GPS)</span><b id="vS">–</b></div>
+    <div><span class="pop">Kalibrácia smeru</span><b id="vK">–</b></div>
+    <div><span class="pop">Meraní/s</span><b id="vHz">–</b></div>
+  </div>
+  <canvas id="live" height="150" style="margin-top:10px"></canvas>
+  <div class="pop" style="margin-top:4px">Zrýchlenie v m/s². Posledných 20 s.</div>
+</div>
+
+<div class="karta" id="kVysl" hidden>
+  <div class="legenda">
+    <span><b style="color:var(--t1)">━</b> dopredu / dozadu</span>
+    <span><b style="color:var(--t2)">━</b> do strany</span>
+    <span><b style="color:var(--t2)">┅</b> nahor / nadol</span>
+    <span>▬ rýchlosť</span>
+  </div>
+  <div class="pop" style="margin:6px 0 2px">Priblíženie</div>
+  <input type="range" id="zoom" min="2" max="60" value="12">
+  <div class="scroll" style="margin-top:8px"><canvas id="graf" height="260"></canvas></div>
+  <div class="pop" id="sumar" style="margin-top:8px"></div>
+  <div class="riadok">
+    <button id="bCsv">Uložiť dáta (CSV)</button>
+    <button id="bJson">Uložiť všetko (JSON)</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var bezi = false, t0 = 0, wake = null, gpsId = null;
+  var A = [];      // [t, ax, ay, az, f, l, v]  (zrýchlenie vrátane gravitácie, potom zložky v m/s²)
+  var G = [];      // GPS: [t, lat, lon, rychlost m/s, kurz, presnost]
+  var M = [];      // značky: [t, druh]
+  var g = null;    // odhad gravitácie [x,y,z]
+  var fos = [0, 0, 0], fn = 0;   // kalibrácia osi dopredu (súčet h * dv/dt)
+  var gpsPrev = null, dvdt = 0, dvdtT = 0;
+  var hzCount = 0, hzT = 0, hzVal = 0;
+
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { var n = Math.sqrt(dot(a, a)) || 1; return [a[0] / n, a[1] / n, a[2] / n]; }
+  function r2(x) { return Math.round(x * 100) / 100; }
+
+  function naPohyb(e) {
+    var ag = e.accelerationIncludingGravity; if (!ag || ag.x == null) return;
+    var t = (performance.now() - t0) / 1000, a = [ag.x, ag.y, ag.z];
+    // gravitácia: ak telefón dáva aj zrýchlenie bez gravitácie, je to rozdiel oboch; inak veľmi pomalý filter
+    var la = e.acceleration, lin;
+    if (la && la.x != null) { lin = [la.x, la.y, la.z]; g = [a[0] - lin[0], a[1] - lin[1], a[2] - lin[2]]; }
+    else { if (!g) g = a.slice(); else for (var i = 0; i < 3; i++) g[i] += 0.003 * (a[i] - g[i]); lin = [a[0] - g[0], a[1] - g[1], a[2] - g[2]]; }
+    var gu = norm(g);
+    var v = dot(lin, gu);                                   // zložka pozdĺž gravitácie (nahor/nadol)
+    var h = [lin[0] - v * gu[0], lin[1] - v * gu[1], lin[2] - v * gu[2]];   // vodorovná časť
+    // kalibrácia: os, v ktorej vodorovné zrýchlenie súvisí so zmenou rýchlosti z GPS
+    if (dvdtT && t - dvdtT < 2 && Math.abs(dvdt) > 0.3) { for (var j = 0; j < 3; j++) fos[j] += h[j] * dvdt; fn++; }
+    var fu = (fn > 30) ? norm(fos) : null, f = 0, l = 0;
+    if (fu) { f = dot(h, fu); l = dot(h, cross(gu, fu)); }
+    A.push([r2(t), r2(a[0]), r2(a[1]), r2(a[2]), r2(f), r2(l), r2(v)]);
+    hzCount++;
+    if (t - hzT >= 1) { hzVal = hzCount / (t - hzT); hzCount = 0; hzT = t; }
+    kresliLive.f = f; kresliLive.l = l; kresliLive.v = v;
+  }
+  var kresliLive = { f: 0, l: 0, v: 0 };
+
+  function naGps(p) {
+    var c = p.coords, t = (performance.now() - t0) / 1000, s = c.speed;
+    if (s == null && gpsPrev) { var dl = c.latitude - gpsPrev.lat, dn = (c.longitude - gpsPrev.lon) * Math.cos(c.latitude * Math.PI / 180), dt = t - gpsPrev.t; if (dt > 0) s = Math.sqrt(dl * dl + dn * dn) * 111320 / dt; }
+    if (s == null) s = 0;
+    if (gpsPrev && t - gpsPrev.t > 0.2) { dvdt = (s - gpsPrev.s) / (t - gpsPrev.t); dvdtT = t; }
+    gpsPrev = { t: t, s: s, lat: c.latitude, lon: c.longitude };
+    G.push([r2(t), c.latitude, c.longitude, r2(s), c.heading == null ? null : Math.round(c.heading), Math.round(c.accuracy)]);
+  }
+
+  function kresliLiveGraf() {
+    var cv = $("live"), w = cv.clientWidth * (window.devicePixelRatio || 1), hh = 150 * (window.devicePixelRatio || 1);
+    cv.width = w; cv.height = hh; var x = cv.getContext("2d");
+    var rozsah = 4, tEnd = A.length ? A[A.length - 1][0] : 0, tS = tEnd - 20;
+    var css = getComputedStyle(document.body), c1 = css.getPropertyValue("--t1"), c2 = css.getPropertyValue("--t2"), cl = css.getPropertyValue("--line");
+    x.strokeStyle = cl; x.lineWidth = 1; x.beginPath(); x.moveTo(0, hh / 2); x.lineTo(w, hh / 2); x.stroke();
+    function ry(val) { return hh / 2 - (val / rozsah) * (hh / 2); }
+    function cara(idx, farba, dash) {
+      x.beginPath(); x.strokeStyle = farba; x.lineWidth = 1.5 * (window.devicePixelRatio || 1); x.setLineDash(dash || []); var za = false;
+      for (var i = Math.max(0, A.length - 1300); i < A.length; i++) { var a = A[i]; if (a[0] < tS) continue; var px = (a[0] - tS) / 20 * w, py = ry(a[idx]); if (!za) { x.moveTo(px, py); za = true; } else x.lineTo(px, py); }
+      x.stroke(); x.setLineDash([]);
+    }
+    cara(6, c2, [4, 4]); cara(5, c2); cara(4, c1);
+    M.forEach(function (m) { if (m[0] < tS) return; var px = (m[0] - tS) / 20 * w; x.strokeStyle = c2; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, hh); x.stroke(); });
+  }
+
+  function obnov() {
+    if (!bezi) return;
+    $("vF").textContent = kresliLive.f.toFixed(2); $("vL").textContent = kresliLive.l.toFixed(2); $("vV").textContent = kresliLive.v.toFixed(2);
+    var s = G.length ? G[G.length - 1][3] : null; $("vS").textContent = s == null ? "–" : Math.round(s * 3.6) + " km/h";
+    $("vK").textContent = fn > 30 ? "hotová" : "zbieram (" + Math.min(100, Math.round(fn / 30 * 100)) + " %)";
+    $("vHz").textContent = hzVal ? Math.round(hzVal) : "–";
+    kresliLiveGraf();
+  }
+
+  function znacka(druh) { if (!bezi) return; M.push([r2((performance.now() - t0) / 1000), druh]); if (navigator.vibrate) navigator.vibrate(30); $("stav").textContent = "Značka: " + druh + " (" + M.length + " spolu)"; }
+
+  async function start() {
+    try {
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        var r = await DeviceMotionEvent.requestPermission();
+        if (r !== "granted") { $("stav").textContent = "Pohyb nie je povolený. Povoľ ho v nastaveniach prehliadača."; return; }
+      }
+    } catch (e) { $("stav").textContent = "Povolenie pohybu zlyhalo: " + e.message; return; }
+    A = []; G = []; M = []; g = null; fos = [0, 0, 0]; fn = 0; gpsPrev = null; dvdt = 0; dvdtT = 0; hzCount = 0; hzT = 0; hzVal = 0;
+    t0 = performance.now(); bezi = true;
+    window.addEventListener("devicemotion", naPohyb);
+    if (navigator.geolocation) gpsId = navigator.geolocation.watchPosition(naGps, function (e) { $("stav").textContent = "GPS: " + e.message; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+    $("bStart").disabled = true; $("bStop").disabled = false; ["mZast", "mVyh", "mInak"].forEach(function (i) { $(i).disabled = false; });
+    $("kLive").hidden = false; $("kVysl").hidden = true; $("stav").textContent = "Zaznamenávam. Nechaj obrazovku zapnutú.";
+    start.tm = setInterval(obnov, 250);
+  }
+  function stop() {
+    bezi = false; clearInterval(start.tm); window.removeEventListener("devicemotion", naPohyb);
+    if (gpsId != null) navigator.geolocation.clearWatch(gpsId); gpsId = null;
+    try { if (wake) wake.release(); } catch (e) {} wake = null;
+    $("bStart").disabled = false; $("bStop").disabled = true; ["mZast", "mVyh", "mInak"].forEach(function (i) { $(i).disabled = true; });
+    $("stav").textContent = "Zastavené. " + A.length + " meraní, " + G.length + " GPS bodov, " + M.length + " značiek.";
+    $("kLive").hidden = true; $("kVysl").hidden = false; kresliGraf();
+  }
+
+  function kresliGraf() {
+    if (!A.length) { $("sumar").textContent = "Žiadne dáta z akcelerometra. Telefón alebo prehliadač senzor nedáva."; return; }
+    var pps = +$("zoom").value, dlzka = A[A.length - 1][0], cv = $("graf"), dpr = window.devicePixelRatio || 1;
+    var cssW = Math.max(cv.parentElement.clientWidth, Math.round(dlzka * pps)), cssH = 260;
+    cv.style.width = cssW + "px"; cv.style.height = cssH + "px"; cv.width = cssW * dpr; cv.height = cssH * dpr;
+    var x = cv.getContext("2d"); x.scale(dpr, dpr);
+    var css = getComputedStyle(document.body), c1 = css.getPropertyValue("--t1"), c2 = css.getPropertyValue("--t2"), cl = css.getPropertyValue("--line");
+    var rozsah = 4, hh = cssH;
+    function ry(v) { return hh / 2 - (v / rozsah) * (hh / 2 - 8); }
+    x.strokeStyle = cl; x.lineWidth = 1; x.fillStyle = c2; x.font = "11px sans-serif";
+    for (var s = 0; s <= dlzka; s += 10) { var px = s * pps; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, hh); x.stroke(); x.fillText(s + " s", px + 2, hh - 4); }
+    x.beginPath(); x.moveTo(0, hh / 2); x.lineTo(cssW, hh / 2); x.stroke();
+    function cara(idx, farba, dash) { x.beginPath(); x.strokeStyle = farba; x.lineWidth = 1.2; x.setLineDash(dash || []); A.forEach(function (a, i) { var px = a[0] * pps, py = ry(a[idx]); if (!i) x.moveTo(px, py); else x.lineTo(px, py); }); x.stroke(); x.setLineDash([]); }
+    cara(6, c2, [3, 3]); cara(5, c2); cara(4, c1);
+    // rýchlosť (spodná časť, 0–60 km/h)
+    x.beginPath(); x.strokeStyle = c1; x.lineWidth = 3; x.globalAlpha = 0.35;
+    G.forEach(function (p, i) { var px = p[0] * pps, py = hh - 14 - Math.min(60, p[3] * 3.6) / 60 * (hh / 2 - 20); if (!i) x.moveTo(px, py); else x.lineTo(px, py); }); x.stroke(); x.globalAlpha = 1;
+    // značky
+    x.font = "12px sans-serif";
+    M.forEach(function (m) { var px = m[0] * pps; x.strokeStyle = c1; x.lineWidth = 1.5; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(px, 0); x.lineTo(px, hh); x.stroke(); x.setLineDash([]); x.fillStyle = c1; x.fillText(m[1], px + 3, 14); });
+    // súhrn
+    var mx = [0, 0, 0]; A.forEach(function (a) { for (var k = 0; k < 3; k++) mx[k] = Math.max(mx[k], Math.abs(a[4 + k])); });
+    $("sumar").textContent = "Dĺžka " + Math.round(dlzka) + " s, najväčšie hodnoty: dopredu " + mx[0].toFixed(1) + ", do strany " + mx[1].toFixed(1) + ", nahor " + mx[2].toFixed(1) + " m/s². " + (fn > 30 ? "Smer jazdy sa podarilo odhadnúť z GPS." : "Smer jazdy sa z GPS neodhadol (málo rozbehov a brzdení), prvé dve čiary preto nemusia byť správne.");
+  }
+
+  function stiahni(nazov, obsah, typ) {
+    var b = new Blob([obsah], { type: typ }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nazov; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function datum() { return new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"); }
+
+  $("bStart").addEventListener("click", start);
+  $("bStop").addEventListener("click", stop);
+  $("mZast").addEventListener("click", function () { znacka("zastávka"); });
+  $("mVyh").addEventListener("click", function () { znacka("výhybka"); });
+  $("mInak").addEventListener("click", function () { znacka("iné"); });
+  $("zoom").addEventListener("input", kresliGraf);
+  $("bCsv").addEventListener("click", function () {
+    var r = ["t_s;ax;ay;az;dopredu;do_strany;nahor"]; A.forEach(function (a) { r.push(a.join(";").replace(/\./g, ",")); });
+    stiahni("akcelerometer-" + datum() + ".csv", r.join("\n"), "text/csv");
+  });
+  $("bJson").addEventListener("click", function () {
+    stiahni("akcelerometer-" + datum() + ".json", JSON.stringify({ typ: "akcel-test", zrychlenie: { stlpce: ["t", "ax", "ay", "az", "dopredu", "do_strany", "nahor"], data: A }, gps: { stlpce: ["t", "lat", "lon", "rychlost_ms", "kurz", "presnost_m"], data: G }, znacky: M }), "application/json");
+  });
+})();
+</script>
+</body>
+</html>
