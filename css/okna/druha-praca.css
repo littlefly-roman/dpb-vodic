@@ -1,0 +1,52 @@
+/* okna/druha-praca.css — Druhá práca (vlastný kalendár vodiča) */
+
+/*Druhá práca – vlastný kalendár vodiča: iná farba (modrá), len obrázok a časy na stred; karty sa môžu prekrývať*/
+.dp-karta{position:relative;background:var(--surface);border:1px solid var(--border-2,var(--border));border-left:5px solid #2f6fed;border-radius:16px;box-shadow:0 1px 2px rgba(15,20,35,.05),0 3px 10px rgba(15,20,35,.06);padding:16px 14px 14px;margin:10px 0;color:var(--text-1);text-align:center}
+
+.dp-karta::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(47,111,237,.10);pointer-events:none}
+
+.dp-logo{display:flex;align-items:center;justify-content:center;min-height:64px;color:#2f6fed}
+
+.dp-logo img{max-width:70%;max-height:96px;object-fit:contain}
+
+.dp-cas{position:relative;display:block;width:100%;margin-top:8px;border:0;background:none;font-family:inherit;font-weight:800;font-size:1.875rem;line-height:1.2;color:var(--text-1);cursor:pointer;padding:6px 0;-webkit-tap-highlight-color:transparent}
+
+.dp-prekryv-hore{margin-top:-26px;z-index:2;margin-left:14px;margin-right:0}
+
+.dp-prekryv-dole{margin-bottom:-26px;z-index:2;margin-left:14px;position:relative}
+
+.dp-prekryv-dole + *{position:relative;z-index:1}
+
+:root[data-theme="dark"] .dp-karta{border-left-color:#5b8cff}
+
+:root[data-theme="dark"] .dp-logo{color:#7aa5ff}
+
+.dp-edit-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+
+.dp-edit{background:var(--surface,#fff);color:var(--text-1,#111);border-radius:18px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;font-size:1rem}
+
+.dp-edit-t{font-size:1.125rem;font-weight:800;text-align:center}
+
+.dp-edit label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:1rem;font-weight:600}
+
+.dp-edit input[type=time]{font-size:1.25rem;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:inherit}
+
+.dp-edit-pjo{justify-content:flex-start!important}
+
+.dp-edit-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+
+.dp-edit-b button{font-size:1rem;font-weight:700;border:0;border-radius:12px;padding:10px 14px;background:var(--border-2,#e5e7eb);color:inherit;cursor:pointer;min-height:44px}
+
+.dp-b-hl{background:#2f6fed!important;color:#fff!important}
+
+.dp-b-zmaz{color:#d62828!important}
+
+.dp-typ{display:block;font-size:1.375rem;font-weight:800;color:#2f6fed;margin-bottom:2px}
+
+:root[data-theme="dark"] .dp-typ{color:#7aa5ff}
+
+.dp-pridat{display:block;margin:10px auto;border:1.5px dashed #2f6fed;color:#2f6fed;background:none;border-radius:14px;font-size:1rem;font-weight:700;padding:10px 18px;min-height:44px;cursor:pointer}
+
+:root[data-theme="dark"] .dp-pridat{color:#7aa5ff;border-color:#7aa5ff}
+
+.dp-edit select{font-size:1.125rem;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:inherit;max-width:60%}

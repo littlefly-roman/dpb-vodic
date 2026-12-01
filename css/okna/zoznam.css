@@ -1,0 +1,137 @@
+/* okna/zoznam.css — Okno Zoznam (mesačný zoznam služieb) */
+
+/*==========================
+   LIST VIEW
+==========================*/
+.list-day-group {
+        background: var(--surface);
+        border-radius: 12px;
+        margin-bottom: 6px;
+        overflow: hidden;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+      }
+
+.list-day-group.is-weekend,
+      .list-day-group.is-holiday {
+        background: rgba(232, 0, 26, 0.03);
+      }
+
+@media (prefers-color-scheme: dark) {
+  .list-day-group.is-weekend,
+          .list-day-group.is-holiday {
+            background: rgba(232, 0, 26, 0.06);
+          }
+}
+
+.list-row {
+        display: flex;
+        align-items: center;
+        padding: 10px 12px;
+        font-size: 0.9375rem;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border-2);
+        gap: 10px;
+        min-height: 48px;
+        transition: background 0.1s;
+      }
+
+.list-row:last-child {
+        border-bottom: none;
+      }
+
+@media (hover: hover) {
+  .list-row:hover {
+          background: var(--surface-2);
+        }
+}
+
+.list-date {
+        width: 28px;
+        flex-shrink: 0;
+        font-weight: 700;
+        font-size: 0.9375rem;
+        color: var(--text-2);
+        text-align: center;
+      }
+
+.list-day-name {
+        width: 26px;
+        flex-shrink: 0;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-3);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+.list-line {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+        font-size: 0.9375rem;
+        color: var(--text-1);
+      }
+
+.list-line.volno {
+        color: var(--text-3);
+        font-style: italic;
+        font-weight: 400;
+      }
+
+.list-line.sviatok-sluzba {
+        color: var(--red);
+      }
+
+.list-time {
+        flex-shrink: 0;
+        font-size: 0.9375rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-3);
+        background: var(--surface-2);
+        padding: 3px 7px;
+        border-radius: 6px;
+        font-weight: 500;
+      }
+
+.list-time:empty {
+        display: none;
+      }
+
+/*poistka: skupiny dní v zozname sa nikdy nesmú stláčať, aj keby bolo okno flex-stĺpec*/
+.list-day-group { flex-shrink: 0; }
+
+/*v201: zoznam mesiaca – súvislý zoznam namiesto samostatných kariet*/
+:is(#servicesContainer,.swipe-slide-ghost) > .list-day-group{border-radius:0;margin-bottom:0;box-shadow:none;background:var(--surface);border-bottom:1px solid var(--border-2)}
+
+:is(#servicesContainer,.swipe-slide-ghost) > .list-day-group:first-child{border-radius:18px 18px 0 0}
+
+:is(#servicesContainer,.swipe-slide-ghost) > .list-day-group:last-child{border-radius:0 0 18px 18px;border-bottom:0}
+
+:is(#servicesContainer,.swipe-slide-ghost) > .list-day-group.is-weekend,:is(#servicesContainer,.swipe-slide-ghost) > .list-day-group.is-holiday{background:linear-gradient(rgba(232,0,26,.045),rgba(232,0,26,.045)),var(--surface)}
+
+.list-row{border-bottom:0;padding:11px 14px}
+
+.list-time{background:transparent;padding:0;color:var(--text-2);font-weight:600}
+
+.list-day-name{color:var(--text-3)}
+
+.list-cisty{color:var(--text-2);font-weight:600;min-width:44px;text-align:right}
+
+/*VS – porovnanie služieb s kolegami*/
+.vs-rezim #btnList{display:none}
+
+#btnZoznam2[hidden]{display:none}
+
+#btnZoznam2 .zoznam2-dpb{width:28px;height:28px;color:var(--red,#e8001a)}
+
+:is(#servicesContainer,.swipe-slide-ghost) > .list-day-group.is-holiday, .list-day-group.is-holiday { background: var(--surface); }
+
+/*sviatok (aj keď pripadne na sobotu/nedeľu): celý riadok červený a tučný, podklad podľa dňa (víkend zelenkastý)*/
+.list-day-group.is-holiday, .list-day-group.is-holiday * { color: var(--red-text) !important; font-weight: 800 !important; }
+
+/*výnimka: sviatky (zoznam, kalendár; výkaz má vlastnú červenú)*/
+.list-day-group.is-holiday,.list-day-group.is-holiday *,.calendar-cell.is-holiday{color:#e8001a !important}
+
+:root[data-theme=dark] .list-day-group.is-holiday,:root[data-theme=dark] .list-day-group.is-holiday *,:root[data-theme=dark] .calendar-cell.is-holiday{color:#f4566a !important}

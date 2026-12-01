@@ -1,0 +1,360 @@
+/* okna/spravy.css — Správy a Notifikácie */
+
+/*==========================
+   NOTIFIKÁCIE — CSS
+==========================*/
+/*Bell tlačidlo v headeri*/
+.notif-btn {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        border: none;
+        background: none;
+        border-radius: 10px;
+        cursor: pointer;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s;
+        flex-shrink: 0;
+      }
+
+@media (hover: hover) {
+  .notif-btn:hover {
+          background: rgba(0, 0, 0, 0.12);
+        }
+}
+
+.notif-btn.active {
+        background: rgba(0, 0, 0, 0.22);
+      }
+
+.notif-badge {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: white;
+        color: var(--red);
+        font-size: 0.9375rem;
+        font-weight: 800;
+        min-width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        pointer-events: none;
+      }
+
+.notif-badge.hidden {
+        display: none;
+      }
+
+/*Dropdown panel*/
+.notif-panel {
+        position: fixed;
+        top: calc(56px + env(safe-area-inset-top, 0px));
+        right: 8px;
+        width: min(360px, calc(100vw - 16px));
+        max-height: 70vh;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: notifSlideIn 0.2s ease;
+      }
+
+.notif-panel.hidden {
+        display: none;
+      }
+
+@keyframes notifSlideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+/*Panel header*/
+.notif-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+.notif-panel-title {
+        font-size: 0.9375rem;
+        font-weight: 800;
+        color: var(--text-1);
+      }
+
+.notif-panel-close {
+        background: none;
+        border: none;
+        font-size: 1.125rem;
+        color: var(--text-3);
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 6px;
+        line-height: 1;
+        transition: background 0.15s;
+      }
+
+@media (hover: hover) {
+  .notif-panel-close:hover {
+          background: var(--surface-2);
+        }
+}
+
+/*Zoznam*/
+#notifList {
+        overflow-y: auto;
+        flex: 1;
+        padding: 8px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+/*Položka*/
+.notif-item {
+        padding: 12px;
+        border-radius: 10px;
+        margin-bottom: 4px;
+        cursor: pointer;
+        transition: background 0.12s;
+        border: 1px solid transparent;
+      }
+
+@media (hover: hover) {
+  .notif-item:hover {
+          background: var(--surface-2);
+        }
+}
+
+.notif-item.nova {
+        background: var(--surface-2);
+        border-color: var(--border);
+      }
+
+.notif-item-header {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+
+/*Kategória badge*/
+.notif-kat {
+        font-size: 0.9375rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 2px 7px;
+        border-radius: 10px;
+        flex-shrink: 0;
+      }
+
+.notif-kat-red {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+.notif-kat-orange {
+        background: #fff7ed;
+        color: #c2410c;
+      }
+
+.notif-kat-blue {
+        background: #eff6ff;
+        color: #1d4ed8;
+      }
+
+.notif-titul {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        color: var(--text-1);
+        flex: 1;
+      }
+
+.notif-dot-nova {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--red);
+        flex-shrink: 0;
+      }
+
+.notif-item-text {
+        font-size: 0.9375rem;
+        color: var(--text-2);
+        line-height: 1.45;
+      }
+
+.notif-item-cas {
+        font-size: 0.9375rem;
+        color: var(--text-3);
+        margin-top: 5px;
+      }
+
+.notif-item.precitana .notif-item-text {
+        color: var(--text-3);
+      }
+
+/*Prázdny stav*/
+.notif-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 32px 16px;
+        gap: 8px;
+      }
+
+.notif-empty-icon {
+        font-size: 1.75rem;
+        opacity: 0.3;
+      }
+
+.notif-empty-text {
+        font-size: 0.9375rem;
+        color: var(--text-3);
+        font-weight: 500;
+      }
+
+/*===== Správy =====*/
+.spravy-pas{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--red-soft);color:var(--red-text);font-weight:700;font-size:0.9375rem;cursor:pointer;overflow:hidden}
+
+.spravy-pas.hidden{display:none}
+
+.spravy-pas-ik{flex:none;animation:burza-dych-text-jemne 2.6s ease-in-out infinite}
+
+.spravy-pas-okno{overflow:hidden;flex:1;min-width:0}
+
+.spravy-pas-track{display:inline-block;white-space:nowrap;will-change:transform}
+
+.spravy-pas-kopia{display:inline-block}
+
+.spravy-pas-kopia.sirka{padding-right:4em}
+
+.spravy-ov{position:fixed;inset:0;z-index:2000;background:rgba(10,12,16,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(64px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))}
+
+.spravy-modal{background:var(--bg);color:var(--text-1);border-radius:22px;box-shadow:var(--sh-lg);width:min(460px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;padding:14px 12px 12px}
+
+.spravy-mh{display:flex;align-items:center;gap:8px;margin:2px 4px 10px;font-size:1.375rem}
+
+.spravy-mh b{flex:1;min-width:0}
+
+.spravy-dn{font-size:1.125rem;line-height:1.25}
+
+.spravy-x,.spravy-spat{border:0;background:none;color:var(--text-2);font-size:1.375rem;width:40px;height:40px;border-radius:50%;cursor:pointer;flex:none}
+
+.spravy-spat{font-size:1.875rem;line-height:1;margin-left:-8px}
+
+.spravy-sc{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0}
+
+.spravy-vsetko{width:100%;border:0;background:var(--red);color:#fff;border-radius:14px;padding:13px 14px;font-weight:700;font-size:1rem;display:flex;justify-content:space-between;margin-bottom:8px;cursor:pointer}
+
+.spravy-sek{background:var(--surface);border-radius:14px;margin-bottom:8px;overflow:hidden}
+
+.spravy-sr{width:100%;border:0;background:none;color:inherit;display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:1rem;font-weight:700;cursor:pointer;text-align:left}
+
+.spravy-i{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;flex:none;color:var(--text-2)}
+
+.spravy-i svg{width:20px;height:20px}
+
+.spravy-sn{flex:1;min-width:0}
+
+.spravy-n{background:var(--red);color:#fff;border-radius:11px;min-width:22px;text-align:center;font-size:0.8125rem;padding:2px 7px}
+
+.spravy-vsetko .spravy-n{background:#fff;color:var(--red)}
+
+.spravy-n.z{background:var(--surface-2);color:var(--text-3)}
+
+.spravy-ch{color:var(--text-3);font-size:1.125rem;width:14px;text-align:center}
+
+.spravy-box{padding:0 14px 6px}
+
+.spravy-vsetko+.spravy-box{background:var(--surface);border-radius:14px;margin-bottom:8px;padding-top:4px}
+
+.spravy-it{width:100%;border:0;border-top:1px solid var(--border-2);background:none;color:inherit;text-align:left;padding:11px 18px 11px 2px;font-size:0.9375rem;cursor:pointer;position:relative;display:block}
+
+.spravy-it:first-child{border-top:1px solid var(--border-2)}
+
+.spravy-it small{display:block;color:var(--text-3);font-size:0.7812rem;margin-top:2px}
+
+.spravy-it.un .spravy-it-t{font-weight:700}
+
+.spravy-it.un::after{content:"";position:absolute;right:4px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+
+.spravy-prazdne{text-align:center;color:var(--text-3);padding:30px 10px}
+
+.spravy-meta{margin:0 4px 6px;font-size:0.8125rem;color:var(--text-3)}
+
+.spravy-prog{height:4px;background:var(--border);border-radius:2px;margin:0 4px 10px}
+
+.spravy-prog i{display:block;height:4px;width:0;background:var(--red);border-radius:2px;transition:width .15s}
+
+.spravy-art{background:var(--surface);border-radius:16px;padding:16px;font-size:1rem;line-height:1.5}
+
+.spravy-pozn{margin-top:8px;text-align:center;font-size:0.8125rem;color:var(--text-3)}
+
+@media (prefers-reduced-motion:reduce) {
+  .spravy-pas-ik{animation:none}
+}
+
+.spravy-znova{display:block;margin:10px auto 2px;border:0;background:none;color:var(--text-3);font-size:0.8125rem;text-decoration:underline;cursor:pointer;padding:8px}
+
+/*Správy: originál príkazu*/
+.spravy-orig-ln{display:flex;gap:8px;margin:0 4px 10px}
+
+.spravy-orig{border:1.5px solid var(--red);background:var(--surface);color:var(--red-text);border-radius:12px;padding:9px 14px;font-size:0.9375rem;font-weight:600;cursor:pointer}
+
+.spravy-orig:disabled{opacity:.6}
+
+/*obrázky v správach + zoom na celú obrazovku*/
+.spravy-im{display:block;margin:10px 0;text-align:center;cursor:zoom-in;border-radius:8px}
+
+.spravy-im em{display:block;padding:18px 8px;font-size:.85rem;opacity:.65;font-style:normal;border:1px dashed rgba(128,128,128,.4);border-radius:8px}
+
+.spravy-im img{max-width:100%;height:auto;border-radius:8px;border:1px solid rgba(128,128,128,.3);background:#fff}
+
+.spravy-im small{display:block;margin-top:3px;font-size:.72rem;opacity:.6}
+
+.spravy-zoom img{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;pointer-events:none}
+
+.spravy-zx{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:1.3rem;z-index:2}
+
+.spravy-zh{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(255,255,255,.65);font-size:.78rem;pointer-events:none}
+
+/*body dopravného príkazu: v zozname a ako obsah v detaile*/
+.spravy-it-b{display:block;font-size:0.8125rem;color:var(--text-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.spravy-toc{margin:0 0 14px;padding:4px 0 6px;border-bottom:1px solid var(--border-2)}
+
+.spravy-toc-h{font-size:0.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);padding:2px 0 6px}
+
+.spravy-toc-i{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:0.9375rem;line-height:1.35;padding:8px 2px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+
+.spravy-toc-i:active{background:rgba(128,128,128,.15)}
+
+.spravy-toc-i b{font-weight:700}
+
+/*===== Čítač predpisu =====*/
+.spravy-cit{font-weight:700}
+
+.notif-badge{border:2px solid var(--surface)}
+
+/*nová notifikácia / správa: jemný červený 1px rámik na príslušnej ikone*/
+.notif-btn.ma-nove { border: 1px solid var(--red) !important; box-shadow: none !important; }

@@ -1,0 +1,936 @@
+/* okna/dnes.css — Okno Dnes: karta služby, prestávka, striedač, vodiči, pás odchodov */
+
+/*==========================
+   SERVICES VIEW
+==========================*/
+#servicesView {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        overflow: hidden;
+      }
+
+#servicesView.hidden {
+        display: none;
+      }
+
+/*==========================
+   SERVICES CONTAINER
+==========================*/
+#servicesContainer {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+        padding-bottom: 8px;
+      }
+
+#servicesContainer::-webkit-scrollbar {
+        width: 4px;
+      }
+
+#servicesContainer::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+/*==========================
+   VOĽNO CARD
+==========================*/
+.volno-card {
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 28px 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+
+.volno-card .volno-icon {
+        font-size: 2.25rem;
+        margin-bottom: 8px;
+      }
+
+.volno-card .volno-text {
+        font-size: 2.125rem;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        line-height: 1;
+        color: var(--text-1);
+      }
+
+/*==========================
+   SERVICE CARD
+==========================*/
+.service-card {
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 10px;
+        box-shadow: var(--sh-sm);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--red);
+        transition: box-shadow 0.2s;
+      }
+
+.service-card.menu-open {
+        box-shadow: var(--sh-md);
+      }
+
+.service-main {
+      }
+
+/*Hlavička karty: číslo linky + dots vpravo*/
+.service-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+
+.service-title {
+        font-size: 1.875rem;
+        font-weight: 800;
+        color: var(--text-1);
+        cursor: pointer;
+        letter-spacing: -0.5px;
+        line-height: 1;
+        border-bottom: 2px solid var(--border);
+        transition:
+          border-color 0.15s,
+          color 0.15s;
+      }
+
+@media (hover: hover) {
+  .service-title:hover {
+          color: var(--red);
+          border-bottom-color: var(--red);
+        }
+}
+
+/*Meta — vertikálne, väčšie, čitateľné*/
+.service-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-bottom: 12px;
+      }
+
+.service-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+.service-meta-icon {
+        color: var(--text-3);
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+
+.service-meta-icon svg {
+        width: 16px;
+        height: 16px;
+      }
+
+.service-meta-val {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-1);
+      }
+
+/*==========================
+   DRIVER BLOCK
+==========================*/
+/*Riadok vodičov*/
+.drivers-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+.driver-section {
+        flex: 1;
+        padding: 10px 12px;
+        background: var(--surface-2);
+        border-radius: 10px;
+        border: 1px solid var(--border-2);
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+
+@media (hover: hover) {
+  .driver-section:hover {
+          background: var(--border);
+          border-color: var(--text-3);
+        }
+}
+
+/*Vľavo: ikona | meno | chevron*/
+.driver-section.driver-left .driver-name {
+        flex-direction: row;
+      }
+
+.driver-section.driver-left {
+        border-left: 3px solid var(--border);
+      }
+
+.driver-section.driver-right {
+        border-right: 3px solid var(--border);
+      }
+
+/*Vpravo: chevron | meno | ikona — zrkadlové*/
+.driver-section.driver-right .driver-name {
+        flex-direction: row-reverse;
+        text-align: right;
+      }
+
+.driver-section.driver-right .driver-contact {
+        text-align: right;
+      }
+
+.driver-section.driver-right .driver-phone {
+        flex-direction: row-reverse;
+      }
+
+.driver-name {
+        font-weight: 600;
+        font-size: 0.9375rem;
+        cursor: pointer;
+        color: var(--text-1);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        transition: color 0.15s;
+      }
+
+@media (hover: hover) {
+  .driver-name:hover {
+          color: var(--red);
+        }
+}
+
+.drv-swap {
+        color: var(--text-3);
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        font-size: 0.9375rem;
+        font-weight: 700;
+      }
+
+.drv-swap svg {
+        width: 12px;
+        height: 12px;
+      }
+
+.drv-text {
+        flex: 1;
+      }
+
+.driver-name .chevron {
+        color: var(--text-3);
+        transition: transform 0.2s;
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+
+.driver-name .chevron svg {
+        width: 15px;
+        height: 15px;
+      }
+
+.driver-name.open .chevron {
+        transform: rotate(180deg);
+      }
+
+.driver-contact {
+        margin-top: 8px;
+        display: none;
+        animation: slideDown 0.18s ease;
+      }
+
+.driver-contact.active {
+        display: block;
+      }
+
+.driver-phone {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--red);
+        text-decoration: none;
+        padding: 4px 0;
+        min-height: 36px;
+      }
+
+.driver-phone svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+/*==========================
+   SERVICE MENU
+==========================*/
+.service-menu-trigger {
+        cursor: pointer;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        color: var(--text-3);
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+
+.service-menu-trigger svg {
+        width: 18px;
+        height: 18px;
+      }
+
+.service-menu-trigger.open {
+        background: var(--surface-2);
+        color: var(--red);
+      }
+
+@media (hover: hover) {
+  .service-menu-trigger:hover {
+          background: var(--surface-2);
+          color: var(--red);
+        }
+}
+
+.service-menu {
+        margin-top: 10px;
+        border-top: 1px solid var(--surface-2);
+        padding-top: 10px;
+        display: none;
+        animation: slideDown 0.18s ease;
+      }
+
+.service-menu.active {
+        display: block;
+      }
+
+/*Badge na volno karte*/
+
+/*── KARTY ──*/
+.service-card {
+        background: var(--surface);
+        border-radius: 16px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--red);
+        overflow: hidden;
+        position: relative;
+      }
+
+.driver-section {
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface-2);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-2);
+        min-height: 44px;
+        border-bottom: 1px solid var(--border-2);
+      }
+
+.driver-section.after {
+        border-bottom: none;
+        border-top: 1px solid var(--border-2);
+      }
+
+.driver-section .arrow {
+        color: var(--red-text);
+        font-size: 1.125rem;
+        font-weight: 800;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+
+.card-body {
+        padding: 16px 16px 16px 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+.card-head {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+
+.card-center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+      }
+
+.card-spacer {
+        width: 36px;
+        flex-shrink: 0;
+      }
+
+.card-menu-btn {
+        color: var(--text-3);
+        cursor: pointer;
+        width: 44px;
+        height: 44px;
+        margin: -4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        flex-shrink: 0;
+      }
+
+.card-label {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-3);
+        margin-bottom: 2px;
+      }
+
+.card-title {
+        font-size: 2.125rem;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        line-height: 1;
+        color: var(--text-1);
+        cursor: pointer;
+      }
+
+.card-time {
+        font-size: 1.375rem;
+        font-weight: 400;
+        letter-spacing: -0.3px;
+        color: var(--text-1);
+        margin-top: 4px;
+      }
+
+.card-route {
+        font-size: 1.25rem;
+        font-weight: 400;
+        color: var(--text-2);
+        display: block;
+        margin-top: 2px;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        width: 100%;
+      }
+
+.card-route .sep {
+        color: var(--text-3);
+      }
+
+.card-vehicle {
+        font-size: 1.25rem;
+        font-weight: 400;
+        color: var(--text-2);
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+
+.card-zacvik {
+        font-size: 0.9375rem;
+        font-weight: 400;
+        color: var(--text-2);
+        margin-top: 4px;
+        text-align: center;
+      }
+
+.card-route-wrap {
+        width: 100%;
+        margin-top: 2px;
+        text-align: center;
+        font-size: 1.25rem;
+        color: var(--text-2);
+        line-height: 1.4;
+      }
+
+.card-route-od,
+      .card-route-do {
+        display: block;
+      }
+
+.card-prs-blk {
+        align-self: stretch;
+        margin: 5px 0 0;
+        padding: 6px 8px;
+        border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+      }
+
+.card-prs-hdr {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--text-3);
+        text-transform: uppercase;
+        margin-bottom: 2px;
+      }
+
+.card-prs-zas {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-1);
+        margin-bottom: 3px;
+      }
+
+.card-prs-row {
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+        padding: 1px 0;
+      }
+
+.prs-cas {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--text-1);
+        white-space: nowrap;
+        min-width: 25%;
+        padding-right: 8px;
+        flex-shrink: 0;
+      }
+
+.prs-meno {
+        font-size: 0.9375rem;
+        color: var(--text-2);
+        flex: 1;
+        min-width: 0;
+        text-align: left;
+      }
+
+.prs-kurz {
+        font-size: 0.9375rem;
+        color: var(--text-3);
+        white-space: nowrap;
+        text-align: right;
+        width: 52px;
+        flex-shrink: 0;
+      }
+
+/*Karta služby: ikony pred časom, miestom a vozidlom (úplne vľavo)*/
+.card-time.s-ikonou,
+      .card-route-wrap.s-ikonou,
+      .card-vehicle.s-ikonou {
+        position: relative;
+      }
+
+.card-ic {
+        position: absolute;
+        left: -36px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        color: var(--text-3);
+      }
+
+.card-ic svg {
+        width: 18px;
+        height: 18px;
+      }
+
+.card-route-wrap.s-ikonou .card-ic {
+        top: 5px;
+        transform: none;
+      }
+
+/*Neprítomnosť: všetko zosvetlené, zvýraznený je dôvod neprítomnosti*/
+.service-card.je-nepritomnost .card-title,
+      .service-card.je-nepritomnost .card-time,
+      .service-card.je-nepritomnost .driver-section {
+        opacity: 0.4;
+      }
+
+.card-route.card-nepritomnost {
+        font-size: 1.5625rem;
+        font-weight: 800;
+        color: var(--text-1);
+        margin-top: 6px;
+        white-space: normal;
+      }
+
+.card-time.s-ikonou,
+      .card-vehicle.s-ikonou {
+        width: 100%;
+        justify-content: center;
+      }
+
+.card-ic {
+        width: 20px;
+        justify-content: center;
+      }
+
+.card-ic-voz {
+        display: block;
+        height: 20px;
+        aspect-ratio: var(--ik-pomer, 1);
+        background: currentColor;
+        -webkit-mask: var(--ik) center / 100% 100% no-repeat;
+        mask: var(--ik) center / 100% 100% no-repeat;
+      }
+
+.card-ic-voz.druh-trolejbus { --ik-pomer: 171/231; }
+
+.card-ic-voz.druh-elektricka { --ik-pomer: 142/231; }
+
+.card-ic-voz.druh-autobus { --ik-pomer: 171/175; }
+
+.card-title.card-title-md {
+        font-size: 1.5625rem;
+        white-space: nowrap;
+      }
+
+.card-route.card-miesto {
+        font-size: 1.125rem;
+        position: relative;
+        overflow: visible;
+      }
+
+/*Zmena služby: mini karta vo farbách appky (inverzná ku karte), jemne „dýcha“*/
+
+/*tmavý režim: mini karta je opačne – svetlá*/
+
+/*Voľno: menu (tri bodky vpravo hore)*/
+.volno-card.volno-s-menu{position:relative}
+
+.volno-card.volno-s-menu{padding-bottom:0}
+
+.volno-card .service-menu-trigger.volno-menu-btn.chev-pod{position:static;display:flex;align-items:center;justify-content:center;width:calc(100% + 40px);height:40px;margin:22px -20px 0;border-top:1px solid var(--border-2);border-radius:0 0 16px 16px}
+
+.volno-card .volno-menu-btn.chev-pod svg{width:22px;height:22px;transition:transform .18s}
+
+.volno-card .volno-menu-btn.chev-pod.open svg{transform:rotate(180deg)}
+
+.volno-card .volno-menu{text-align:left;margin:6px 0 14px!important}
+
+/*Striedač: ikona vykonané / nevykonané pri riadku prestávkovanej služby*/
+.prest-ik{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;flex-shrink:0;margin-left:2px;-webkit-tap-highlight-color:transparent}
+
+.prest-ik svg{width:15px;height:15px}
+
+.prest-ik.ano{color:var(--text-2);background:var(--surface-2)}
+
+.prest-ik.nie{color:var(--text-2);background:var(--surface-2)}
+
+.prest-ik.klik{cursor:pointer}
+
+.prest-ik.zamknute{opacity:.75}
+
+/*v186: deň mimo dát exportu – oznam namiesto „Voľno“*/
+.volno-card .volno-text-oznam{font-size:1.25rem;font-weight:700;line-height:1.3;letter-spacing:0;color:var(--text-2)}
+
+/*v200: karta Dnes – čistejší a elegantnejší vzhľad (rozloženie, obsah a veľkosti písma ostávajú)*/
+.service-card{border-radius:20px;box-shadow:0 1px 2px rgba(15,20,35,.05),0 3px 10px rgba(15,20,35,.06);border:1px solid var(--border-2);border-left:4px solid var(--red)}
+
+.driver-section{background:transparent;border:0;border-bottom:1px solid var(--border-2);border-radius:0;color:var(--text-2)}
+
+.card-title{font-size:2.625rem;letter-spacing:-.5px}
+
+.card-time{font-weight:600;font-size:1.5625rem}
+
+.card-route-od,.card-route-do,.card-vehicle{color:var(--text-2)}
+
+.card-route-od,.card-route-do{font-weight:500}
+
+.card-ic{color:var(--text-3)}
+
+.card-prs-blk{margin-top:14px;padding-top:14px;border-top:1px solid var(--border-2)}
+
+.card-prs-hdr{letter-spacing:.14em;color:var(--text-3);font-weight:700}
+
+.card-prs-zas{font-weight:700;margin-top:8px}
+
+.card-prs-row{background:var(--surface-2);border-radius:14px;padding:10px 12px;margin:8px 0 2px;gap:6px;align-items:center}
+
+.card-prs-row .prs-cas{font-weight:600;min-width:0;padding-right:0}
+
+.card-prs-row .prs-meno{flex:1;min-width:0;line-height:1.2}
+
+.card-prs-row .prs-kurz{width:auto}
+
+/*v207 menu ⋮ a okná*/
+.service-menu{border-top:0!important;margin-top:6px!important;padding-top:0!important}
+
+/*── v210: karta Dnes – šípka pod kartou, ikony osôb, zvonček, prestávka s rozbalením ──*/
+.service-menu-trigger.chev-pod {
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  border-radius: 0 0 20px 20px;
+  border-top: 1px solid var(--border-2);
+}
+
+.service-menu-trigger.chev-pod svg { width: 22px; height: 22px; transition: transform .18s; }
+
+.service-menu-trigger.chev-pod.open svg { transform: rotate(180deg); }
+
+.service-card > .service-menu { margin: 0 14px 14px !important; }
+
+.driver-section .arrow { display: flex; align-items: center; }
+
+.driver-section .arrow svg { width: 20px; height: 20px; }
+
+.card-zvonec {
+  position: absolute;
+  right: -36px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 0; background: var(--surface-2);
+  color: var(--text-3); cursor: pointer;
+}
+
+.card-prs-row.prs-nova { flex-wrap: nowrap; align-items: center; gap: 8px; }
+
+.prs-nova .prs-ik { display: inline-flex; gap: 6px; color: var(--text-3); flex-shrink: 0; }
+
+.prs-nova .prs-cas { min-width: 0; flex: 1; text-align: left; }
+
+.prs-sip {
+  background: none; border: 0; padding: 0; cursor: pointer; color: var(--text-3);
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.prs-sip svg { transition: transform .18s; }
+
+.prs-sip.open svg { transform: rotate(180deg); }
+
+.prs-det {
+  align-items: center; gap: 10px; margin: 6px 0 2px; padding: 8px 12px;
+  background: var(--surface-2); border-radius: 14px;
+}
+
+/*v210: ikony na karte rovnako ďaleko od okrajov (20 px)*/
+.card-ic { left: -18px !important; }
+
+.card-zvonec { right: -13px !important; width: 34px; height: 34px; }
+
+.driver-section { padding: 0 3px 0 0 !important; }
+
+.card-zvonec.off,.card-zvonec:disabled{opacity:.35;cursor:default;pointer-events:none}
+
+/*v210: blok Prestávka v karte služby – kompaktnejší (riadky striedača zhruba o polovicu nižšie)*/
+.card-prs-blk{margin-top:8px;padding-top:8px}
+
+.card-prs-zas{margin-top:4px}
+
+.card-prs-row{padding:2px 10px;margin:4px 0 0;border-radius:12px}
+
+.prs-sip{width:30px;height:30px}
+
+.prs-det{margin:4px 0 0;padding:6px 10px}
+
+/*v217: karta – väčšie ikony hlavnej služby, prestávka s ikonami v stĺpcoch, nástup vľavo a koniec vpravo*/
+.card-head .card-ic svg{width:28px;height:28px}
+
+.card-head .card-ic{width:28px}
+
+.card-head .card-ic-voz{height:26px}
+
+.card-route-wrap{padding:0 8px 0 26px;box-sizing:border-box}
+
+.card-route-wrap .card-route-od{text-align:left}
+
+.card-route-wrap .card-route-do{text-align:right}
+
+.card-prs-blk{position:relative}
+
+.card-prs-hdr{display:flex;align-items:center;justify-content:center;min-height:24px;margin:0;position:relative}
+
+.card-prs-hdr .prs-h-ik{position:absolute;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:28px;color:var(--text-3)}
+
+.card-prs-hdr .prs-h-kava{left:-26px}
+
+.card-prs-zas{display:flex;align-items:center;justify-content:center;margin:0;position:relative;min-height:22px}
+
+.card-prs-zas .prs-z-ik{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:inline-flex;width:28px;justify-content:center;color:var(--text-3)}
+
+.card-prs-row.prs-nova{padding-left:16px}
+
+.card-prs-row.prs-nova .prs-ik{width:28px;justify-content:center}
+
+.prs-det{padding-left:16px}
+
+/*v219: vozidlá na karte – čísla vedľa seba, šípka na kraji, po kliknutí pod sebou s časmi vedľa*/
+.card-vehicle{position:relative}
+
+.card-vehicle.veh-klik{cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+.card-vehicle .veh-txt{text-align:center}
+
+.card-vehicle .veh-r{display:flex;justify-content:center;gap:12px;line-height:1.5}
+
+.card-vehicle .veh-cas{color:var(--text-3)}
+
+.card-vehicle .veh-sip{position:absolute;right:-4px;top:2px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+
+.card-vehicle .veh-sip svg{transition:transform .18s}
+
+.card-vehicle.open .veh-sip svg{transform:rotate(180deg)}
+
+.card-vehicle.s-ikonou .card-ic{top:5px;transform:none}
+
+/*v220: vozidlá zarovnané doľava, v rovnakom stĺpci ako miesto nástupu*/
+.card-vehicle.s-ikonou{justify-content:flex-start;padding-left:26px;padding-right:34px;box-sizing:border-box}
+
+.card-vehicle .veh-txt{text-align:left}
+
+.card-vehicle .veh-r{justify-content:flex-start}
+
+/*v221: zvonček upozornení – zapnutý*/
+.card-zvonec.zap{background:var(--red,#d62828);color:#fff;border-color:var(--red,#d62828)}
+
+.card-zvonec.zap svg{stroke:#fff}
+
+/*v224: zmena zvýraznená priamo na karte (oranžový rámik, štítok NOVÉ / ZMENA)*/
+/*v225: bez rámika – oranžová zmena bliká a okraje jemne miznú (rozmazaná žiara)*/
+.zm-on{position:relative;border-radius:12px;outline:none;background:rgba(255,159,10,.16);box-shadow:0 0 18px 6px rgba(255,159,10,.2);animation:zmBlik 1s steps(2,start) 60}
+
+@keyframes zmBlik{50%{background:rgba(255,159,10,.4);box-shadow:0 0 22px 8px rgba(255,159,10,.42)}}
+
+.zm-tag{position:absolute;right:40px;top:50%;transform:translateY(-50%);background:#ff9f0a;color:#111;font-weight:800;font-size:0.9375rem;line-height:1;border-radius:10px;padding:4px 9px;pointer-events:none}
+
+/*Karta: pomlčky okolo staníc, zelené zvýraznenie začiatku/konca, šípka vozidiel ako „i“, zarovnanie ikony vozidla*/
+.card-route-od::after { content: " –"; }
+
+.card-route-do::before { content: "– "; }
+
+.t-zk.zel, .card-route-od.zel, .card-route-do.zel { color: #2e9e5b !important; }
+
+.card-vehicle.s-ikonou .card-ic { top: .75em; transform: translateY(-50%); }
+
+.card-vehicle .veh-sip { top: 0; }
+
+.card-vehicle .veh-sip svg { transform: none !important; }
+
+.card-vehicle .veh-txt { line-height: 1.5; }
+
+/*pruh odchodov na vrchu karty služby: svietia všetky, odbehnuté zhasínajú, prebiehajúca/najbližšia dýcha*/
+.dep-strip{display:flex;gap:3px;padding:12px 18px 0;margin-bottom:-4px}
+
+.dep-strip i{flex:1;min-width:2px;height:4px;border-radius:3px;background:var(--red,#e2001a);transition:opacity .6s}
+
+.dep-strip i.hotovo{opacity:.14}
+
+.dep-strip i.bezi{animation:dep-dych 2.6s ease-in-out infinite}
+
+@keyframes dep-dych{0%,100%{opacity:.3}50%{opacity:1}}
+
+@media (prefers-reduced-motion:reduce) {
+  .dep-strip i.bezi{animation:none}
+}
+
+/*pás odchodov: aktuálna jazda modrá a 2× vyššia; meno striedaného o 50 % väčšie*/
+.dep-strip{align-items:center}
+
+.dep-strip i.bezi{height:8px;border-radius:4px}
+
+/*pás odchodov: základné čiarky tenšie a jemnejšie (zvýraznená aktuálna zostáva 8 px)*/
+.dep-strip i{height:1px;border-radius:1px}
+
+/*striedaný / striedajúci: písmo ako miesto nástupu, ale tenšie; ikona v stĺpci ikon, sivá a rovnako veľká*/
+.driver-section{gap:16px}
+
+.driver-section .arrow{width:28px;justify-content:center;color:var(--text-3)}
+
+.driver-section .arrow svg{width:28px;height:28px}
+
+.driver-section>span[style]{font-weight:400 !important}
+
+/*budík: ikona ako ostatné (28 px), bez podkladu; zapnutý = červená ikona*/
+.card-zvonec,.card-zvonec.zap{width:28px !important;height:28px !important;background:transparent !important;border:0 !important;box-shadow:none !important;color:var(--text-3);padding:0}
+
+.card-zvonec svg{width:28px;height:28px;stroke:currentColor}
+
+.card-zvonec.zap{color:var(--red-text)}
+
+.card-zvonec.zap svg{stroke:currentColor}
+
+.card-zvonec{right:0 !important}
+
+.service-card{border-left:1px solid var(--border-2) !important}
+
+.service-card{box-shadow:none !important}
+
+.card-zvonec.zap,.card-zvonec.zap svg{color:#e8001a !important;stroke:#e8001a !important}
+
+:root[data-theme=dark] .card-zvonec.zap,:root[data-theme=dark] .card-zvonec.zap svg{color:#f4566a !important;stroke:#f4566a !important}
+
+.service-card{padding:6px 8px 4px!important;border-left-width:1px!important}
+
+.service-card .dep-strip{padding:8px 10px 0;margin-bottom:6px}
+
+.service-card .card-body{padding:0!important}
+
+.service-card .card-head{background:var(--in);border-radius:16px;padding:12px 12px 10px!important;margin:0!important;border:0!important;position:relative}
+
+.service-card .card-head .card-ic svg{width:26px;height:26px}
+
+.service-card .card-head .card-ic{width:28px}
+
+.service-card .card-prs-blk .prs-h-ik svg{width:18px;height:18px}
+
+.service-card .prs-nova .prs-ik svg{width:15px;height:15px}
+
+.service-card .card-prs-row.prs-nova{background:var(--surface)!important;border:1px solid var(--border-2);border-radius:12px;padding:6px 10px!important}
+
+.service-card .card-prs-blk .prs-h-kava svg{width:26px!important;height:26px!important}
+
+.service-card .card-prs-blk .prs-z-ik svg{width:16px!important;height:16px!important}
+
+.service-card .card-prs-zas{text-align:left!important;font-size:1rem;font-weight:700}
+
+.service-card .sw-ik svg{width:15px!important;height:15px!important}
+
+.service-card .card-prs-hdr .card-prs-zas{text-transform:none!important;letter-spacing:0!important;font-size:1rem!important;font-weight:700!important;color:var(--text-1)!important}
+
+.service-card .card-prs-hdr .prs-z-ik svg{width:18px!important;height:18px!important;color:var(--text-3)}
+
+.service-card .card-prs-hdr{gap:6px!important}
+
+.service-card .card-prs-row.prs-nova{margin-left:18px}
+
+.service-card .prs-det{margin-left:18px}
+
+.card-ic.podrz::after{right:-3px;bottom:-1px}
+
+.card-zvonec.podrz::after{right:4px;bottom:4px}
+
+/*Prestávka: čas a meno striedača v jednom bloku (bez čiary)*/
+.service-card .card-prs-row.prs-nova:has(.open){border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-color:transparent!important}
+
+.service-card .prs-nova:has(.open)+.prs-det{background:var(--surface)!important;border:1px solid var(--border-2);border-top-color:transparent;border-radius:0 0 12px 12px;margin-top:0!important;margin-left:18px;padding:3px 10px 8px!important}
+
+/*Obratisko: ikona pod budíkom na karte*/
+.card-obrat{top:50% !important}

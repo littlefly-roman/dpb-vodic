@@ -1,0 +1,722 @@
+/* okna/burza.css — Okno Burza (voľné služby, rezervácie) */
+
+/*Globálny hidden helper pre burza modul*/
+#burzaView.hidden {
+        display: none !important;
+      }
+
+/*==========================
+   BURZA SLUŽIEB — CSS
+   Závisí na CSS premenných z hlavného style.css
+==========================*/
+/*Záložky*/
+.burza-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 12px;
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 4px;
+        flex-shrink: 0;
+      }
+
+.burza-tab {
+        flex: 1;
+        border: none;
+        background: none;
+        padding: 9px 6px;
+        border-radius: 9px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-3);
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+        position: relative;
+        white-space: nowrap;
+      }
+
+.burza-tab.active {
+        background: var(--surface);
+        color: var(--text-1);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      }
+
+/*Badge*/
+.burza-badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: var(--red);
+        color: white;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        min-width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+      }
+
+.burza-badge.hidden {
+        display: none;
+      }
+
+/*Obsah*/
+#burzaContent {
+        flex: 1;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+        padding-bottom: 12px;
+      }
+
+/*Denná hlavička*/
+.burza-day-header {
+        font-size: 0.9375rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--text-3);
+        padding: 14px 4px 6px;
+      }
+
+/*Skupina*/
+.burza-group {
+        background: var(--surface);
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        margin-bottom: 8px;
+        box-shadow: var(--sh-sm);
+      }
+
+/*Riadok*/
+.burza-row {
+        border-bottom: 1px solid var(--border-2);
+        transition: background 0.12s;
+      }
+
+.burza-row:last-child {
+        border-bottom: none;
+      }
+
+.burza-row.expanded {
+        background: var(--surface-2);
+      }
+
+.burza-row-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        cursor: pointer;
+        min-height: 52px;
+        gap: 12px;
+      }
+
+@media (hover: hover) {
+  .burza-row-main:hover {
+          background: var(--surface-2);
+        }
+}
+
+.burza-row.rezervovana .burza-row-main {
+        opacity: 0.7;
+      }
+
+.burza-row-left {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex: 1;
+        min-width: 0;
+      }
+
+.burza-linka {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--text-1);
+        letter-spacing: -0.3px;
+        flex-shrink: 0;
+      }
+
+.burza-linka.italic {
+        font-style: italic;
+        color: var(--text-3);
+      }
+
+.burza-cas {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--text-2);
+        font-variant-numeric: tabular-nums;
+      }
+
+.burza-row-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+.burza-btn-rez {
+        background: var(--red);
+        color: white;
+        border: none;
+        border-radius: 20px;
+        padding: 7px 14px;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          transform 0.1s;
+        white-space: nowrap;
+      }
+
+.burza-btn-rez:active {
+        transform: scale(0.96);
+        background: var(--red-dark);
+      }
+
+.burza-kriz {
+        font-size: 1rem;
+        color: var(--text-3);
+        width: 32px;
+        text-align: center;
+      }
+
+.burza-stav-badge {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-3);
+        font-style: italic;
+      }
+
+/*Detail riadku*/
+.burza-row-detail {
+        padding: 0 14px 14px;
+        animation: slideDown 0.18s ease;
+      }
+
+.burza-row-detail.hidden {
+        display: none;
+      }
+
+.burza-trasa {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        padding: 4px 0;
+        font-size: 0.9375rem;
+      }
+
+.burza-trasa-val {
+        font-weight: 600;
+        color: var(--text-1);
+      }
+
+.burza-detail-btns {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+.burza-btn-close {
+        flex: 1;
+        padding: 11px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: none;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-2);
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+
+@media (hover: hover) {
+  .burza-btn-close:hover {
+          background: var(--surface-2);
+        }
+}
+
+.burza-btn-rez-detail {
+        flex: 1;
+        padding: 11px;
+        border: none;
+        border-radius: 10px;
+        background: var(--red);
+        font-size: 0.9375rem;
+        font-weight: 700;
+        color: white;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          transform 0.1s;
+      }
+
+.burza-btn-rez-detail:active {
+        transform: scale(0.98);
+        background: var(--red-dark);
+      }
+
+/*Rezervácie*/
+.burza-rez-card {
+        background: var(--surface);
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        margin-bottom: 8px;
+        overflow: hidden;
+        box-shadow: var(--sh-sm);
+        cursor: pointer;
+        transition: box-shadow 0.15s;
+      }
+
+@media (hover: hover) {
+  .burza-rez-card:hover {
+          box-shadow: var(--sh-md);
+        }
+}
+
+.burza-rez-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        gap: 12px;
+        min-height: 64px;
+      }
+
+.burza-rez-left {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+.burza-datum-small {
+        font-size: 0.9375rem;
+        color: var(--text-3);
+        font-weight: 500;
+      }
+
+.burza-rez-right {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-shrink: 0;
+      }
+
+/*Farebné bodky stavov*/
+.burza-stav-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+.burza-stav-dot.stav-odoslana {
+        background: #f59e0b;
+      }
+
+.burza-stav-dot.stav-riesenie {
+        background: #3b82f6;
+      }
+
+.burza-stav-dot.stav-schvalena {
+        background: #22c55e;
+      }
+
+.burza-stav-dot.stav-zamietnuta {
+        background: var(--chyba);
+      }
+
+.burza-stav-text {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-2);
+      }
+
+/*Farebný ľavý border podľa stavu*/
+.burza-rez-card.stav-odoslana {
+        border-left: 3px solid #f59e0b;
+      }
+
+.burza-rez-card.stav-riesenie {
+        border-left: 3px solid #3b82f6;
+      }
+
+.burza-rez-card.stav-schvalena {
+        border-left: 3px solid #22c55e;
+      }
+
+.burza-rez-card.stav-zamietnuta {
+        border-left: 3px solid var(--chyba);
+      }
+
+/*Detail rezervácie*/
+.burza-rez-detail {
+        padding: 0 14px 14px;
+        border-top: 1px solid var(--border-2);
+        animation: slideDown 0.18s ease;
+      }
+
+.burza-rez-detail.hidden {
+        display: none;
+      }
+
+/*Timeline*/
+.burza-timeline {
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+.burza-tl-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9375rem;
+      }
+
+.burza-tl-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+.burza-tl-dot.stav-odoslana {
+        background: #f59e0b;
+      }
+
+.burza-tl-dot.stav-riesenie {
+        background: #3b82f6;
+      }
+
+.burza-tl-dot.stav-schvalena {
+        background: #22c55e;
+      }
+
+.burza-tl-dot.stav-zamietnuta {
+        background: var(--chyba);
+      }
+
+.burza-tl-label {
+        flex: 1;
+        font-weight: 600;
+        color: var(--text-1);
+      }
+
+.burza-tl-cas {
+        color: var(--text-3);
+        font-variant-numeric: tabular-nums;
+      }
+
+/*Notifikácie*/
+.burza-notif {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px;
+        background: var(--surface);
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        margin-bottom: 6px;
+        box-shadow: var(--sh-sm);
+      }
+
+.burza-notif.precitana {
+        opacity: 0.6;
+      }
+
+.burza-notif-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        margin-top: 5px;
+      }
+
+.burza-notif-dot.typ-info {
+        background: #3b82f6;
+      }
+
+.burza-notif-dot.typ-success {
+        background: #22c55e;
+      }
+
+.burza-notif-dot.typ-error {
+        background: var(--chyba);
+      }
+
+.burza-notif-body {
+        flex: 1;
+      }
+
+.burza-notif-text {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--text-1);
+        line-height: 1.4;
+      }
+
+.burza-notif-cas {
+        font-size: 0.9375rem;
+        color: var(--text-3);
+        margin-top: 3px;
+      }
+
+/*Prázdny stav*/
+.burza-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 20px;
+        text-align: center;
+      }
+
+.burza-empty-icon {
+        font-size: 2.25rem;
+        margin-bottom: 12px;
+        opacity: 0.4;
+      }
+
+.burza-empty-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-1);
+        margin-bottom: 6px;
+      }
+
+.burza-empty-sub {
+        font-size: 0.9375rem;
+        color: var(--text-3);
+        line-height: 1.5;
+      }
+
+/*Tlačidlo Zrušiť rezerváciu*/
+.burza-btn-zrus {
+        flex: 1;
+        width: 100%;
+        padding: 11px;
+        border: 1px solid var(--text-1);
+        border-radius: 10px;
+        background: none;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-1);
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+
+@media (hover: hover) {
+  .burza-btn-zrus:hover {
+          background: var(--red-soft);
+        }
+}
+
+.burza-btn-zrus:active { background: var(--red-soft); border-color: var(--red); color: var(--red-text); }
+
+/*Tlačidlo Rezervovať v riadku — skryť pri expanded*/
+.burza-row.expanded .burza-row-actions .burza-btn-rez {
+        display: none;
+      }
+
+.burza-row.expanded .burza-row-actions .burza-uz-rez {
+        display: none;
+      }
+
+/*Už rezervované text*/
+.burza-uz-rez {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-3);
+        font-style: italic;
+      }
+
+/*Stav zrušená vodičom — sivá*/
+.burza-stav-dot.stav-zrusena {
+        background: var(--text-3);
+      }
+
+.burza-tl-dot.stav-zrusena {
+        background: var(--text-3);
+      }
+
+.burza-rez-card.stav-zrusena {
+        border-left: 3px solid var(--text-3);
+      }
+
+/*Hlavný kontajner burzy*/
+.burza-view {
+        display: none;
+        flex-direction: column;
+        flex: 1;
+        overflow: hidden;
+        padding: 0 14px;
+      }
+
+.burza-view:not(.hidden) {
+        display: flex;
+      }
+
+/*Odkaz do Burzy pod kartou dňa*/
+.burza-link-row {
+        display: block;
+        width: 100%;
+        margin: 10px 0 0;
+        padding: 12px 16px;
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--red);
+        background: var(--card-bg, #fff);
+        border: 1.5px solid var(--red);
+        border-radius: 14px;
+        cursor: pointer;
+        text-align: center;
+      }
+
+/*Filter hlavička — zobrazenie pre konkrétny deň*/
+.burza-filter-hdr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        margin-bottom: 4px;
+        background: var(--red-soft);
+        border-radius: 10px;
+        font-size: 0.9375rem;
+        color: var(--text-1);
+      }
+
+.burza-filter-hdr strong {
+        color: var(--red);
+      }
+
+/*Burza: dlhší názov (pohotovosť E2) – čas sa nelámne do dvoch riadkov*/
+.burza-cas {
+        white-space: nowrap;
+      }
+
+.burza-linka {
+        font-size: 1.125rem;
+      }
+
+/*Burza: Dispozičný vodič + menší podnázov (Sedavá záloha)*/
+.burza-linka {
+        display: inline-flex;
+        flex-direction: column;
+        line-height: 1.15;
+      }
+
+.burza-podnazov {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--text-3);
+      }
+
+/*Burza: dlhý názov – čas sa preloží pod názov namiesto zasunutia pod tlačidlo*/
+.burza-row-left {
+        flex-wrap: wrap;
+        row-gap: 2px;
+      }
+
+/*Burza: hodiny pred časom (odsadený), trasa v jednom riadku s ikonou polohy*/
+.burza-ik {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        color: var(--text-3);
+      }
+
+.burza-cas {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: 6px;
+      }
+
+.burza-trasa {
+        align-items: center;
+        gap: 8px;
+      }
+
+.burza-upoz { display: block; font-size: 0.9375rem; color: var(--orange, #a35a00); margin-top: 4px; font-weight: 500; }
+
+/*v196: zamietnutá rezervácia – oranžová bodka štyrikrát jemne zabliká*/
+.burza-stav-dot.stav-zamietnuta,.burza-tl-dot.stav-zamietnuta,.burza-notif-dot.typ-error{animation:chyba-blik .7s ease-in-out 4}
+
+@media (prefers-reduced-motion: reduce) {
+  .burza-stav-dot.stav-zamietnuta,.burza-tl-dot.stav-zamietnuta,.burza-notif-dot.typ-error{animation:none}
+}
+
+/*v197: „Odoslaná“ dýcha – signalizuje, že sa na rezervácii pracuje*/
+@keyframes burza-dych{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+.burza-stav-dot.stav-odoslana,.burza-tl-dot.stav-odoslana{animation:burza-dych 2.4s ease-in-out infinite}
+
+@media (prefers-reduced-motion: reduce) {
+  .burza-stav-dot.stav-odoslana,.burza-tl-dot.stav-odoslana{animation:none}
+}
+
+/*v202: Burza – čistejší vzhľad, upozornenie na odpočinok dýcha*/
+.burza-tabs{background:var(--border-2);border-radius:14px;padding:4px;margin-top:2px}
+
+.burza-tab{border-radius:11px}
+
+.burza-tab.active{box-shadow:0 1px 3px rgba(15,20,35,.12);font-weight:700}
+
+.burza-day-header{letter-spacing:.14em;font-weight:700;padding:18px 6px 8px}
+
+.burza-group{border-radius:20px;border:1px solid var(--border-2);box-shadow:0 1px 2px rgba(15,20,35,.05),0 3px 10px rgba(15,20,35,.06)}
+
+.burza-upoz{color:var(--chyba)}
+
+.burza-upoz{animation:burza-dych-text 2.4s ease-in-out infinite}
+
+@media (prefers-reduced-motion: reduce) {
+  .burza-upoz{animation:none}
+}
+
+/*Odkaz na voľné služby z Burzy: nenápadný, červený, jemne dýchajúci text*/
+.burza-link-row{background:transparent;border:0;box-shadow:none;padding:12px 4px;font-size:clamp(0.9375rem,4.4vw,1.125rem);white-space:nowrap;font-weight:600;color:var(--red);animation:burza-dych-text-jemne 2.6s ease-in-out infinite}
+
+@media (prefers-reduced-motion:reduce) {
+  .burza-link-row{animation:none}
+}
+
+.burza-link-row::after{content:"";width:22px;height:22px;flex:none;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 6 15 12 9 18'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 6 15 12 9 18'/%3E%3C/svg%3E") center/contain no-repeat}
+
+.burza-link-row{min-height:43px!important;margin-top:4px!important}
+
+/*pás Voľné služby pripnutý nad spodným menu*/
+.burza-pas{flex-shrink:0;padding:4px 0 0}
+
+.burza-pas.hidden{display:none}
+
+.burza-pas .burza-link-row{margin:0!important;width:100%!important}
+
+/*Burza: každá služba vlastný kontajnerik (nie jeden veľký blok); rozbalená ostáva v tom istom kontajneri*/
+.burza-group { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; margin-bottom: 4px; }
+
+.burza-group .burza-row { background: var(--surface); border: 1px solid var(--border-2) !important; border-radius: 14px; margin-bottom: 6px; overflow: hidden; }
+
+.burza-group .burza-row:last-child { margin-bottom: 0; }
+
+.burza-group .burza-row.expanded { background: var(--surface) !important; }
+
+/*Burza: nadpisy dní čitateľné a výrazné (celý názov dňa + dátum), menej prázdneho miesta*/
+.burza-day-header { text-transform: none !important; letter-spacing: 0 !important; font-size: 1.0625rem !important; font-weight: 800 !important; color: var(--text-1) !important; padding: 10px 6px 5px !important; }

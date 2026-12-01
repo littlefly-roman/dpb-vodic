@@ -1,0 +1,5 @@
+/* okna/nastavenia.css — Nastavenia */
+
+#nastaveniaView.hidden { display: none; }
+
+#nastaveniaView { flex: 1; overflow-y: auto; }

@@ -1,0 +1,697 @@
+/* okna/cestovne-poriadky.css — Cestovné poriadky, grafikon a zastávky */
+
+/*==========================
+   GRAFIKON MODAL
+==========================*/
+.grafikon-modal {
+        position: fixed;
+        inset: 0;
+        background: var(--surface);
+        transform: translateY(100%);
+        transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+        display: flex;
+        flex-direction: column;
+        z-index: 200;
+      }
+
+.grafikon-modal.active {
+        transform: translateY(0);
+      }
+
+.grafikon-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 18px;
+        font-weight: 700;
+        font-size: 1.125rem;
+        border-bottom: 1px solid var(--surface-2);
+        background: var(--red);
+        color: white;
+        flex-shrink: 0;
+      }
+
+.grafikon-content {
+        flex: 1;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 4px 0;
+      }
+
+/*pás spoja (linka/poradie + cieľ): inverzne*/
+.grafikon-direction {
+        font-weight: 700;
+        font-size: 1.125rem;
+        padding: 12px 18px 8px;
+        color: var(--surface);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        background: #5f6671;
+        color: #fff;
+        border-bottom: 1px solid var(--border);
+        margin-top: 4px;
+      }
+
+/*hlavička spoja je čierna (dominantná) až keď je ten spoj aktuálny*/
+.grafikon-direction.aktualny {
+        background: var(--text-1);
+        color: var(--surface);
+      }
+
+/*spoj bez cestujúcich (služobná jazda) alebo neverejný (školský): jemnejšia inverzia*/
+.grafikon-direction.np {
+        background: var(--np-bg);
+        color: var(--np-fg);
+      }
+
+/*nočná linka: tmavomodrý pás*/
+.grafikon-direction.noc {
+        background: #1f3a8a;
+        color: #ffffff;
+      }
+
+.grafikon-row {
+        display: flex;
+        align-items: center;
+        padding: 9px 18px;
+        font-size: 1.125rem;
+        border-bottom: 1px solid var(--surface-2);
+        gap: 10px;
+        min-height: 40px;
+      }
+
+.grafikon-row:last-child {
+        border-bottom: none;
+      }
+
+.g-time {
+        width: 82px;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+        font-size: 1.125rem;
+        color: var(--text-3);
+        font-weight: 500;
+      }
+
+.g-stop {
+        flex: 1;
+        font-weight: 500;
+      }
+
+.g-my {
+        color: var(--red);
+        font-size: 0.9375rem;
+        flex-shrink: 0;
+      }
+
+.grafikon-row.my-service {
+        background: var(--surface-2);
+      }
+
+.grafikon-row.my-service .g-time {
+        color: var(--red);
+        font-weight: 600;
+      }
+
+.grafikon-row.my-service .g-stop {
+        font-weight: 600;
+      }
+
+/*úsek bez cestujúcich (služobná jazda, Dp xxx): jemne inverzne, aby sa nezlial s cieľom*/
+.grafikon-row.nepreprava {
+        background: var(--np-bg);
+        border-bottom-color: rgba(255, 255, 255, 0.18);
+      }
+
+.grafikon-row.nepreprava .g-time,
+      .grafikon-row.nepreprava .g-stop,
+      .grafikon-row.nepreprava .g-my {
+        color: var(--np-fg);
+      }
+
+.g-ciel {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-align: right;
+      }
+
+.grafikon-row.past {
+        opacity: 0.55;
+      }
+
+.grafikon-row.highlight {
+        background: var(--red-soft);
+      }
+
+.grafikon-row.highlight .g-time {
+        color: var(--red-text);
+        font-weight: 600;
+      }
+
+.grafikon-row.highlight .g-my {
+        color: var(--red);
+      }
+
+/*aktuálny riadok má svetlé pozadie aj v úseku bez cestujúcich – text musí zostať čitateľný*/
+.grafikon-row.nepreprava.highlight .g-stop {
+        color: var(--text-1);
+      }
+
+.grafikon-row.nepreprava.highlight .g-time,
+      .grafikon-row.nepreprava.highlight .g-my {
+        color: var(--red);
+      }
+
+/*v182: aktuálny riadok („Teraz“) = červený pás s bielym tučným písmom (ako zväčšený riadok v Hľadať)*/
+.grafikon-row.teraz,
+      .grafikon-row.nepreprava.teraz {
+        background: var(--red);
+        border-radius: 12px;
+        margin: 2px 6px;
+        transform: scale(1.03);
+        box-shadow: 0 4px 14px rgba(15,20,35,.2);
+        opacity: 1;
+      }
+
+.grafikon-row.teraz .g-time,
+      .grafikon-row.teraz .g-stop,
+      .grafikon-row.teraz .g-my,
+      .grafikon-row.nepreprava.teraz .g-time,
+      .grafikon-row.nepreprava.teraz .g-stop,
+      .grafikon-row.nepreprava.teraz .g-my {
+        color: #fff;
+        font-weight: 700;
+      }
+
+.g-badge {
+        font-size: 0.9375rem;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.25);
+        color: white;
+        flex-shrink: 0;
+      }
+
+.g-kolaj {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        flex-shrink: 0;
+        white-space: nowrap;
+        background: var(--surface-2);
+        color: var(--text-2);
+        border: 1px solid var(--border);
+      }
+
+.grafikon-loading,
+      .grafikon-error {
+        text-align: center;
+        padding: 40px 20px;
+        font-size: 0.9375rem;
+      }
+
+.grafikon-loading {
+        color: var(--text-3);
+      }
+
+.grafikon-error {
+        color: var(--chyba);
+        font-weight: 600;
+      }
+
+.grafikon-footer {
+        padding: 14px 16px;
+        padding-bottom: calc(14px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--surface-2);
+        flex-shrink: 0;
+      }
+
+.grafikon-footer button {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 12px;
+        background: var(--red);
+        color: white;
+        font-weight: 700;
+        font-size: 0.9375rem;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          transform 0.1s;
+      }
+
+.grafikon-footer button:active {
+        transform: scale(0.98);
+        background: var(--red-dark);
+      }
+
+.seg-kurz {
+        cursor: pointer;
+      }
+
+/*segmenty*/
+.seg-section {
+        width: 100%;
+        margin-top: 12px;
+      }
+
+.seg-list {
+        display: flex;
+        flex-direction: column;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--border-2);
+      }
+
+.seg-row {
+        display: flex;
+        align-items: center;
+        padding: 5px 12px;
+        gap: 10px;
+        border-bottom: 1px solid var(--border-2);
+        background: var(--surface);
+      }
+
+.seg-row:last-child {
+        border-bottom: none;
+      }
+
+.seg-kurz {
+        font-weight: 500;
+        font-size: 0.9375rem;
+        color: var(--text-1);
+        min-width: 44px;
+      }
+
+.seg-kurz.dim {
+        color: var(--text-3);
+      }
+
+.seg-cas {
+        color: var(--text-2);
+        font-size: 0.9375rem;
+        font-weight: 400;
+        white-space: nowrap;
+      }
+
+.seg-voz {
+        color: var(--text-3);
+        font-size: 0.9375rem;
+        font-weight: 400;
+        margin-left: auto;
+      }
+
+#cpModal .grafikon-header {
+        display: flex;
+        gap: 0;
+        padding: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+.cp-type-btn {
+        flex: 1;
+        padding: 14px 4px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        background: none;
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: var(--text-2);
+        cursor: pointer;
+      }
+
+/*Hlavička je červená, preto aktívna záložka = biele písmo, biely podčiarkovník
+         a svetlejší podklad; neaktívna = polopriehľadné biele písmo.*/
+#cpModal .cp-type-btn {
+        color: #fff;
+      }
+
+.cp-type-active,
+      #cpModal .cp-type-btn.cp-type-active {
+        color: #fff !important;
+        border-bottom-color: #fff !important;
+        background: rgba(255, 255, 255, 0.22) !important;
+        font-weight: 700 !important;
+      }
+
+/*Zastávkový cestovný poriadok: filtre a tlačidlá ostávajú na mieste, rolujú len odchody.*/
+#cpContent {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#cpZastavkovyPanel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+#cpStanicaOdchody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+#cpStanicaOdchody > * {
+  flex: none;
+}
+
+#cpStanicaOdchody > #_zastavkyRows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/*LIVE prepínač v grafikone: zapnutý = pulzuje a sleduje čas, vypnutý = tlmený a bez sledovania*/
+#grafikonLive {
+  cursor: pointer;
+  user-select: none;
+}
+
+#grafikonLive.off {
+  animation: none;
+  opacity: 0.6;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  padding: 3px 9px;
+}
+
+#_zastavkyRows,
+#cpContent,
+#cpModal,
+#grafikonContent {
+  overscroll-behavior: contain;
+}
+
+/*Filtre zastávky: každý v jednom riadku (posúva sa do strán), aby zostalo miesto na zoznam odchodov*/
+.zast-filter {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.zast-filter::-webkit-scrollbar {
+  display: none;
+}
+
+/*Filter odchodov zastávky: skrývací box (ako Výpravňa)*/
+.zf-box {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+  margin: 6px 0 8px;
+  padding: 0 12px;
+}
+
+.zf-nadpis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--text-3);
+}
+
+.zf-naz {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.zf-sumar {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zf-box.aktivny .zf-naz {
+  color: var(--red-text);
+}
+
+.zf-sipka {
+  font-size: 0.9375rem;
+  transition: transform 0.15s;
+}
+
+.zf-telo {
+  display: none;
+  padding-bottom: 8px;
+}
+
+.zf-box.otvorena .zf-telo {
+  display: block;
+}
+
+.zf-zrus {
+  display: none;
+  margin: 6px 0 0;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zf-box.aktivny .zf-zrus {
+  display: inline-block;
+}
+
+/*iPhone: hlavičky celoobrazovkových okien nesmú zájsť pod stavový riadok*/
+.grafikon-header { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+
+#cpModal .grafikon-header { padding: env(safe-area-inset-top, 0px) 0 0; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .grafikon-direction:not(.np):not(.noc):not(.aktualny) { background: #3a404a; color: #e5e7eb; }
+}
+
+:root[data-theme="dark"] .grafikon-direction:not(.np):not(.noc):not(.aktualny) { background: #3a404a; color: #e5e7eb; }
+
+/*Cestovné poriadky sú súčasťou appky: spodné menu ostáva viditeľné, vlastné „Zavrieť“ netreba*/
+#cpModal { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+
+#cpModal .grafikon-footer { display: block; flex: 0 0 auto; }
+
+#cpModal:not(.active) { transform: translateY(calc(100% + 120px)); pointer-events: none; }
+
+/*v204: zastávkový poriadok – čistejší vzhľad*/
+#cpModal .grafikon-header{background:var(--red);border-bottom:0}
+
+#cpModal .cp-type-btn{color:rgba(255,255,255,.88)!important;background:transparent!important;font-weight:600;border-bottom:3px solid transparent!important}
+
+#cpModal .cp-type-btn.cp-type-active{color:#fff!important;background:transparent!important;border-bottom-color:#fff!important;font-weight:700!important}
+
+#cpStanicaInput{border:1px solid var(--border-2)!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(15,20,35,.05),0 3px 10px rgba(15,20,35,.06);padding-left:46px!important;background:var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e96a8' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><line x1='16.5' y1='16.5' x2='21' y2='21'/></svg>") no-repeat 14px center/22px!important}
+
+/*v205: grafikon kurzu – čistejší vzhľad, menej červenej*/
+.grafikon-direction{margin:12px 10px 4px;border-radius:14px;border-bottom:0}
+
+#grafikonContent .grafikon-row,#cpContent .grafikon-row{margin-left:10px;margin-right:10px;border-bottom-color:var(--border-2)}
+
+#grafikonContent .grafikon-row.nepreprava{border-radius:10px;margin-bottom:2px}
+
+#grafikonContent .grafikon-row.teraz{transform:none;margin:4px 10px;border-radius:14px;box-shadow:0 2px 10px rgba(15,20,35,.2)}
+
+.g-time{color:var(--text-2);font-weight:600}
+
+.grafikon-footer button{border-radius:16px}
+
+/*moja služba: jemný podklad a tenký pásik namiesto červených časov a bodiek*/
+#grafikonContent .grafikon-row.my-service{background:linear-gradient(rgba(15,20,35,.04),rgba(15,20,35,.04)),var(--surface);box-shadow:inset 3px 0 0 var(--red);border-radius:0}
+
+#grafikonContent .grafikon-row.my-service .g-time{color:var(--text-1);font-weight:700}
+
+#grafikonContent .grafikon-row.my-service .g-my{display:none}
+
+#grafikonContent .grafikon-row.my-service.teraz{background:var(--red);box-shadow:0 2px 10px rgba(15,20,35,.2);border-radius:14px}
+
+#grafikonContent .grafikon-row.my-service.teraz .g-time{color:#fff}
+
+/*── v210: Cestovný poriadok ako okno (grafikon + ušká) ──*/
+.grafikon-modal.gm-sheet {
+  top: 7vh; bottom: 0; left: 0; right: 0;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, .35);
+  z-index: 210;
+  overflow: hidden;
+}
+
+.grafikon-modal.gm-sheet .grafikon-header { border-radius: 20px 20px 0 0; padding-top: 16px; }
+
+.gm-pozadie { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 205; }
+
+.gm-ouska { display: flex; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border-2); }
+
+.gm-ouska button {
+  flex: 1; padding: 12px 4px; background: none; border: 0; border-bottom: 3px solid transparent;
+  font-size: 0.9375rem; font-weight: 700; line-height: 1.15; color: var(--text-2); cursor: pointer;
+}
+
+.gm-ouska button.on { color: var(--red); border-bottom-color: var(--red); }
+
+.gm-pane { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 14px; flex-direction: column; }
+
+/*v210: zastávkový CP v okne cestovného poriadku – len zastávka a filter (bez Späť, Vodiči, hviezdy, predchádzajúcich/nasledujúcich)*/
+.gm-pane .zs-spat,.gm-pane .zs-hviezda,.gm-pane .zs-vod,.gm-pane .zs-krok{display:none!important}
+
+/*okno s prideleným vozidlom pred nástupom*/
+.voz-okno-bg{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+
+.voz-okno{width:100%;max-width:320px;background:var(--surface,#fff);color:var(--text-1,#111);border:2px solid #ff9f0a;border-radius:18px;padding:20px;text-align:center}
+
+.voz-okno-t{font-size:1.0625rem;color:var(--text-2,#555)}
+
+.voz-okno-v{font-size:3rem;font-weight:800;margin:6px 0 14px;font-variant-numeric:tabular-nums}
+
+.voz-okno-pl{display:flex;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--border,#999);border-radius:14px;padding:12px;font-size:1.0625rem;color:var(--text-3,#888);margin-bottom:14px}
+
+.voz-okno-pl svg{flex:none}
+
+.voz-okno-pl.je{border-style:solid;border-color:#ff9f0a;color:var(--text-1,#111);font-weight:700;font-size:1.25rem;line-height:1.25}
+
+.voz-okno-b{width:100%;min-height:50px;border:0;border-radius:12px;background:#ff9f0a;color:#111;font-size:1.125rem;font-weight:800;font-family:inherit}
+
+/*Grafikon: vozidlo a vodič spoja*/
+
+/*iba informácia → neutrálne*/
+.grafikon-row.highlight .g-time, .grafikon-row.nepreprava.highlight .g-time { color: var(--text-1); }
+
+.grafikon-row.highlight .g-my, .grafikon-row.nepreprava.highlight .g-my { display: none; }
+
+.grafikon-row.highlight { box-shadow: inset 5px 0 0 var(--red); }
+
+/*grafikon: odchody striedača zo zastávok (riadky „highlight“) sú odsadené od okraja o jednu pozíciu; ostatné riadky ako predtým*/
+#grafikonContent .grafikon-row.highlight { margin-left: 28px; margin-right: 10px; border-radius: 8px; }
+
+/*odchody striedača: bez zvýraznenia, len odsadené*/
+#grafikonContent .grafikon-row.highlight:not(.nepreprava):not(.my-service) { background: transparent; box-shadow: none; }
+
+#grafikonContent .grafikon-row.highlight .g-time { color: var(--text-3); font-weight: 500; }
+
+#grafikonContent .grafikon-row.highlight .g-my { display: none; }
+
+/*odchody striedača (aj keď sú v mojej službe): bez podkladu a pásika, len odsadenie*/
+#grafikonContent .grafikon-row.highlight, #grafikonContent .grafikon-row.highlight.my-service {
+  background: transparent; box-shadow: none; border-radius: 0; }
+
+#grafikonContent .grafikon-row.highlight.my-service:not(.teraz)::before { display: none; }
+
+#grafikonContent .grafikon-row.highlight .g-time, #grafikonContent .grafikon-row.highlight.my-service .g-time { color: var(--text-3); font-weight: 500; }
+
+#grafikonContent .grafikon-row.highlight .g-stop { font-weight: 500; }
+
+/*Cestovné poriadky: okno začína pod hlavičkou appky (logo, ?, téma, správy ostanú vidieť)*/
+#cpModal { top: calc(64px + env(safe-area-inset-top, 0px)); }
+
+#cpModal .grafikon-header { padding-top: 0; }
+
+/*Grafikon – svetlý vzhľad*/
+/*grafikon (cestovný poriadok) v svetlom štýle appky*/
+.gm-sheet .grafikon-header{background:var(--surface) !important;color:var(--text-1) !important;border-bottom:1px solid var(--border-2);box-shadow:none !important;min-height:52px}
+
+.gm-sheet .grafikon-header>div{font-size:1.25rem !important;font-weight:400 !important;color:var(--text-1) !important}
+
+.gm-ouska button{font-size:.9375rem !important;font-weight:400 !important}
+
+.gm-ouska button.on{font-weight:400 !important;color:var(--red-text)}
+
+.grafikon-direction{background:var(--surface-2) !important;color:var(--text-1) !important;border:1px solid var(--border-2);border-radius:14px !important;font-size:.9375rem !important;font-weight:400 !important;min-height:44px;margin:6px 0 !important;box-shadow:none !important}
+
+.grafikon-direction *{font-size:.9375rem !important;font-weight:400 !important;color:var(--text-1) !important}
+
+.grafikon-row{font-size:.9375rem !important;border-left:0 !important;background:transparent !important;border-bottom:1px solid var(--border-2);border-radius:0 !important;min-height:44px}
+
+.grafikon-row .g-time{font-size:.9375rem !important;font-weight:400 !important;color:var(--text-2) !important;font-variant-numeric:tabular-nums}
+
+.grafikon-row .g-stop{font-size:.9375rem !important;font-weight:400 !important;color:var(--text-1) !important}
+
+.grafikon-row.past .g-time,.grafikon-row.past .g-stop{color:var(--text-3) !important}
+
+.grafikon-row.nepreprava{background:var(--surface-2) !important}
+
+.grafikon-footer #closeGrafikon{background:var(--surface) !important;color:var(--red-text) !important;border:1px solid var(--border-2) !important;font-size:.9375rem !important;font-weight:400 !important;box-shadow:none !important}
+
+#grafikonContent .grafikon-row.my-service{background:rgba(120,120,128,.10) !important;box-shadow:none !important}
+
+#grafikonContent .grafikon-row.my-service .g-time,#grafikonContent .grafikon-row.my-service .g-stop{color:var(--text-1) !important;font-weight:400 !important}
+
+#grafikonContent .grafikon-row.my-service.teraz,#grafikonContent .grafikon-row.teraz{background:rgba(120,120,128,.10) !important;border:1.5px solid var(--red-text) !important;border-radius:14px !important;box-shadow:none !important;margin:4px 10px !important}
+
+#grafikonContent .grafikon-row.teraz .g-time,#grafikonContent .grafikon-row.teraz .g-stop{color:var(--text-1) !important;font-weight:400 !important}
+
+#grafikonContent .grafikon-row.teraz [class*=teraz],#grafikonContent .grafikon-row.teraz .g-badge{background:transparent !important;color:var(--red-text) !important;font-weight:400 !important}
+
+#grafikonModal .grafikon-header,#grafikonModal .grafikon-header *,#grafikonModal .gm-ouska button,#grafikonModal .gm-ouska button.on,#grafikonContent .grafikon-direction,#grafikonContent .grafikon-direction *,#grafikonContent .grafikon-row,#grafikonContent .grafikon-row *{font-weight:400 !important}
+
+#grafikonContent .grafikon-row.teraz .g-time,#grafikonContent .grafikon-row.teraz .g-stop{font-weight:700 !important}
+
+#grafikonContent .grafikon-row.my-service.teraz,#grafikonContent .grafikon-row.teraz{border:0 !important;background:transparent !important;border-radius:0 !important;margin:0 !important}
+
+#grafikonContent .grafikon-row.my-service.teraz,#grafikonContent .grafikon-row.teraz{margin:0 10px !important}
+
+#grafikonContent .grafikon-row.teraz .g-time,#grafikonContent .grafikon-row.teraz .g-stop{font-size:1.125rem !important}
+
+:root[data-theme=dark] .gm-ouska button.on{color:#fff !important;border-bottom-color:#fff !important}
+
+:root[data-theme=dark] #closeGrafikon{color:#fff !important}
+
+:root[data-theme=dark] #grafikonContent .grafikon-row.teraz *{color:#fff !important}
+
+:root[data-theme=dark] #grafikonModal #closeGrafikon,:root[data-theme=dark] #grafikonModal .grafikon-footer *{color:#fff !important}
+
+#grafikonContent .grafikon-row.my-service{background:rgba(120,120,128,.10) !important;box-shadow:none !important}
+
+/*okno Cestovných poriadkov sa drží medzi skutočnou hlavičkou a skutočným spodným menu (nie podľa pevných 64 px)*/
+#cpModal { top: var(--hdr-h, calc(64px + env(safe-area-inset-top, 0px))); bottom: var(--nav-h, calc(64px + env(safe-area-inset-bottom, 0px))); }
+
+.vm-blk{display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:0;border-top:1px solid var(--border-2);font-family:inherit;color:var(--text-1)}
+
+.vyp-menu>.vm-blk:first-child{border-top:0}
+
+.vm-h{display:block;font-size:.75rem;letter-spacing:.06em;color:var(--text-3);font-weight:700!important}
+
+.vm-n{display:block;font-size:1.0625rem;margin-top:2px;color:var(--text-1)}
+
+.vm-s{display:block;font-size:.8125rem;color:var(--text-3);margin-top:1px}
+
+/*Cestovné poriadky: tlačidlo Zavrieť je vidieť tesne nad spodným menu (menu už pokrýva spodný okraj displeja)*/
+#cpModal .grafikon-footer { padding-bottom: 10px; padding-top: 10px; }
+
+#cpModal .grafikon-footer button { padding: 11px; }
+
+/*Grafikon / cestovný poriadok služby: tlačidlo Zavrieť ostáva nad spodným menu (menu je nad oknom)*/
+#grafikonModal, .grafikon-modal.gm-sheet { bottom: var(--nav-h, calc(64px + env(safe-area-inset-bottom, 0px))); }
+
+#grafikonModal .grafikon-footer { padding-bottom: 10px; }
+
+/*zatvorené okno grafikonu sa schová úplne pod displej (nesmie presvitať za spodným menu)*/
+#grafikonModal:not(.active), .grafikon-modal.gm-sheet:not(.active) { transform: translateY(calc(100% + var(--nav-h, 80px) + 60px)); pointer-events: none; visibility: hidden; transition: transform .28s cubic-bezier(.32,.72,0,1), visibility 0s .28s; }
+
+/*Cestovné poriadky: prepínač Zastávkový | Službový v rovnakom dizajne ako Voľné služby | Rezervácie*/
+#cpModal .grafikon-header { display: flex !important; gap: 4px; background: var(--border-2) !important; border: 0 !important; box-shadow: none !important; border-radius: 14px !important; padding: 4px !important; margin: 10px 14px 4px !important; min-height: 0 !important; }
+
+#cpModal .cp-type-btn { flex: 1; border: 0 !important; background: transparent !important; color: var(--text-3) !important; border-radius: 11px !important; padding: 10px 6px !important; font-size: 0.9375rem; font-weight: 600 !important; box-shadow: none; }
+
+#cpModal .cp-type-btn.cp-type-active { background: var(--surface) !important; color: var(--text-1) !important; font-weight: 700 !important; box-shadow: 0 1px 3px rgba(15,20,35,.12) !important; }
+
+body.kb-otvorena #cpModal, body.kb-otvorena #grafikonModal, body.kb-otvorena .grafikon-modal.gm-sheet { bottom: 0 !important; }

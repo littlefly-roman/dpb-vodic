@@ -1,0 +1,331 @@
+/* okna/profil.css — Okno Profil a Štatistika */
+
+.str-kurz {
+        cursor: pointer;
+      }
+
+/*striedači*/
+.str-zastávka {
+        width: 100%;
+        margin-top: 4px;
+        font-size: 1.125rem;
+        font-weight: 400;
+        color: var(--text-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+.str-zastávka svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        color: var(--text-3);
+      }
+
+.str-list {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        margin-top: 8px;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--border-2);
+      }
+
+.str-row {
+        display: flex;
+        flex-direction: column;
+        border-bottom: 1px solid var(--border-2);
+      }
+
+.str-row:last-child {
+        border-bottom: none;
+      }
+
+.str-main {
+        display: flex;
+        align-items: center;
+        padding: 6px 12px;
+        gap: 10px;
+        cursor: pointer;
+        background: var(--surface);
+        transition: background 0.15s;
+        min-height: 36px;
+      }
+
+@media (hover: hover) {
+  .str-main:hover {
+          background: var(--surface-2);
+        }
+}
+
+.str-kurz {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--text-1);
+        min-width: 44px;
+      }
+
+.str-cas {
+        font-size: 0.9375rem;
+        font-weight: 400;
+        color: var(--text-2);
+        flex: 1;
+        white-space: nowrap;
+      }
+
+.str-chevron {
+        color: var(--text-3);
+        transition: transform 0.2s;
+        display: flex;
+        align-items: center;
+      }
+
+.str-chevron svg {
+        width: 15px;
+        height: 15px;
+      }
+
+.str-row.open .str-chevron {
+        transform: rotate(180deg);
+      }
+
+.str-detail {
+        display: none;
+        padding: 8px 12px 10px;
+        background: var(--surface-2);
+        border-top: 1px solid var(--border-2);
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+.str-row.open .str-detail {
+        display: flex;
+      }
+
+.str-detail.hrad {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
+.str-detail.hrad .str-detail-voz {
+        white-space: pre-line;
+      }
+
+.str-detail-voz {
+        font-size: 0.9375rem;
+        font-weight: 400;
+        color: var(--text-3);
+        white-space: nowrap;
+      }
+
+.str-detail-meno {
+        font-size: 0.9375rem;
+        font-weight: 400;
+        color: var(--text-2);
+        flex: 1;
+        text-align: right;
+      }
+
+/*── Profil ──*/
+#profilView.hidden { display: none; }
+
+#profilView { flex: 1; overflow-y: auto; }
+
+.profil-meno { font-size: 1.125rem; font-weight: 700; color: var(--text-1); margin-bottom: 10px; }
+
+.profil-odhlasit {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--text-1);
+  background: transparent;
+  color: var(--text-1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profil-odhlasit:active { background: var(--red); color: #fff; }
+
+.profil-nacitat {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px;
+  min-height: 48px;
+  border: 1px solid var(--red);
+  border-radius: 12px;
+  border: 0;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profil-nacitat:disabled { opacity: 0.6; cursor: default; }
+
+#profilDataInfo { text-align: right; font-size: 0.9375rem; line-height: 1.3; }
+
+/*Striedač: vozidlo v riadku medzi kurzom a časom*/
+.str-voz {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-2);
+        min-width: 38px;
+      }
+
+.profil-prepinac{cursor:pointer;align-items:center}
+
+.profil-prepinac{min-height:48px}
+
+.profil-prepinac input{width:26px;height:26px;accent-color:var(--red);flex-shrink:0}
+
+.profil-pozn{font-size: 0.9375rem;color:var(--text-3);padding:2px 0 4px;line-height:1.3}
+
+#profilDiskKarta.hidden, #importDiskBtn.hidden { display: none !important; }
+
+#profilDiag { font-size: 0.9375rem; color: var(--text-3); text-align: center; margin: 14px 0 6px; line-height: 1.5; }
+
+/*Profil – druhá práca: tlačidlá pod sebou, rovnako veľké*/
+#profilDpKarta .profil-nacitat{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:8px 0 0;text-align:center}
+
+#profilDpKarta .profil-subor-lbl{cursor:pointer}
+
+/*Profil: sekcie (rozbaľovacie)*/
+.profil-sekcia > summary { font-size: 1.0625rem; font-weight: 700; color: var(--text-1); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+
+.profil-sekcia > summary::-webkit-details-marker { display: none; }
+
+.profil-sekcia > summary::after { content: "▾"; color: var(--text-2); }
+
+.profil-sekcia[open] > summary { margin-bottom: 10px; }
+
+.profil-sekcia[open] > summary::after { content: "▴"; }
+
+.pf-foto { width: 96px; height: 120px; border-radius: 10px; background: var(--surface-2); color: var(--text-2); display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; margin: 0 0 10px; }
+
+.pf-nadpis { font-size: 0.9375rem; font-weight: 700; color: var(--text-2); margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+
+.pf-hod { color: var(--text-1); text-align: right; }
+
+.pf-tagy { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.9375rem; }
+
+.pf-tagy .tag { padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
+
+/*platnosti: blíži sa koniec = jemné blikanie okrovou, po platnosti = oranžový rámik a blikanie*/
+@keyframes pf-blik { 50% { opacity: .45; } }
+
+.pf-plat.blizi .pf-hod { color: #b8860b; font-weight: 700; animation: pf-blik 1.6s ease-in-out infinite; }
+
+.pf-plat.po { border: 2px solid #e07b00; border-radius: 10px; padding: 4px 8px; animation: pf-blik 1.2s ease-in-out infinite; }
+
+.pf-plat.po .pf-hod { color: #e07b00; font-weight: 700; }
+
+.pf-rok { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 1.0625rem; font-weight: 700; margin: 4px 0 10px; }
+
+.pf-rok button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); font-size: 1.25rem; }
+
+.pf-vyber { display: grid; gap: 6px; margin-bottom: 10px; }
+
+.pf-vyber.m12 { grid-template-columns: repeat(4, 1fr); }
+
+.pf-vyber.q4 { grid-template-columns: repeat(2, 1fr); }
+
+.pf-vyber button { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); font-size: 0.9375rem; }
+
+.pf-vyber button.on { background: var(--red); color: #fff; border-color: var(--red); }
+
+.pf-rok-btn { width: auto !important; padding: 0 22px; font-size: 1.25rem; font-weight: 700; }
+
+.pf-rok-btn.on { background: var(--red) !important; color: #fff !important; border-color: var(--red) !important; }
+
+.pf-vyber { grid-template-columns: 1.1fr repeat(3, 1fr) !important; }
+
+.pf-vyber button.pf-q { font-weight: 700; }
+
+.pf-zvolene { font-size: 0.9375rem; font-weight: 700; color: var(--text-2); margin: 2px 0 8px; text-align: center; }
+
+/*Štvrťroky: tmavý štítok vľavo v podfarbenom rade, mesiace v ňom ako svetlé tlačidlá*/
+.pf-vyber { display: block !important; }
+
+.pf-rad { display: grid; grid-template-columns: 1.1fr repeat(3, 1fr); gap: 6px; padding: 6px; margin-bottom: 8px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+
+.pf-rad button { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-1); font-size: 0.9375rem; }
+
+.pf-rad button.on { background: var(--red); color: #fff; border-color: var(--red); }
+
+.pf-rad button.pf-q { background: var(--text-1); color: var(--surface); border-color: var(--text-1); font-weight: 700; letter-spacing: .04em; }
+
+.pf-rad button.pf-q.on { background: var(--red); color: #fff; border-color: var(--red); }
+
+/*Profil: rozbaliteľné „Iné voľno“*/
+.pf-klik.maobsah{cursor:pointer}
+
+.pf-klik.maobsah>span:first-child::after{content:" ▾";color:var(--red)}
+
+.pf-klik.maobsah.otvorene>span:first-child::after{content:" ▴"}
+
+.pf-ine{margin:0 0 4px 14px;padding-left:10px;border-left:3px solid var(--red)}
+
+.pf-ine .employer-detail-row span:first-child{font-size:0.9375rem}
+
+/*Štatistika: kompaktnejší výber obdobia; názov obdobia vľavo, odkaz na výkaz vpravo*/
+.pf-rok { gap: 14px; margin: 0 0 6px; font-size: 1rem; }
+
+.pf-rok button { width: 34px; height: 30px; border-radius: 8px; font-size: 1.125rem; line-height: 1; padding: 0; }
+
+.pf-rok-btn { height: 30px !important; font-size: 1.0625rem !important; padding: 0 18px !important; }
+
+.pf-rad { padding: 4px; gap: 4px; margin-bottom: 4px; border-radius: 12px; }
+
+.pf-rad button { padding: 4px 4px; font-size: 0.9375rem; line-height: 1.2; border-radius: 8px; }
+
+.pf-zvolene { display: flex; align-items: center; justify-content: space-between; text-align: left; margin: 4px 0 6px; }
+
+.pf-vykaz-odkaz { border: 0; background: transparent; color: var(--red); font-size: 0.9375rem; font-weight: 700; padding: 6px 0 6px 12px; }
+
+.str-row.open .ik-i, .prs-sip.open .ik-i { display: none; }
+
+.str-row.open .ik-hore, .prs-sip.open .ik-hore { display: inline; }
+
+.str-row.open .str-chevron, .prs-sip.open svg { transform: none !important; }
+
+.str-chevron svg { width: 20px !important; height: 20px !important; }
+
+.dep-strip i.str{background:#f08c00}
+
+.str-row.str-teraz .str-main{animation:dep-dych-t 2.6s ease-in-out infinite}
+
+.str-row.str-teraz .str-kurz,.str-row.str-teraz .str-cas,.str-row.str-teraz .str-voz{color:var(--red-text,var(--red)) !important;font-weight:800 !important}
+
+@keyframes dep-dych-t{0%,100%{opacity:.55}50%{opacity:1}}
+
+@media (prefers-reduced-motion:reduce) {
+  .str-row.str-teraz .str-main{animation:none}
+}
+
+.dep-strip i.str{background:#1c6ef2}
+
+.dep-strip i.str-l{background:linear-gradient(90deg,#1c6ef2 50%,var(--red,#e2001a) 50%)}
+
+.dep-strip i.str-p{background:linear-gradient(90deg,var(--red,#e2001a) 50%,#1c6ef2 50%)}
+
+.dep-strip i.str{height:3px;border-radius:2px}
+
+/*karta striedača: pin zarovno s hodinami (rovnaký stĺpec vľavo)*/
+.str-zastávka.s-ikonou{position:relative}
+
+/*Profil: Odhlásiť sa je nad sekciami*/
+#profilView .profil-odhlasit { margin: 0 0 12px; }
+
+/*Štatistika: kvartály sivé, čierna len pri výbere*/
+.pf-rad button.pf-q { background: var(--border) !important; color: var(--text-2) !important; border-color: var(--border) !important; }
+
+.pf-rad button.pf-q.on { background: var(--red) !important; color: #fff !important; border-color: var(--red) !important; }

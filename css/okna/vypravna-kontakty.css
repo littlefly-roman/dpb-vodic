@@ -1,0 +1,313 @@
+/* okna/vypravna-kontakty.css — Dispečing, Výpravňa a Dielňa (kontakty) */
+
+/*==========================
+   PÁS VÝPRAVŇA (nad spodnými tlačidlami, nikdy sa neodroluje)
+==========================*/
+.vypravna-pas {
+        flex-shrink: 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 6px 14px 4px;
+      }
+
+.vypravna-pas.hidden {
+        display: none;
+      }
+
+.vyp-hlavicka {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        border: none;
+        background: none;
+        color: var(--text-1);
+        text-decoration: none;
+        text-align: left;
+        cursor: pointer;
+        padding: 5px 0;
+        font-size: 0.9375rem;
+        min-height: 30px;
+      }
+
+.vyp-hlavicka {
+        border-bottom: 1px solid var(--border-2);
+      }
+
+.vyp-hl-nazov {
+        flex: 1;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        color: var(--text-2);
+      }
+
+.vyp-hl-cislo {
+        font-size: 0.9375rem;
+        color: var(--text-2);
+      }
+
+/*popisky stĺpcov v rozbalenej Výpravni*/
+
+.vyp-sheet {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 300;
+        align-items: flex-end;
+        justify-content: center;
+      }
+
+.vyp-sheet.active {
+        display: flex;
+      }
+
+.vyp-sheet-box {
+        width: 100%;
+        max-width: 480px;
+        background: var(--surface);
+        border-radius: 16px 16px 0 0;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+      }
+
+.vyp-sheet-title {
+        font-weight: 700;
+        font-size: 0.9375rem;
+        margin-bottom: 10px;
+        color: var(--text-1);
+      }
+
+.vyp-sheet-cislo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 12px;
+        margin-bottom: 8px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--text-1);
+        text-decoration: none;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+.vyp-sheet-cislo svg {
+        width: 20px;
+        height: 20px;
+        color: #16a34a;
+      }
+
+.vyp-sheet-zrus {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 12px;
+        background: var(--surface-2);
+        color: var(--text-1);
+        font-size: 0.9375rem;
+        cursor: pointer;
+      }
+
+.dispecing-pas {
+        flex-shrink: 0;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0 14px;
+      }
+
+.dispecing-pas.hidden {
+        display: none;
+      }
+
+.dispecing-pas .vyp-hlavicka {
+        border-bottom: none;
+      }
+
+/*Dispečing: o trošku väčší a červený*/
+.dispecing-pas .vyp-hlavicka {
+        min-height: 38px;
+      }
+
+.dispecing-pas .vyp-hl-nazov {
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        white-space: nowrap;
+        color: var(--red-text);
+      }
+
+.dispecing-pas .vyp-hl-cislo {
+        font-size: 1rem;
+        white-space: nowrap;
+        font-weight: 800;
+        color: var(--red-text);
+      }
+
+/*Výpravňa: nadpis a zaoblený kontajner*/
+.vypravna-pas {
+        padding: 8px 12px 8px;
+        border-top: none;
+      }
+
+.vyp-box {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface-2);
+        padding: 6px 12px 4px;
+      }
+
+.vyp-nadpis {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        border: none;
+        background: transparent;
+        font: inherit;
+        font-size: 0.9375rem;
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: var(--text-3);
+        padding: 6px 0 6px;
+        cursor: pointer;
+      }
+
+.vyp-box.mizne { opacity: 0; transition: opacity 2s ease-in; }
+
+.vyp-blk { padding: 4px 0 6px; border-top: 1px solid var(--border-2); }
+
+.vyp-blk-h { font-size: 0.9375rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--red-text); padding: 2px 0 3px; }
+
+.vyp-det { display: flex; gap: 8px; font-size: 0.9375rem; padding: 2px 0; line-height: 1.3; }
+
+.vyp-det-r { flex: 0 0 82px; color: var(--text-3); }
+
+.vyp-det-m { flex: 1; min-width: 0; font-weight: 600; color: var(--text-1); }
+
+.vyp-sipka {
+        font-size: 0.9375rem;
+        transition: transform 0.15s;
+      }
+
+.vyp-box.otvorena .vyp-sipka {
+        transform: rotate(180deg);
+      }
+
+.vyp-box:not(.otvorena) {
+        padding-bottom: 0;
+      }
+
+@media (max-width: 350px) {
+  /*Úzke displeje (≤350 px): dispečing sa zmestí na jeden riadok*/
+  
+  .dispecing-pas .vyp-hl-nazov { font-size: 0.8125rem; letter-spacing: 0; }
+  .dispecing-pas .vyp-hl-cislo { font-size: 0.9375rem; }
+}
+
+/*Výpravňa pod dispečingom (dole zostáva len menu); šípka ako inde v appke*/
+.vypravna-pas{border-top:none;border-bottom:1px solid var(--border);padding:6px 12px 8px}
+
+.vyp-sipka{display:inline-flex;align-items:center;color:var(--text-3)}
+
+.vyp-sipka svg{display:block}
+
+/*Jednotné karty: Dopravný dispečing, Výpravňa, Sú dostupné voľné služby – rovnaké písmo, veľkosť, štýl; bez tučného*/
+.dispecing-pas,.vypravna-pas{background:transparent;border:0;padding:8px 14px 0}
+
+.dispecing-pas .vyp-hlavicka,.vypravna-pas .vyp-box,.burza-link-row{
+  background:var(--surface);border:1px solid var(--border-2);border-radius:16px;box-shadow:none;
+  font-size:0.9375rem;font-weight:400;letter-spacing:0;text-transform:none;color:var(--red-text);animation:none}
+
+.dispecing-pas .vyp-hlavicka{min-height:48px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;text-decoration:none}
+
+.dispecing-pas .vyp-hl-nazov,.dispecing-pas .vyp-hl-cislo,.vyp-nadpis{font-size:0.9375rem;font-weight:400;letter-spacing:0;color:var(--red-text)}
+
+.vypravna-pas .vyp-box{padding:0 16px 2px}
+
+.vyp-nadpis{min-height:46px;padding:0}
+
+.vyp-sipka{color:var(--red-text)}
+
+.vypravna-pas .vyp-box.otvorena .vyp-nadpis{border-bottom:1px solid var(--border-2);margin-bottom:6px}
+
+.vypravna-pas *{font-weight:400 !important;letter-spacing:0}
+
+.vypravna-pas .vyp-nadpis,.vypravna-pas .vyp-nadpis span,.burza-link-row{color:var(--text-1)}
+
+.vyp-sipka{color:var(--text-2)}
+
+/*výnimky: dispečing a zapnutý budík*/
+.dispecing-pas .vyp-hl-nazov,.dispecing-pas .vyp-hl-cislo{color:#e8001a !important}
+
+:root[data-theme=dark] .dispecing-pas .vyp-hl-nazov,:root[data-theme=dark] .dispecing-pas .vyp-hl-cislo{color:#f4566a !important}
+
+/*kontajnery: jednotná výška 43px (-10 %), rovnaké medzery 6px, dátum vypĺňa voľné miesto*/
+.dispecing-pas,.vypravna-pas{padding:4px 14px 0!important}
+
+.dispecing-pas .vyp-hlavicka{min-height:43px!important}
+
+.vyp-nadpis{min-height:39px!important}
+
+:root[data-theme=dark] .dispecing-pas .vyp-hlavicka,:root[data-theme=dark] .vypravna-pas .vyp-box,:root[data-theme=dark] .burza-link-row,:root[data-theme=dark] .section-header,:root[data-theme=dark] .day-icon{background:#2a2e38!important;border-color:#3b404c!important}
+
+/*===== Riadok kontaktov: Dispečing (2 riadky) | Výpravňa + Dielňa (menu sa rozbaľuje cez kartu) =====*/
+.kontakty-riadok{position:relative;display:flex;gap:4px;padding:4px 14px 0;flex-shrink:0;z-index:150}
+
+.kontakty-riadok.hidden{display:none!important}
+
+.kontakty-riadok .dispecing-pas{flex:1 1 0;min-width:0;padding:0!important;margin:0}
+
+.kontakty-riadok .dispecing-pas .vyp-hlavicka{height:90px;min-height:90px!important;box-sizing:border-box;flex-direction:column!important;justify-content:center!important;gap:3px;padding:0 8px!important}
+
+.kontakty-riadok .dispecing-pas .vyp-hl-nazov{display:flex;align-items:center;gap:6px}
+
+.kontakty-riadok .dispecing-pas .vyp-hl-nazov svg{width:18px;height:18px}
+
+.kontakty-stlpec{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+
+.kontakty-stlpec .vypravna-pas,.kontakty-stlpec .dielna-pas{padding:0!important;margin:0;background:transparent;border:0}
+
+.kontakty-stlpec .dielna-pas.hidden,.kontakty-stlpec .vypravna-pas.hidden{display:none}
+
+.kontakty-stlpec .vyp-box{height:43px;box-sizing:border-box;padding:0 12px!important;background:var(--surface);border:1px solid var(--border-2);border-radius:16px;position:static}
+
+.kontakty-stlpec .vyp-nadpis{width:100%;height:100%;min-height:0!important;display:flex;align-items:center;justify-content:center;gap:6px;border:0!important;margin:0!important;background:none;font-family:inherit;color:var(--text-1);cursor:pointer}
+
+.kontakty-stlpec .vyp-nadpis span{color:var(--text-1)}
+
+.kontakty-stlpec .vyp-menu{position:absolute;z-index:300;left:14px;right:14px;background:var(--surface);border:1px solid var(--border-2);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.18);overflow:hidden}
+
+.kontakty-stlpec .vypravna-pas .vyp-menu{top:51px}
+
+.kontakty-stlpec .dielna-pas .vyp-menu{top:98px}
+
+.kontakty-stlpec .vyp-box.mizne{opacity:0;transition:opacity 2s ease-in}
+
+.vyp-menu .vyp-blk{padding:8px 14px}
+
+:root[data-theme=dark] .kontakty-stlpec .vyp-box,:root[data-theme=dark] .kontakty-stlpec .vyp-menu{background:#2a2e38!important;border-color:#3b404c!important}
+
+:root[data-theme=dark] .kontakty-riadok .dispecing-pas .vyp-hlavicka{background:#2a2e38!important;border-color:#3b404c!important}
+
+.kontakty-riadok .dispecing-pas .vyp-hl-nazov,.kontakty-riadok .dispecing-pas .vyp-hl-cislo{flex:0 0 auto!important;width:auto;margin:0;text-align:center}
+
+/*===== Tri rovnaké kontajnery v jednom riadku: Dispečing | Výpravňa | Dielňa =====*/
+.kontakty-riadok .dispecing-pas .vyp-hlavicka{height:43px!important;min-height:43px!important}
+
+.kontakty-riadok .dispecing-pas .vyp-hl-cislo{display:none!important}
+
+.kontakty-stlpec{flex:2 1 0!important;flex-direction:row!important}
+
+.kontakty-stlpec>div{flex:1 1 0;min-width:0}
+
+.kontakty-stlpec .dielna-pas .vyp-menu{top:51px!important}
+
+.kontakty-riadok .vyp-nadpis{font-size:.9375rem}
+
+/*pri automatickom zatváraní stmieva len rozbalené menu, kontajner ostáva viditeľný*/
+.kontakty-stlpec .vyp-box.mizne{opacity:1!important}
+
+.kontakty-stlpec .vyp-menu{transition:opacity 2s ease-in}
+
+.kontakty-stlpec .vyp-box.mizne .vyp-menu{opacity:0}

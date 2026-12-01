@@ -1,0 +1,296 @@
+/* 10-rozlozenie.css — Rozloženie appky: hlavička, spodné menu, posúvanie dní, okná (modal), klávesnica */
+
+/*==========================
+   HEADER
+==========================*/
+.app-header {
+        flex-shrink: 0;
+        height: calc(64px + env(safe-area-inset-top, 0px));
+        background: var(--red);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        padding-top: env(safe-area-inset-top);
+        z-index: 100;
+        box-shadow: 0 2px 8px rgba(15,20,35,.2);
+      }
+
+.header-logo-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: white;
+        padding: 8px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        transition: background 0.15s;
+        min-height: 44px;
+      }
+
+/*==========================
+   MAIN/* ==========================
+   MAIN
+==========================*/
+.app-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 14px 14px 0;
+      }
+
+/*==========================
+   BOTTOM NAV
+==========================*/
+.bottom-nav {
+        flex-shrink: 0;
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+      }
+
+.bottom-nav button {
+        flex: 1;
+        border: none;
+        background: none;
+        color: var(--text-3);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 44px;
+        padding: 6px 4px;
+        transition: color 0.15s;
+        position: relative;
+      }
+
+.bottom-nav button::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 20%;
+        right: 20%;
+        height: 2px;
+        background: var(--red);
+        border-radius: 2px 2px 0 0;
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+
+.bottom-nav button.active {
+        color: var(--red-text);
+      }
+
+.bottom-nav button.active::after {
+        opacity: 0;
+      }
+
+.bottom-nav button.active .nav-icon {
+        background: var(--red-soft);
+        border-radius: 10px;
+        padding: 2px;
+      }
+
+.nav-icon {
+        width: 22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+.nav-icon svg {
+        width: 22px;
+        height: 22px;
+      }
+
+.nav-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+
+/*Dátum – jeden riadok (deň + dátum), zarovnaný vľavo, klikateľný*/
+.section-header {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        flex: 1;
+        cursor: pointer;
+        padding: 6px 8px;
+        border-radius: 10px;
+        transition: background 0.15s;
+        gap: 1px 10px;
+      }
+
+@media (hover: hover) {
+  .section-header:hover {
+          background: rgba(47, 108, 176, 0.07);
+        }
+}
+
+/*==========================
+   OVERLAY
+==========================*/
+.modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 150;
+      }
+
+.modal-overlay.active {
+        display: block;
+      }
+
+.swipe-wrapper {
+        position: relative;
+        overflow-x: hidden;
+        overflow-y: visible;
+        touch-action: pan-y;
+        flex: 1;
+      }
+
+.swipe-slide {
+        width: 100%;
+        will-change: transform;
+      }
+
+.swipe-slide-ghost {
+        position: absolute;
+        top: 0;
+        width: 100%;
+        pointer-events: none;
+        will-change: transform;
+      }
+
+.swipe-anim {
+        transition: transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+
+/*v191: nadpis pri swipe – náhľad nového dňa / mesiaca sa prelína s odchádzajúcim*/
+.hdr-ghost{position:absolute;flex:none;pointer-events:none;cursor:default;box-sizing:border-box;will-change:transform,opacity}
+
+@media (hover: hover) {
+  .hdr-ghost:hover {background:transparent}
+}
+
+.section-header.swipe-anim,.hdr-ghost.swipe-anim,.swipe-slide-ghost.swipe-anim,#servicesContainer.swipe-anim{transition:transform .28s cubic-bezier(.25,.46,.45,.94),opacity .28s ease}
+
+/*hlavná karta: linka/poradie a mená (ak majú fotku alebo čísla) sú klikateľné → červené, nie tučné*/
+/*===== červená = klikateľné: ďalšie obrazovky =====*/
+/*===== spodné menu: biele, červené ikony a nápisy; aktívne okno reverzne =====*/
+.bottom-nav { background: var(--surface); }
+
+.bottom-nav button { color: var(--red-text); margin: 6px 3px; border-radius: 14px; min-height: 0; transition: background .15s, color .15s; }
+
+.bottom-nav button.active { background: var(--red); color: #fff; }
+
+.bottom-nav button.active .nav-icon { background: transparent; padding: 0; }
+
+.bottom-nav button.active .nav-label { color: #fff; }
+
+.section-header{padding:0 8px}
+
+/*biela hlavička: logo, nápis a ikony červené (tmavý režim: tmavá hlavička)*/
+.app-header{background:var(--surface);color:var(--red-text);box-shadow:none;border-bottom:1px solid var(--border-2)}
+
+.app-header span{color:var(--red-text) !important}
+
+/*spodné menu: biele, červené ikony; aktívna položka jemným červeným podkladom*/
+.bottom-nav{box-shadow:none;border-top:1px solid var(--border-2);background:var(--surface)}
+
+.bottom-nav button.active{background:rgba(232,0,26,.10);color:var(--red-text)}
+
+.bottom-nav button.active .nav-label{color:var(--red-text)}
+
+:root[data-theme=dark] .bottom-nav button.active{background:rgba(244,86,106,.16)}
+
+/*Tmavý režim – biely header a footer*/
+:root[data-theme=dark] .app-header,:root[data-theme=dark] .app-header span,:root[data-theme=dark] .header-logo-btn,:root[data-theme=dark] .theme-btn,:root[data-theme=dark] .notif-btn,:root[data-theme=dark] .app-header button{color:#fff !important}
+
+:root[data-theme=dark] .header-logo-btn img,:root[data-theme=dark] .header-logo-btn svg{filter:brightness(0) invert(1)}
+
+:root[data-theme=dark] .bottom-nav button,:root[data-theme=dark] .bottom-nav button .nav-label,:root[data-theme=dark] .bottom-nav button.active,:root[data-theme=dark] .bottom-nav button.active .nav-label{color:#fff !important}
+
+:root[data-theme=dark] .bottom-nav button.active{background:rgba(255,255,255,.14) !important}
+
+.bottom-nav button{color:var(--text-3) !important}
+
+.bottom-nav button .nav-label{color:var(--text-3) !important}
+
+.bottom-nav button.active,.bottom-nav button.active .nav-label{color:var(--red-text) !important}
+
+.bottom-nav button.active{background:rgba(232,0,26,.08) !important}
+
+:root[data-theme=dark] .bottom-nav button,:root[data-theme=dark] .bottom-nav button .nav-label{color:var(--text-3) !important}
+
+:root[data-theme=dark] .bottom-nav button.active,:root[data-theme=dark] .bottom-nav button.active .nav-label{color:#fff !important}
+
+/*hard-coded červené podklady -> šedé*/
+.bottom-nav button.active{background:rgba(120,120,128,.14) !important;color:var(--red-text) !important}
+
+:root[data-theme=dark] .bottom-nav button.active{background:rgba(255,255,255,.14) !important}
+
+/*logo ostáva červené aj v tmavom režime*/
+:root[data-theme=dark] .header-logo-btn img,:root[data-theme=dark] .header-logo-btn svg{filter:none !important}
+
+/*spodné menu: výška sa prispôsobí obsahu (v obale/WebView so zväčšeným písmom sa ikony orezávali)*/
+.bottom-nav { height: auto; min-height: calc(64px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+
+.bottom-nav button { overflow: visible; }
+
+.bottom-nav { position: relative; z-index: 250; }
+
+.section-header{flex:1 1 auto;min-width:0;margin-right:0;flex-wrap:nowrap;white-space:nowrap;align-items:center;height:43px;min-height:43px;padding:0 16px;
+  background:var(--surface)!important;border:1px solid var(--border-2);border-radius:16px;box-sizing:border-box}
+
+/*medzera medzi Výpravňou a dátumom = 4px: odstránený horný okraj okna (nie záporný okraj, ten orezával dátum)*/
+.app-content:has(#servicesView:not(.hidden)){padding-top:0}
+
+/*spodné menu: každá položka vo vlastnom kontajneri*/
+.bottom-nav{background:transparent!important;border-top:0!important;box-shadow:none!important;padding:0 11px env(safe-area-inset-bottom,0px)!important}
+
+.bottom-nav button{background:var(--surface)!important;border:1px solid var(--border-2)!important;border-radius:16px!important;margin:4px 3px 6px!important;box-sizing:border-box}
+
+.bottom-nav button.active{background:var(--red-soft,rgba(232,0,26,.08))!important;border-color:var(--red)!important}
+
+:root[data-theme=dark] .bottom-nav button.active{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.35)!important}
+
+.bottom-nav{padding-left:8px!important;padding-right:8px!important}
+
+.bottom-nav button{margin:4px 2px 6px!important;padding:6px 2px!important;min-width:0}
+
+.bottom-nav button .nav-label{font-size:.6875rem!important;letter-spacing:-.1px;white-space:nowrap}
+
+/*hlavička: logo a ikony v kontajneroch*/
+.app-header{background:transparent!important;border-bottom:0!important;box-shadow:none!important;height:auto!important;padding:calc(4px + env(safe-area-inset-top,0px)) 14px 0!important;gap:4px}
+
+.app-header button{background:var(--surface)!important;border:1px solid var(--border-2)!important;border-radius:16px!important;box-sizing:border-box;height:43px;min-height:43px;width:43px;min-width:43px;padding:0;display:flex;align-items:center;justify-content:center;position:relative}
+
+.app-header .header-logo-btn{flex:1 1 auto;min-width:0;width:auto;justify-content:flex-start;padding:0 10px 0 10px;margin-right:0}
+
+.app-header .header-logo-btn svg{height:28px;width:auto}
+
+.app-header>div{gap:4px!important}
+
+:root[data-theme=dark] .app-header button{background:#2a2e38!important;border-color:#3b404c!important}
+
+/*tmavý režim: svetlejší podklad kontajnerov*/
+:root[data-theme=dark] .bottom-nav button{background:#2a2e38!important;border-color:#3b404c!important}
+
+:root[data-theme=dark] .bottom-nav button.active{background:#3a3f4b!important;border-color:rgba(255,255,255,.45)!important}
+
+/*otvorená klávesnica: spodné menu sa skryje a okná siahnu na spodok*/
+body.kb-otvorena .bottom-nav { display: none !important; }

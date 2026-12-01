@@ -1,0 +1,174 @@
+/* okna/kalendar.css — Okno Kalendár */
+
+/*==========================
+   KALENDÁR
+==========================*/
+.calendar-panel {
+        background: var(--surface);
+        border-radius: 14px;
+        padding: 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        flex-shrink: 0;
+      }
+
+.calendar-panel.hidden {
+        display: none;
+      }
+
+.calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+.calendar-header button {
+        border: none;
+        background: none;
+        font-size: 1.25rem;
+        cursor: pointer;
+        color: var(--red);
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        transition: background 0.15s;
+      }
+
+@media (hover: hover) {
+  .calendar-header button:hover {
+          background: var(--surface-2);
+        }
+}
+
+.calendar-header .cal-title {
+        font-weight: 600;
+        font-size: 0.9375rem;
+        text-transform: capitalize;
+      }
+
+.calendar-weekdays {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        margin-bottom: 4px;
+      }
+
+.calendar-weekday {
+        text-align: center;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-3);
+        padding: 2px 0;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+      }
+
+.calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+      }
+
+.calendar-cell {
+        text-align: center;
+        padding: 7px 2px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.9375rem;
+        color: var(--text-1);
+        min-height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 2px;
+        transition: background 0.12s;
+      }
+
+@media (hover: hover) {
+  .calendar-cell:hover {
+          background: var(--surface-2);
+        }
+}
+
+.calendar-cell.today {
+        font-weight: 700;
+        color: var(--red);
+      }
+
+.calendar-cell.selected {
+        background: var(--red);
+        color: white;
+        font-weight: 700;
+      }
+
+.calendar-cell.is-holiday {
+        color: var(--red);
+      }
+
+.calendar-cell.selected.is-holiday {
+        color: white;
+      }
+
+.calendar-cell.has-service::after {
+        content: "";
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--red);
+        display: block;
+      }
+
+.calendar-cell { position: relative; }
+
+.cal-cz {
+        position: absolute;
+        right: 7px;
+        width: 2px;
+        height: 9px;
+        border-radius: 1px;
+        background: var(--red);
+        opacity: 0.85;
+      }
+
+.cal-cz.cz-mala { height: 6px; }
+
+.cal-cz.cz-hore { top: 6px; }
+
+.cal-cz.cz-stred { top: 50%; transform: translateY(-50%); }
+
+.cal-cz.cz-dole { bottom: 6px; }
+
+.calendar-cell.selected .cal-cz { background: #fff; opacity: 0.9; }
+
+.calendar-cell.selected.has-service::after {
+        background: rgba(255, 255, 255, 0.7);
+      }
+
+/*v209 kalendár*/
+.calendar-panel{border-radius:20px!important;padding:14px 12px 12px!important;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 22px rgba(0,0,0,.09)!important}
+
+.calendar-header button{background:var(--surface-2)!important;border-radius:14px!important;min-width:40px!important;min-height:40px!important}
+
+.calendar-header{margin-bottom:12px!important}
+
+.calendar-weekday{font-weight:600;opacity:.8}
+
+.calendar-grid,.calendar-weekdays{gap:4px!important}
+
+.calendar-cell{border-radius:14px!important}
+
+.calendar-cell.today:not(.selected){box-shadow:inset 0 0 0 1.5px var(--red)}
+
+.calendar-cell.selected{box-shadow:0 2px 8px rgba(15,20,35,.2)}
+
+.calendar-cell.is-holiday { color: var(--red-text); font-weight: 800; }
+
+/*dnes / teraz = hrubšia línia*/
+.calendar-cell.today:not(.selected) { box-shadow: inset 0 0 0 3px var(--red); }
+
+.calendar-cell.selected{box-shadow:none}

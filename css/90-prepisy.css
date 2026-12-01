@@ -1,0 +1,85 @@
+/* 90-prepisy.css — Pravidlá, ktoré musia ostať za ostatnými (prepisujú vlastnosti iných okien pri rovnakej špecifickosti) */
+
+.list-day-group.is-weekend .list-date,
+      .list-day-group.is-holiday .list-date {
+        color: var(--red-text);
+        font-weight: 800;
+      }
+
+.list-row.is-today .list-date {
+        color: white;
+        background: var(--red);
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9375rem;
+      }
+
+.zf-box.otvorena .zf-sipka {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 560px) {
+  body { width: 100%; max-width: 480px; margin: 0 auto; transform: translateZ(0); box-shadow: 0 0 0 1px var(--border-2), 0 0 40px rgba(0,0,0,.15); }
+}
+
+input,textarea,select,[contenteditable="true"],.selectable{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/*sviatok = tučne; sobota/nedeľa = jemne zelenkastý podklad*/
+.list-day-group.is-holiday .list-date, .list-day-group.is-weekend .list-date { color: var(--text-1); font-weight: 800; }
+
+:is(#servicesContainer,.swipe-slide-ghost) > .list-day-group.is-weekend, .list-day-group.is-weekend,
+.calendar-cell.is-weekend:not(.selected) { background: linear-gradient(rgba(34,160,90,.10), rgba(34,160,90,.10)), var(--surface); }
+
+.calendar-cell.is-weekend:not(.selected) { background: rgba(34,160,90,.12); }
+
+.spravy-zoom{position:fixed;inset:0;z-index:2200;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+
+.dep-strip i.bezi{height:8px;border-radius:4px}
+
+.driver-section .meno-v{font-size:1.25rem;font-weight:400}
+
+.burza-link-row{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 28px);margin:10px 14px 0;min-height:48px;padding:0 16px;text-align:left;white-space:nowrap;cursor:pointer}
+
+/*karta voľných služieb rovnako široká ako ostatné; Výpravňa a voľné služby čiernym písmom (dispečing zostáva červený, je to telefón)*/
+.burza-link-row{width:100%;margin:10px 0 0}
+
+.header-logo-btn,.theme-btn,.notif-btn,.app-header button{color:var(--red-text)}
+
+.gm-sheet .live-badge{background:rgba(232,0,26,.10) !important;color:var(--red-text) !important;font-size:.8125rem !important;font-weight:400 !important}
+
+.gm-sheet .live-badge{background:rgba(120,120,128,.14) !important;color:var(--text-1) !important}
+
+.service-card .card-prs-blk{background:var(--in);border-radius:16px;margin:6px 0 0!important;padding:10px 12px!important;border:0!important}
+
+.service-card .driver-section{background:var(--in)!important;border:0!important;border-radius:16px!important;margin:6px 0 0!important;padding:10px 12px!important}
+
+.service-card .card-zvonec{background:var(--surface)!important;border:1px solid var(--border-2)!important;border-radius:12px!important;width:36px!important;height:36px!important;right:0!important}
+
+.service-card .card-head{padding-left:26px!important;padding-right:12px!important}
+
+.service-card .card-prs-blk{padding-left:26px!important;padding-right:12px!important}
+
+.service-card .card-menu-btn,.service-card .chev-pod{border:0!important;border-top:0!important}
+
+.service-card .service-menu-trigger{box-shadow:none!important;background:transparent!important}
+
+.service-card .card-body{border:0!important}
+
+.service-card .card-prs-hdr{justify-content:flex-start!important;gap:10px;align-items:center}
+
+.service-card .card-prs-hdr .card-prs-zas{margin:0!important;padding:0!important;display:flex;align-items:center;gap:6px;text-align:left}
+
+.service-card .sw-ik{width:20px!important;color:var(--text-3)}
+
+.service-card .card-prs-hdr{display:flex!important;align-items:center;gap:10px;position:static!important;padding:0!important}
+
+.service-card .card-prs-hdr .prs-h-ik,.service-card .card-prs-hdr .prs-z-ik{position:static!important;transform:none!important;margin:0!important;flex:none}
+
+/*prestávka: pin zarovno s hodinami v riadkoch*/
+.service-card .card-prs-blk{padding-left:12px!important}
+
+.service-card .card-prs-hdr .prs-z-ik{width:18px;display:inline-flex;justify-content:center}

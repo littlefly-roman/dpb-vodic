@@ -1,0 +1,63 @@
+/* okna/uvod.css — Úvod po prihlásení (karty) */
+
+/*===== Úvod: karty po logu =====*/
+.uvod-ov{position:fixed;inset:0;z-index:3000;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;animation:uvod-vstup .35s ease both;overflow:hidden;-webkit-tap-highlight-color:transparent}
+
+.uvod-ov.preč{opacity:0;transition:opacity .25s}
+
+.uvod-karta{text-align:center;padding:24px 26px;max-width:420px;animation:uvod-karta .5s ease both}
+
+.uvod-logo{width:64px;height:64px;margin:0 auto 26px;color:#fff}
+
+.uvod-logo svg{width:100%;height:100%}
+
+.uvod-em{font-size:3.75rem;line-height:1}
+
+.uvod-nadpis{font-size:clamp(1.5625rem,7.2vw,2rem);font-weight:800;line-height:1.15;margin:14px 0 14px}
+
+.uvod-cislo{font-size:clamp(6rem,32vw,9.375rem);font-weight:900;line-height:1;margin:6px 0 8px}
+
+.uvod-text{font-size:clamp(1.0625rem,4.8vw,1.25rem);line-height:1.45;opacity:.96}
+
+.uvod-pod{margin-top:26px;font-size:0.75rem;letter-spacing:1.2px;text-transform:uppercase;opacity:.75}
+
+.uvod-karta.mala .uvod-nadpis{font-size:clamp(1.3125rem,6vw,1.625rem)}
+
+.uvod-bodky{position:absolute;bottom:112px;display:flex;gap:8px}
+
+.uvod-bodky i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
+
+.uvod-bodky i.on{background:#fff}
+
+.uvod-prog{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:14px;right:14px;height:3px;background:rgba(255,255,255,.25);border-radius:2px;overflow:hidden}
+
+.uvod-prog i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;animation:uvod-prog linear forwards}
+
+@keyframes uvod-prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+.uvod-x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:6px;width:56px;height:56px;border:0;background:none;color:#fff;opacity:.35;font-size:1.375rem;cursor:pointer;z-index:2}
+
+.uvod-tlac{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:12px}
+
+.uvod-tlac button{border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12);color:#fff;font-size:1rem;font-weight:700;padding:12px 22px;border-radius:26px;cursor:pointer;min-width:130px}
+
+.uvod-ov.pauza .uvod-prog i,.uvod-ov.pauza .uvod-konf b{animation-play-state:paused}
+
+.uvod-konf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+
+.uvod-konf b{position:absolute;top:-16px;border-radius:2px;opacity:.9;animation:uvod-pad linear infinite}
+
+@keyframes uvod-pad{to{transform:translateY(110vh) rotate(540deg)}}
+
+@keyframes uvod-vstup{from{opacity:0}to{opacity:1}}
+
+@keyframes uvod-karta{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce) {
+  .uvod-konf{display:none}
+  .uvod-karta,.uvod-ov{animation:none}
+}
+
+.uvod-tlac button:disabled{opacity:.45;cursor:default}
+
+.uvod-ov.povinna .uvod-text{max-height:34vh;overflow-y:auto;text-align:left}

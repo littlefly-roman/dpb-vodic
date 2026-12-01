@@ -1,0 +1,95 @@
+/* okna/odpocet.css — Odpočet do odchodu, budík, okno upozornení */
+
+/*Odpočet do odchodu (zvonček v pruhu spoja + okno)*/
+.odp-btn { display:inline-flex; align-items:center; gap:5px; min-height:36px; min-width:36px; margin:-6px 0; padding:0 8px; border:none; border-radius:18px; background:rgba(255,255,255,.16); color:inherit; font:inherit; font-size:0.9375rem; font-weight:700; cursor:pointer; font-variant-numeric:tabular-nums; -webkit-tap-highlight-color:transparent; }
+
+.odp-btn.odp-on { background:rgba(255,255,255,.3); }
+
+.odp-btn.odp-blizko { animation: odpBlik 1s steps(2,start) infinite; }
+
+@keyframes odpBlik { 50% { opacity:.45; } }
+
+.odp-cislo.odp-blizko { color: var(--red-text); }
+
+.odp-pre, .odp-vyp, .odp-zat { flex:1; width:100%; min-height:52px; border-radius:14px; border:1px solid var(--border); background:var(--surface); color:var(--text-1); font:inherit; font-size:1rem; font-weight:600; cursor:pointer; }
+
+.odp-pre-on { border-color:var(--text-3); background:var(--surface-2, var(--surface)); }
+
+.odp-vyp { margin-bottom:8px; background:var(--red); border-color:var(--red); color:#fff; }
+
+.odp-zat { color:var(--text-2); font-weight:500; }
+
+.odp-riadok{box-shadow:inset 3px 0 0 var(--red)}
+
+.odp-rt{flex:none;margin-left:auto;font-size:0.8125rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--red-text, var(--red));padding:12px 6px 12px 10px;cursor:pointer;-webkit-user-select:none;user-select:none}
+
+/*v178: nastavenia upozornenia (prilepený panel v okne odpočtu)*/
+.odp-nast{position:absolute;top:8px;right:8px;width:44px;height:44px;border:none;border-radius:22px;background:transparent;color:var(--text-2);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+.odp-nast svg{transition:transform .25s}
+
+.odp-nast-otv svg{transform:rotate(180deg)}
+
+.odp-panel{max-height:0;overflow:hidden;transition:max-height .25s ease;background:var(--surface);color:var(--text-1);border-radius:0 0 20px 20px;border-top:1px solid var(--border)}
+
+.odp-panel-in{padding:16px 20px 18px}
+
+.odp-panel-t{font-size:0.8125rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;text-align:left}
+
+.odp-panel-h{font-size:0.8125rem;color:var(--text-3);margin-top:12px;text-align:left}
+
+.odp-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+.odp-chip{min-height:48px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+
+.odp-chip-on{background:var(--text-1);border-color:var(--text-1);color:var(--surface)}
+
+/*v179: zvonček plánu upozornení na karte*/
+.odp-plan{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:inherit;font-size:0.9375rem;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+
+.odp-plan-on{background:var(--text-1);border-color:var(--text-1);color:var(--surface)}
+
+.card-prs-blk .odp-plan{border:0;background:var(--surface-2);color:var(--text-2);padding:7px 14px;border-radius:999px;font-weight:600}
+
+.card-prs-blk .odp-plan{padding:4px 12px}
+
+/*v230: okno s jednotlivými upozorneniami (dlhé podržanie na „Upozorniť“)*/
+.odp-okno-bg{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+
+.odp-okno{background:var(--surface);color:var(--text-1);border-radius:22px;padding:18px 16px 16px;width:100%;max-width:380px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+
+.odp-okno-h{font-size:1.125rem;font-weight:700;text-align:center;margin-bottom:10px}
+
+.odp-okno-zoz{overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+
+.odp-okno-r{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface-2);border-radius:14px;font-size:1rem;cursor:pointer}
+
+.odp-okno-r input{width:22px;height:22px;flex:none;accent-color:var(--red,#d62828)}
+
+.odp-okno-r.minule{opacity:.45}
+
+.odp-okno-zavri{border:0;border-radius:14px;padding:13px;font-size:1rem;font-weight:600;background:var(--red,#d62828);color:#fff;cursor:pointer}
+
+/*v222: zvonček v grafikone – viditeľný len keď je upozornenie zapnuté*/
+.odp-btn[hidden]{display:none}
+
+.odp-btn.odp-zap{background:var(--red,#d62828);color:#fff}
+
+/*Budík v riadku spoja (CP služby): ikona a čas musia byť na tmavom podklade biele, nie text-1*/
+.grafikon-direction .odp-btn,.grafikon-direction .odp-btn *{color:#fff !important}
+
+.grafikon-direction .odp-btn.odp-on{background:var(--red)}
+
+/*Budík v riadku spoja: ikona vycentrovaná v kruhu (prázdny čas nezaberá miesto)*/
+.odp-btn{justify-content:center}
+
+.odp-btn .odp-t:empty{display:none}
+
+.odp-btn:has(.odp-t:empty){gap:0;width:36px;padding:0}
+
+/*Odpočet: šípka nastavení dole vpravo pod tlačidlami*/
+.odp-nast.odp-nast-dolu{position:static;margin:4px -8px -10px auto}
+
+.odp-nast.odp-nast-dolu svg{transform:rotate(180deg)}
+
+.odp-nast.odp-nast-dolu.odp-nast-otv svg{transform:rotate(0deg)}
