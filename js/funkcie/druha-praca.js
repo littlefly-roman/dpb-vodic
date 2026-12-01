@@ -22,7 +22,7 @@
   }
   function uloz(r, o) { try { localStorage.setItem(PREF + r, JSON.stringify(o)); } catch (e) {} }
   function pad(n) { return String(n).padStart(2, "0"); }
-  function kluc(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  var kluc = window.DpbPomocne.kluc;
   function hm(m) { return Math.floor(m / 60) + ":" + pad(m % 60); }
 
   // ── .ics parser (VEVENT: DTSTART/DTEND/SUMMARY/DESCRIPTION/UID; RRULE sa nepodporuje) ──

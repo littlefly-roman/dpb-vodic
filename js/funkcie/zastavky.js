@@ -38,11 +38,7 @@
           if (!window.appState || !window.appState.dataFolders) return null;
           var d = new Date();
           var key =
-            d.getFullYear() +
-            "-" +
-            String(d.getMonth() + 1).padStart(2, "0") +
-            "-" +
-            String(d.getDate()).padStart(2, "0");
+            window.DpbPomocne.kluc(d);
           return window.Calendar.findDataFolder(
             key,
             window.appState.dataFolders,
@@ -462,7 +458,7 @@
           var d = new Date();
           d.setDate(d.getDate() + posun);
           var kl =
-            d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+            window.DpbPomocne.kluc(d);
           var modely = (window.RAW && window.RAW.models) || {};
           Object.keys(modely).forEach(function (rid) {
             (modely[rid] || []).forEach(function (den) {
@@ -500,7 +496,7 @@
           var d = new Date();
           d.setDate(d.getDate() + posun);
           var kl =
-            d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+            window.DpbPomocne.kluc(d);
           var drv = {};
           try { (window.DPBData ? DPBData.getDrivers() : []).forEach(function (x) { drv[String(x.rid)] = x.meno; }); } catch (e) {}
           var modely = (window.RAW && window.RAW.models) || {};
@@ -547,7 +543,7 @@
           try {   // jednotný zdroj (vrátane hradení na 944)
             if (window.DpbKurzKto) {
               var _d = new Date(); _d.setDate(_d.getDate() + (o.sd || 0));
-              var _dk = _d.getFullYear() + "-" + String(_d.getMonth() + 1).padStart(2, "0") + "-" + String(_d.getDate()).padStart(2, "0");
+              var _dk = window.DpbPomocne.kluc(_d);
               var _kt = window.DpbKurzKto.kto(kurz, _dk, o.casN * 60);
               if (_kt && _kt.meno) return { meno: _kt.meno };
             }
@@ -695,7 +691,7 @@
               ik.addEventListener("click", function (e) {
                 e.stopPropagation();
                 var dd = new Date(); dd.setDate(dd.getDate() + (o.sd || 0));
-                var dk = dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
+                var dk = window.DpbPomocne.kluc(dd);
                 window.DpbMiniGrafikon.otvor((o.sluz || o.lraw || o.linka) + "/" + o.kurz, dk, vod && mozeVod ? vod.meno : "", null);
               });
               row.appendChild(ik);

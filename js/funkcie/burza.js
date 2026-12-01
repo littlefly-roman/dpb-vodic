@@ -73,7 +73,7 @@
           state.sluzby.sort((a, b) => a.startMs - b.startMs);
         }
 
-        const kluc = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        const kluc = (d) => window.DpbPomocne.kluc(d);
 
         // Práca vodiča (všetky karty s časom okrem neprítomnosti) + jeho vlastné aktívne rezervácie z burzy
         function kontrolaOdpocinku(rid, s) {
@@ -785,7 +785,7 @@
             const aktivny = function () { return !!state.denFilter && state.aktZalozka === "volne"; };
             const susedny = function (smer) {
               const p = state.denFilter.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2] + smer);
-              return { d: d, key: d.getFullYear() + "-" + padZ(d.getMonth() + 1) + "-" + padZ(d.getDate()) };
+              return { d: d, key: window.DpbPomocne.kluc(d) };
             };
             // náhľad susedného dňa (ako na hlavnej karte): vykreslí sa do kópie vedľa obsahu
             const zrusDucha = function () { if (duch) { duch.remove(); duch = null; } duchSmer = 0; };

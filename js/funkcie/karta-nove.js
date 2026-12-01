@@ -2,7 +2,7 @@
    Stavia na existujúcich oknách: DpbOkna (zmena-stavu.js), DpbMiniGrafikon (mini-grafikon.js), panel zastávkového CP (zastavky.js).
    DpbKartaNove.cp(service) · .osoba(meno) · .zvonec(service) · .ziadosti(service) · .upozornenia() */
 (function () {
-  function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
+  var el = window.DpbPomocne.el;
   function sekOd(t) { var q = String(t || "").split(":"); return (parseInt(q[0], 10) || 0) * 3600 + (parseInt(q[1], 10) || 0) * 60; }
 
   var SVG = {
@@ -91,7 +91,7 @@
   var DEF = { v: 2, pred: [60, 30, 15], vyj: [20, 10, 5, 0], karty: {} };
   var VOLBY_PRED = [60, 45, 30, 20, 15, 10, 5];
   var VOLBY_VYJ = [30, 25, 20, 15, 10, 5, 0];
-  function dnesKluc() { var n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
+  var dnesKluc = window.DpbPomocne.dnes;
   function nacitajUpoz() {
     var r = null;
     try { r = JSON.parse(localStorage.getItem(KLUC) || "null"); } catch (e) {}
@@ -143,19 +143,7 @@
     return Promise.all(out).then(function (v) { return [].concat.apply([], v).filter(function (g) { return g && g.items && g.items.length; }); });
   }
   // Ťuk / dlhé podržanie na tlačidle
-  function podrz(b, tap, dlhe) {
-    var tm = null, pot = false, x0 = 0, y0 = 0;
-    var zrus = function () { if (tm) { clearTimeout(tm); tm = null; } };
-    b.addEventListener("pointerdown", function (e) {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      x0 = e.clientX; y0 = e.clientY; pot = false; zrus();
-      tm = setTimeout(function () { tm = null; pot = true; try { if (navigator.vibrate) navigator.vibrate(30); } catch (er) {} dlhe(); }, 550);
-    });
-    b.addEventListener("pointermove", function (e) { if (tm && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) zrus(); });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { b.addEventListener(n, zrus); });
-    b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    b.addEventListener("click", function (e) { e.stopPropagation(); if (pot) { pot = false; e.preventDefault(); return; } tap(e); });
-  }
+  var podrz = window.DpbPomocne.podrz;
   function minutyOkno(titul, volby, aktualne, hotovo) {
     if (!window.DpbOkna) return;
     window.DpbOkna.otvor({
@@ -431,7 +419,7 @@
     }
     var DS = window.DpbStretnutia;
     if (!DS || !DS.poloha) return null;
-    var n = new Date(), dnes = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+    var n = new Date(), dnes = window.DpbPomocne.kluc(n);
     var t = ctx.segmenty ? terazUsek(ctx) : null;
     if (t) ctx = { kurz: t.kurz, od: t.prebera, do: t.odovzdava, date: ctx.date };
     var od = sekOd(ctx.od), do_ = sekOd(ctx.do); if (do_ <= od) do_ += 86400;
@@ -513,7 +501,7 @@
     if (!gm || !ctx) return;
     zrusOkno();
     var n = new Date();
-    var dnes = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+    var dnes = window.DpbPomocne.kluc(n);
     var jeLinka = function (kurz) { return /^[1349]\//.test(kurz || ""); };
     var mozeKto = ctx.date === dnes && (!window.DpbPrava || window.DpbPrava.moze("stretnutia")) && (ctx.vzor === "SLUŽBA" ? jeLinka(ctx.kurz) : ctx.vzor === "STRIEDAČ" && (ctx.segmenty || []).some(function (x) { return jeLinka(x.kurz); }));
     var obsah = document.getElementById("grafikonContent");

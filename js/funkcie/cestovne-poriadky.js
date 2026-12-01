@@ -130,10 +130,7 @@
           function trakcia(l) { return ELEKTRICKY.indexOf(l) >= 0 ? "elektricka" : TROLEJBUSY.indexOf(l) >= 0 ? "trolejbus" : "autobus"; }
           function mk(tag, t, text) { var e = document.createElement(tag); if (t) e.style.cssText = t; if (text != null) e.textContent = text; return e; }
           function hm(m) { m = m % 1440; return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); }
-          function dnes() {
-            var d = new Date();
-            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-          }
+          var dnes = window.DpbPomocne.dnes;
           async function nacitaj() {
             if (zoznam) return zoznam;
             try {

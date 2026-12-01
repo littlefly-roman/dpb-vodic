@@ -143,11 +143,7 @@
               if (window.appState) {
                 var _t = new Date();
                 var _tk =
-                  _t.getFullYear() +
-                  "-" +
-                  String(_t.getMonth() + 1).padStart(2, "0") +
-                  "-" +
-                  String(_t.getDate()).padStart(2, "0");
+                  window.DpbPomocne.kluc(_t);
                 var _av = [];
                 Object.values(raw.models).forEach(function (days) {
                   days.forEach(function (d) {

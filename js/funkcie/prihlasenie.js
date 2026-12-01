@@ -46,11 +46,7 @@
 
           const today = new Date();
           const todayKey =
-            today.getFullYear() +
-            "-" +
-            String(today.getMonth() + 1).padStart(2, "0") +
-            "-" +
-            String(today.getDate()).padStart(2, "0");
+            window.DpbPomocne.kluc(today);
           // vždy aktuálny dátum (aj keď vodič v ten deň nemá službu alebo mu dáta končia skôr)
           let pick = todayKey;
           if (pick) {

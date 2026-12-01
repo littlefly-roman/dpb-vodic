@@ -6,11 +6,7 @@
         if (window.appState && window.appState.currentDriver) {
           const d = window.appState.selectedDate;
           const key =
-            d.getFullYear() +
-            "-" +
-            String(d.getMonth() + 1).padStart(2, "0") +
-            "-" +
-            String(d.getDate()).padStart(2, "0");
+            window.DpbPomocne.kluc(d);
           if (!window.appState.servicesByDate[key]) {
             window.appState.servicesByDate[key] = DPBData.getServicesForDate(
               window.appState.currentDriver,

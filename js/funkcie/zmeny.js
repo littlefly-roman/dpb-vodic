@@ -13,15 +13,8 @@
   };
   var DOPREDU = 60, MAX_SPRAV = 15;
 
-  function p2(n) { return String(n).padStart(2, "0"); }
-  function kluc(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
-  function ls(k, v) {
-    try {
-      if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null");
-      localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
-    return null;
-  }
+  var kluc = window.DpbPomocne.kluc;
+  var ls = window.DpbPomocne.ls;
   function rid() { return window.appState && window.appState.currentDriver; }
   function menoDna(d) {
     var p = d.split("-").map(Number);

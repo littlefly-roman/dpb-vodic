@@ -357,7 +357,7 @@
   })();
 
   // ── plán dňa (zvonček na karte): viac časov, appka vždy hlási najbližší ──
-  function dnesKey() { return window.DpbCas ? window.DpbCas.formatDateKey(new Date()) : new Date().toISOString().slice(0, 10); }
+  var dnesKey = window.DpbPomocne.dnes;
   function planUloz() { try { if (plan) localStorage.setItem("dpb-odpocet-plan", JSON.stringify(plan)); else localStorage.removeItem("dpb-odpocet-plan"); } catch (e) {} }
   function planDalsi(kind) {
     if (!plan) return null;

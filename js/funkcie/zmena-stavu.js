@@ -6,12 +6,7 @@
 (function () {
   var koren = null, okna = [];
 
-  function el(tag, css, text) {
-    var e = document.createElement(tag);
-    if (css) e.style.cssText = css;
-    if (text != null) e.textContent = text;
-    return e;
-  }
+  var el = window.DpbPomocne.el;
   // Chybová hláška vo formulári: oranžová (červená ostáva značke DPB), pri každej novej hláške krátko zabliká
   function chybaPole() {
     var e = document.createElement("div");
@@ -113,7 +108,7 @@
 
   // ---------- Výber dátumu vlastným kalendárom (s čiarkami služieb) ----------
   var MESIACE = ["Január", "Február", "Marec", "Apríl", "Máj", "Jún", "Júl", "August", "September", "Október", "November", "December"];
-  function klucDna(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  var klucDna = window.DpbPomocne.kluc;
   // o: {titul, hodnota "RRRR-MM-DD", min?, rozsahOd?, nepovinne?}; hotovo(kľúč dňa alebo "")
   function vyberDatumu(o, hotovo) {
     var p = (o.hodnota || klucDna(new Date())).split("-");

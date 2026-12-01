@@ -102,7 +102,7 @@
     });
     return karty.filter(function (k) { return k.povinna || !v[k.id]; }).slice(0, 3);
   }
-  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var esc = window.DpbPomocne.esc;
   var ov = null, casovac = 0, zostava = 0, t0 = 0, pauza = false, odpocet = 0;
   function zavri() { if (casovac) clearTimeout(casovac); casovac = 0; if (odpocet) clearInterval(odpocet); odpocet = 0; pauza = false; if (ov) { ov.classList.add("preč"); var o = ov; ov = null; setTimeout(function () { o.remove(); }, 250); } }
   function konfety(host) {

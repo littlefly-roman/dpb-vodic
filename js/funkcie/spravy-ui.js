@@ -6,7 +6,7 @@
   var ov = null, stav = { otvorena: null, detail: null };
 
   function $(id) { return document.getElementById(id); }
-  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var esc = window.DpbPomocne.esc;
   function fd(ms) { var d = new Date(ms); return d.getDate() + ". " + (d.getMonth() + 1) + "."; }
   function meta(s) {
     var a = [];

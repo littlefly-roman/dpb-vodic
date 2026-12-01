@@ -1,0 +1,7 @@
+Overenie, že upratovanie kódu nezmenilo vzhľad ani správanie (pre vývoj, vodiči to nepotrebujú).
+1) Spusti lokálny server v priečinku appky: python3 -m http.server 8765
+2) python3 tools/overenie/zaklad.py <priečinok> <port>   – uloží screenshoty a vypočítané štýly všetkých prvkov (svetlý aj tmavý režim)
+3) po zmene to isté do iného priečinka a porovnať: python3 tools/overenie/porovnaj.py <pôvodný> <nový>
+4) python3 tools/overenie/klikaj.py <port>               – prekliká obrazovky a vypíše chyby v konzole (správne: 0)
+Skripty čítajú export z /mnt/user-data/uploads/D_VYPR_POL_1.csv (cestu zmeň na začiatku skriptu).
+Testy logiky: node tools/testy/odpocinok.test.mjs, node tools/testy/pomocne.test.mjs

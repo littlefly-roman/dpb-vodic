@@ -3,9 +3,8 @@
   var DNI = ["Nedeľa", "Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota"];
   var den = null, indexDna = null, indexKluc = "";
   function el(id) { return document.getElementById(id); }
-  function bez(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
-  function p2(n) { return String(n).padStart(2, "0"); }
-  function kluc(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  var bez = window.DpbPomocne.bez;
+  var kluc = window.DpbPomocne.kluc;
   function minuty(t) {
     var m = /(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/.exec(t || "");
     if (!m) return null;

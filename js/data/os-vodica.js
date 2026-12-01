@@ -16,11 +16,7 @@
   function gt(ts) {
     return ts && ts.length >= 16 ? ts.substring(11, 16) : "";
   }
-  function toMin(t) {
-    if (!t) return 0;
-    var p = t.split(":");
-    return parseInt(p[0] || 0, 10) * 60 + parseInt(p[1] || 0, 10);
-  }
+  var toMin = window.DpbPomocne.toMin;
   var TITULY = /^(kp\u010d|ing|mgr|bc|bca|dr|phd|phdr|judr|mudr|mvdr|rndr|pharmdr|paeddr|doc|prof|csc|drsc|dis|mba|mgr\.art|artd|ing\.arch|arch)$/i;
   function bezTitulov(s) {
     return String(s || "")
@@ -101,10 +97,7 @@
   }
 
   // Jeden riadok exportu -> úsek osi.
-  function dnesKluc() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
+  var dnesKluc = window.DpbPomocne.dnes;
   function usek(r) {
     var stav = t(r.STAVTURNUSU);
     var trid = parseInt(r.TRIDENI, 10) || 1;

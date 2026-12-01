@@ -6,13 +6,9 @@
   var TZ = "Europe/Bratislava";
 
   function p2(n) { return String(n).padStart(2, "0"); }
-  function kluc(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  var kluc = window.DpbPomocne.kluc;
   function toast(t, ms) { if (window._showToast) window._showToast(t, ms); }
-  function vodic() {
-    var rid = window.appState && window.appState.currentDriver;
-    var d = (window.DPBData ? DPBData.getDrivers() : []).filter(function (x) { return String(x.rid) === String(rid); })[0];
-    return { rid: rid, meno: d ? d.meno : String(rid || "") };
-  }
+  var vodic = window.DpbPomocne.vodic;
   function bezDia(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase(); }
 
   // ---------- údaje ----------
@@ -20,11 +16,7 @@
     var v = s._vzor || (s._karta && s._karta.vzor) || "";
     return ["SLUŽBA", "944", "STRIEDAČ", "POHOTOVOSŤ", "TRKR"].indexOf(v) >= 0;
   }
-  function sluzbyDna(rid, key) {
-    var st = window.appState;
-    if (st && st.servicesByDate && st.servicesByDate[key]) return st.servicesByDate[key];
-    return window.DPBData ? DPBData.getServicesForDate(rid, key) : [];
-  }
+  var sluzbyDna = window.DpbPomocne.sluzbyDna;
   function riadkyMesiaca(datum) {
     var v = vodic(), y = datum.getFullYear(), m = datum.getMonth();
     var n = new Date(y, m + 1, 0).getDate(), out = [];
@@ -94,7 +86,7 @@
   }
 
   // ---------- PDF (cez tlač prehliadača: „Uložiť ako PDF“) ----------
-  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  var esc = window.DpbPomocne.esc;
   function pdfMesiaca(datum) {
     var v = vodic(), rows = riadkyMesiaca(datum);
     var h = '<!doctype html><html lang="sk"><head><meta charset="utf-8"><title>' + esc(menoSuboru(datum, "pdf").replace(/\.pdf$/, "")) + "</title><style>" +

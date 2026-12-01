@@ -60,11 +60,7 @@ function dpbDenJednaNepritomnost(arr) {
           // Prerender ak je tento deň zobrazený
           const sel = appState.selectedDate;
           const selKey =
-            sel.getFullYear() +
-            "-" +
-            String(sel.getMonth() + 1).padStart(2, "0") +
-            "-" +
-            String(sel.getDate()).padStart(2, "0");
+            window.DpbPomocne.kluc(sel);
           if (selKey === key) render();
         };
 
@@ -285,11 +281,7 @@ function dpbDenJednaNepritomnost(arr) {
           if (appState.currentDriver && typeof DPBData !== "undefined") {
             const d = appState.selectedDate;
             const key =
-              d.getFullYear() +
-              "-" +
-              String(d.getMonth() + 1).padStart(2, "0") +
-              "-" +
-              String(d.getDate()).padStart(2, "0");
+              window.DpbPomocne.kluc(d);
             if (!appState.servicesByDate[key]) {
               appState.servicesByDate[key] = DPBData.getServicesForDate(
                 appState.currentDriver,
@@ -410,11 +402,7 @@ function dpbDenJednaNepritomnost(arr) {
           }
           if (services.length === 0) {
             const selKey =
-              appState.selectedDate.getFullYear() +
-              "-" +
-              String(appState.selectedDate.getMonth() + 1).padStart(2, "0") +
-              "-" +
-              String(appState.selectedDate.getDate()).padStart(2, "0");
+              window.DpbPomocne.kluc(appState.selectedDate);
             const jeVBuduco = appState.selectedDate > new Date();
             const jeDnesV = isToday(appState.selectedDate);
             const burzaSluzby = jeVBuduco || jeDnesV ? getBurzaSluzbyPreDen(selKey) : [];

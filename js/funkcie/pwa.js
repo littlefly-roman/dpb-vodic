@@ -27,7 +27,7 @@
     var vsetky = (window._dataFolders && window._dataFolders()) || [];
     if (!vsetky.length || !window.Calendar) return [];
     var d = new Date(),
-      key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      key = window.DpbPomocne.kluc(d);
     var dnes = window.Calendar.findDataFolder(key, vsetky);
     if (!dnes) return [];
     // aktuálny priečinok a všetky novšie (budúce platnosti)

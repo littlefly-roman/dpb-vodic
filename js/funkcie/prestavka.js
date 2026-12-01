@@ -9,14 +9,8 @@
   var DOVODY = ["Meškanie / zdržanie v premávke", "Porucha vozidla", "Zmena v prevádzke (výluka, odklon)", "Iný dôvod"];
 
   function rid() { return window.appState && window.appState.currentDriver; }
-  function dnes() { return window.DpbCas ? window.DpbCas.formatDateKey(new Date()) : ""; }
-  function ls(k, v) {
-    try {
-      if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null");
-      localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
-    return null;
-  }
+  var dnes = window.DpbPomocne.dnes;
+  var ls = window.DpbPomocne.ls;
   function dajStav(r, d, id) { var a = ls("dpb-prest-" + r) || {}; return a[d] && a[d][id] || null; }
   function ulozStav(r, d, id, hod) {
     var a = ls("dpb-prest-" + r) || {};

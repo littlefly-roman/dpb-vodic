@@ -1,14 +1,10 @@
 // Kto je práve na výpravni (KR a TR). Čistá logika bez DOM: z modelu vodičov (RAW.models) nájde karty
 // druhu TRKR (dennáKR, nočnáKR, dennáTR, nočnáTR) a povie, kto je v danom čase "teraz" a kto nasleduje.
 (function (root) {
-  function toMin(t) {
-    if (!t) return 0;
-    var p = String(t).split(":");
-    return parseInt(p[0] || 0, 10) * 60 + parseInt(p[1] || 0, 10);
-  }
+  var toMin = window.DpbPomocne.toMin;
   function kluc(d) {
     return (
-      d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
+      window.DpbPomocne.kluc(d)
     );
   }
   function posun(datumKey, dni) {

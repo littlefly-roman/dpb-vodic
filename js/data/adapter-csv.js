@@ -41,55 +41,15 @@
             r.push(c.trim());
             return r;
           }
-          function gt(ts) {
-            return ts && ts.length >= 16 ? ts.substring(11, 16) : "";
-          }
-          function toMin(t) {
-            if (!t) return 0;
-            var p = t.split(":");
-            return parseInt(p[0] || 0) * 60 + parseInt(p[1] || 0);
-          }
+          var gt = window.DpbOsVodica.pomocne.gt;
+          var toMin = window.DpbPomocne.toMin;
 
           function cleanName(j, p) {
             return window.DpbOsVodica.pomocne.cleanName(j, p);
           }
 
-          function cleanKurz(lk) {
-            lk = lk.trim();
-            if (!/\d+\/\d+/.test(lk) && !/^[A-Za-z\u00c0-\u017e]+\/\d+/.test(lk)) return lk;
-            var parts = lk.split("+"),
-              res = [],
-              lin = null;
-            for (var i = 0; i < parts.length; i++) {
-              var p = parts[i].trim();
-              p = p.replace(/^(?:JME|JD|D\u00fabr\.?)/, "");
-              var prev;
-              do {
-                prev = p;
-                p = p
-                  .replace(/(?:str\.?|\u017e|JME|JD|D\u00fabr\.?)\s*$/, "")
-                  .trim();
-              } while (p !== prev);
-              if (!p) continue;
-              if (p.indexOf("/") >= 0) {
-                lin = p.split("/")[0];
-                res.push(p);
-              } else if (lin) res.push(lin + "/" + p);
-              else res.push(p);
-            }
-            return res.join("+");
-          }
-          function stripZeros(k) {
-            return k.replace(/\/(0+)(\d)/g, "/$2");
-          }
-          function normKurz(lk, trid) {
-            var k = stripZeros(cleanKurz(lk));
-            if (k.indexOf("+") >= 0) {
-              var p = k.split("+");
-              return p[trid === 2 && p.length > 1 ? 1 : 0];
-            }
-            return k;
-          }
+          var cleanKurz = window.DpbOsVodica.pomocne.cleanKurz;
+          var normKurz = window.DpbOsVodica.pomocne.normKurz;
           function isPoh(lk) {
             return /pohotovos/i.test(lk);
           }
@@ -281,7 +241,7 @@
 
           var driverRows = {}, volnoDniOut = {}, maVolno = false;
           var _dn = new Date();
-          var dnesK = _dn.getFullYear() + "-" + String(_dn.getMonth() + 1).padStart(2, "0") + "-" + String(_dn.getDate()).padStart(2, "0");
+          var dnesK = window.DpbPomocne.kluc(_dn);
           rows.forEach(function (r) {
             var rid = (r.RIDIC_CISLO || "").trim();
             if (!rid) return;

@@ -25,8 +25,8 @@
   function co() { return vyhybkyPovolene() ? NAST.co : "obratiska"; }
   function hlasi(a) { return a.vyhybka ? co() !== "obratiska" : co() !== "vyhybky"; }
   function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} }
-  function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
-  function dnesKey() { return window.DpbCas ? window.DpbCas.formatDateKey(new Date()) : new Date().toISOString().slice(0, 10); }
+  var el = window.DpbPomocne.el;
+  var dnesKey = window.DpbPomocne.dnes;
   function kluc(s) { var k = (s && s._karta) || {}; return (s.date || "") + "|" + (k.kurz || "") + "|" + (k.od || ""); }
   function velke(kolaj) { return String(kolaj || "").toUpperCase().replace(/Č\.\s*(\d)/, "Č. $1").replace("VONKAJŠIA", "VONKAJŠIU").replace("VNÚTORNÁ", "VNÚTORNÚ"); }
   function sekHms(t) { var q = String(t).split(":"); return (+q[0] || 0) * 3600 + (+q[1] || 0) * 60 + (+q[2] || 0); }
@@ -297,19 +297,7 @@
   }
 
   // dlhé podržanie (550 ms) – ako pri ostatných ikonách s bodkou
-  function podrz(b, tap, dlhe) {
-    var tm = null, pot = false, x0 = 0, y0 = 0;
-    function zrus() { if (tm) { clearTimeout(tm); tm = null; } }
-    b.addEventListener("pointerdown", function (e) {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      x0 = e.clientX; y0 = e.clientY; pot = false; zrus();
-      tm = setTimeout(function () { tm = null; pot = true; try { if (navigator.vibrate) navigator.vibrate(30); } catch (er) {} dlhe(); }, 550);
-    });
-    b.addEventListener("pointermove", function (e) { if (tm && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) zrus(); });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { b.addEventListener(n, zrus); });
-    b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    b.addEventListener("click", function (e) { e.stopPropagation(); if (pot) { pot = false; e.preventDefault(); return; } tap(e); });
-  }
+  var podrz = window.DpbPomocne.podrz;
 
   function prepni(zap) {
     NAST.on = !!zap; uloz(); obnovBtn(); if (zap) tik(); else gpsStop();

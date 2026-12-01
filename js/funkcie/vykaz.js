@@ -7,27 +7,19 @@
   var VOZ = ["SLUŽBA", "944", "STRIEDAČ", "POHOTOVOSŤ", "TRKR"];
 
   function p2(n) { return String(n).padStart(2, "0"); }
-  function kluc(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  var kluc = window.DpbPomocne.kluc;
   // so znamienkom: záporné hodnoty s mínusom a v červenom
   function fs(min) { return min < 0 ? '<span class="neg">−' + f(-min) + "</span>" : f(min); }
   function f(min) { return Math.floor(min / 60) + ":" + p2(min % 60); }
-  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  var esc = window.DpbPomocne.esc;
   // zarovnanie na dvojbodku / lomku / bodku: pevná šírka pred oddeľovačom, číslice rovnakej šírky
   function ft(min) { return '<span class="h">' + Math.floor(min / 60) + "</span>:" + p2(min % 60); }
   function fsl(t) { var i = String(t).indexOf("/"); return i < 0 ? esc(t) : '<span class="h">' + esc(String(t).slice(0, i)) + "</span>/" + esc(String(t).slice(i + 1)); }
   function fdat(t) { var m = /^(\d+)(\..*)$/.exec(t || ""); return m ? '<span class="h">' + m[1] + "</span>" + esc(m[2]) : esc(t); }
   function tmin(t) { var m = /(\d{1,2}):(\d{2})/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; }
   function ov(a, b, c, d) { return Math.max(0, Math.min(b, d) - Math.max(a, c)); }
-  function vodic() {
-    var rid = window.appState && window.appState.currentDriver;
-    var d = (window.DPBData ? DPBData.getDrivers() : []).filter(function (x) { return String(x.rid) === String(rid); })[0];
-    return { rid: rid, meno: d ? d.meno : String(rid || "") };
-  }
-  function sluzbyDna(rid, key) {
-    var st = window.appState;
-    if (st && st.servicesByDate && st.servicesByDate[key]) return st.servicesByDate[key];
-    return window.DPBData ? DPBData.getServicesForDate(rid, key) : [];
-  }
+  var vodic = window.DpbPomocne.vodic;
+  var sluzbyDna = window.DpbPomocne.sluzbyDna;
   // Druhá práca: záznamy z vlastného kalendára vodiča prevedené na „karty“, aby ich spracoval ten istý výpočet
   var DP_KOD = { dov: 1, lekar: 3, pn: 7, nahr: 9001, ine: 8 };
   function dpSluzby(key) {

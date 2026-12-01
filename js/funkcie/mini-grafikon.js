@@ -1,8 +1,7 @@
 /* Mini grafikon z Hľadať: 7 zastávok (3 pred, aktuálna, 3 za) kurzu v malom okne.
    Aktuálna poloha podľa času; mimo bežiacej služby ukáže najbližší spoj. Ak je zvolený dnešný deň, aktualizuje sa. */
 (function () {
-  function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
-  function p2(n) { return String(n).padStart(2, "0"); }
+  var el = window.DpbPomocne.el;
   // Koleso: zoznam sa dá listovať prstom; riadok v strede je zväčšený a zvýraznený, ďalšie blednú.
   // stav = { dotyk: čas posledného dotyku, top: posledná poloha } – kým sa vodič ručne posúva (20 s), sa nepresúva samo.
   function koleso(items, stred, stav) {
@@ -87,7 +86,7 @@
     // okno = [odSek, doSek] služby vodiča (nepovinné): poloha sa berie len v rámci nej
 
     if (!window.DpbOkna || !window.DpbStretnutia) return;
-    var dnes = (function () { var n = new Date(); return n.getFullYear() + "-" + p2(n.getMonth() + 1) + "-" + p2(n.getDate()); })();
+    var dnes = (function () { var n = new Date(); return window.DpbPomocne.kluc(n); })();
     var jeDnes = dateKey === dnes;
     var box = null, status = null, stavK = { dotyk: 0, top: null }, dalsiK = null;
     function sekundy() {
@@ -154,7 +153,7 @@
   async function stretnutia(kurz, dateKey, od, do_, meno, kam) {
     if (!window.DpbOkna || !window.DpbStretnutia) return;
     var box = null, info = null, data = null, stavS = { dotyk: 0, top: null };
-    var n = new Date(), dnes = n.getFullYear() + "-" + p2(n.getMonth() + 1) + "-" + p2(n.getDate());
+    var n = new Date(), dnes = window.DpbPomocne.kluc(n);
     function kresli() {
       if (!box) return;
       var nn = new Date(), teraz = nn.getHours() * 3600 + nn.getMinutes() * 60 + nn.getSeconds();

@@ -5,7 +5,7 @@
   "use strict";
   var D = null, flat = [], q = "", otvorena = null, home = null, vyr = null;
 
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var esc = window.DpbPomocne.esc;
   function nrm(s) { var o = ""; for (var i = 0; i < s.length; i++) o += s[i].normalize("NFD")[0].toLowerCase(); return o; }
   function mark(t, k) {
     if (!k) return esc(t);

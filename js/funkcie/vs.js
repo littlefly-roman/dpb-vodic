@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var KLUC = "dpb_vs_vodici_";
-  function bez(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
+  var bez = window.DpbPomocne.bez;
   function minuty(t) {
     var m = /(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/.exec(t || "");
     return m ? +m[1] * 60 + +m[2] : 9999;
