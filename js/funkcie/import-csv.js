@@ -3,7 +3,6 @@
         var importScreen = document.getElementById("importScreen");
         var loginScreen = document.getElementById("loginScreen");
         var csvInput = document.getElementById("importCsvInput");
-        var skipBtn = document.getElementById("importSkipBtn");
         var progress = document.getElementById("importProgress");
 
         // Ako sa stránka otvorila: "reload" = obnovenie (F5, Live Server, potiahnutie nadol), "navigate" = nové otvorenie

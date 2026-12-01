@@ -193,37 +193,6 @@
     });
   }
 
-  // ---- mini karta so zmenami pod obsahom karty ----
-  function minikarta(kat, r, d, l) {
-    var b = document.createElement("div");
-    b.className = "zmena-mini";
-    b.setAttribute("role", "button");
-    kat.forEach(function (x) {
-      var o = typeof x === "string" ? { lab: "Zmena: " + (KAT[x] || x).toLowerCase(), det: "" } : x;
-      var rr = document.createElement("div");
-      rr.className = "zmena-mini-r";
-      var h = document.createElement("div"); h.className = "zmena-mini-h"; h.textContent = o.lab;
-      rr.appendChild(h);
-      if (o.det) { var t = document.createElement("div"); t.className = "zmena-mini-t"; t.textContent = o.det; rr.appendChild(t); }
-      b.appendChild(rr);
-    });
-    var hint = document.createElement("div"); hint.className = "zmena-mini-hint"; hint.textContent = "Ťuknutím potvrdíš";
-    b.appendChild(hint);
-    b.addEventListener("click", function (e) {
-      e.stopPropagation();
-      var vl = dajVlajky(r);
-      if (vl[d]) {
-        delete vl[d][l];
-        if (!Object.keys(vl[d]).length) delete vl[d];
-        ulozVlajky(r, vl);
-      }
-      var card = b.parentNode;
-      b.remove();
-      if (card && card.classList) card.classList.remove("ma-zmenu");
-      if (window._showToast) window._showToast("Zmena poznačená ako prečítaná");
-    });
-    return b;
-  }
   // Zvýraznenie zmeny priamo na karte (nové / zmenené: služba, vozidlo, striedaný a striedajúci vodič).
   // Ostatné druhy zmien sa na karte nezobrazujú (ostávajú len v zvončeku).
   function cielKarty(card, kat) {
@@ -232,10 +201,6 @@
     if (kat === "striedany") return Array.prototype.slice.call(card.querySelectorAll(".driver-section.before"));
     if (kat === "striedajuci") return Array.prototype.slice.call(card.querySelectorAll(".driver-section.after"));
     return [];
-  }
-  function stitok(o) {
-    var l = String(o.lab || "");
-    return /^(Pridal|Pridala|Pridalo)/.test(l) ? (/vodič/.test(l) ? "NOVÝ" : /služba/.test(l) ? "NOVÁ" : "NOVÉ") : "ZMENA";
   }
   function ozn(card, s) {
     var r = rid(), d = s && s.date, l = String(s && s.line || "");
@@ -248,7 +213,6 @@
       if (["sluzba", "vozidlo", "striedany", "striedajuci"].indexOf(k) < 0) return;
       var ciele = cielKarty(card, k);
       if (!ciele.length) { naMini.push(o); return; }
-      var tag = stitok(o), dalsi = ciele.length > 1 && k === "sluzba" ? ciele.slice(0, 1) : ciele;
       ciele.forEach(function (el, ix) {
         el.classList.add("zm-on");
         /* bez štítku NOVÉ / ZMENA – zmenu ukazuje len blikanie */

@@ -62,9 +62,8 @@
       var dt = new Date(y, m, d), sv = sluzbyDna(v.rid, kluc(dt)) || [];
       var vik = dt.getDay() === 0 || dt.getDay() === 6;
       var svi = !!(window.Calendar && Calendar.isHoliday && Calendar.isHoliday(dt));
-      var mal = false;
       sv.forEach(function (s) {
-        if (jeSluzba(s)) { mal = true; r.sluzby++; r.min += minuty(s.time); if (vik) r.vikend++; if (svi) r.sviatky++; }
+        if (jeSluzba(s)) { r.sluzby++; r.min += minuty(s.time); if (vik) r.vikend++; if (svi) r.sviatky++; }
         else if ((s._vzor || (s._karta && s._karta.vzor)) === "NEPRÍTOMNOSŤ") r.nepritomnost++;
       });
       if (!sv.length) r.volne++;

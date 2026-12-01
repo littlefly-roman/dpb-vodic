@@ -7,7 +7,6 @@
   "use strict";
   var KL = "dpb-obratisko";
   var CHIPS = [[180, "3 min"], [120, "2 min"], [90, "1,5 min"], [60, "1 min"], [30, "30 s"]];
-  var POP = { 180: "3 minúty", 120: "2 minúty", 90: "1,5 minúty", 60: "1 minútu", 30: "30 sekúnd" };
   var IK = '<svg width="{S}" height="{S}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13 6 5"/><path d="M12 13l6-8"/><path d="M6 5v3M6 5h3M18 5v3M18 5h-3"/></svg>';
   var NAST = { zvuk: true, vibr: false, predstih: [120], on: false, reg: {}, spust: "cas", co: "oboje" };
   try {
@@ -29,7 +28,6 @@
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   function dnesKey() { return window.DpbCas ? window.DpbCas.formatDateKey(new Date()) : new Date().toISOString().slice(0, 10); }
   function kluc(s) { var k = (s && s._karta) || {}; return (s.date || "") + "|" + (k.kurz || "") + "|" + (k.od || ""); }
-  function hm(t) { return String(t).split(":").slice(0, 2).join(":"); }
   function velke(kolaj) { return String(kolaj || "").toUpperCase().replace(/Č\.\s*(\d)/, "Č. $1").replace("VONKAJŠIA", "VONKAJŠIU").replace("VNÚTORNÁ", "VNÚTORNÚ"); }
   function sekHms(t) { var q = String(t).split(":"); return (+q[0] || 0) * 3600 + (+q[1] || 0) * 60 + (+q[2] || 0); }
   function zostava(cas) {

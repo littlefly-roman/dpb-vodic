@@ -94,20 +94,6 @@
     return st;
   }
 
-  // Úseky obehu: [{x,y,t1,t2}] – dep(X) → arr(Y)
-  function useky(obeh) {
-    var r = [];
-    obeh.forEach(function (sp) {
-      for (var i = 0; i + 1 < sp.stops.length; i++) {
-        var a = sp.stops[i], b = sp.stops[i + 1];
-        var t1 = a.dep != null ? a.dep : a.arr, t2 = b.arr != null ? b.arr : b.dep;
-        if (t1 == null || t2 == null || a.st === b.st || t2 <= t1) continue;
-        r.push({ x: a.st, y: b.st, t1: t1, t2: t2 });
-      }
-    });
-    return r;
-  }
-
   // Kto jazdí kurz ("3/12") v čase t (sekundy) podľa CSV; vráti { meno, rid, vozidlo } alebo null
   function vodicKurzu(dateKey, kurz, t) {
     // jediné pravidlo „kto jazdí kurz v danom čase“ je v kurz-obsadenie.js (striedač, striedač na prestávke, hradenia, SLUŽBA)

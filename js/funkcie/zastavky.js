@@ -172,13 +172,6 @@
           var n = o.lraw || 0;
           return n >= 800 && n < 1000 && !/^Šk/.test(o.linka);
         }
-        // Linky X (8NN) a ostatné 9NN sú náhradné/technické linky (napr. za električky pri výpadku) – neverejné,
-        // v zozname odchodov sa neponúkajú. Školské spoje (Šk) sa zobrazujú. Ak sa niektorá z nich objaví
-        // v GTFS s cestovným poriadkom (napr. 908), stačí ju tu vyňať.
-        function skrytaLinka(o) {
-          var n = o.lraw || 0;
-          return n >= 800 && n < 1000 && !/^Šk/.test(o.linka);
-        }
         function cisloLinky(h) {
           var ms = /^Šk ?(\d*)$/.exec(h);
           if (ms) return 1000 + (parseInt(ms[1]) || 0);
@@ -439,30 +432,6 @@
         function nastPismeno(pp) {
           var n = parseInt(pp, 10);
           return n >= 1 && n <= 26 ? String.fromCharCode(64 + n) : "";
-        }
-        // Smer nástupišťa voči centru (data/<priečinok>/SMER.txt: C = do centra, Z = z centra, ? = nejasné)
-        var _smerCache = {},
-          _smerMapa = {};
-        async function nacitajSmer(grp) {
-          var f = getFolder();
-          if (!f) return {};
-          if (!_smerCache[f]) {
-            var m = {};
-            try {
-              var sb = await nacitajBajty("data/" + f + "/SMER.txt");
-              if (sb.buf)
-                new TextDecoder("utf-8").decode(sb.buf).split("\n").forEach(function (l) {
-                  var p = l.split("\t");
-                  if (p.length >= 3) (m[p[0]] = m[p[0]] || {})[p[1]] = p[2].trim();
-                });
-            } catch (e) {}
-            _smerCache[f] = m;
-          }
-          return _smerCache[f][grp] || {};
-        }
-        function smerText(pp) {
-          var s = _smerMapa[pp];
-          return s === "C" ? "do centra" : s === "Z" ? "z centra" : "";
         }
         // Názvy typov dňa: 1 = pracovný deň, 2 = sobota, 3 = nedeľa/sviatok, 4 = pracovný deň počas prázdnin
         var TYP_NAZOV = { "1": "Po–Pi", "2": "So", "3": "Ne", "4": "Prázdniny" };
@@ -794,7 +763,6 @@
           _vozIdx = {}; // vozidlá sa načítajú nanovo (nová výprava)
           _vodIdx = {}; _vsetciVodici = false; _vodOtv = {};
           var nastSlub = nacitajNast(grp); // súbežne s odchodmi
-          var smerSlub = nacitajSmer(grp);
           try {
             _base = await nacitajBase(grp, kodFilter);
           } catch (e) {
@@ -817,7 +785,6 @@
             return;
           }
           _nastMapa = await nastSlub;
-          _smerMapa = await smerSlub;
           _poTyp = {};
           _base.forEach(function (b) { (_poTyp[b.typ] = _poTyp[b.typ] || []).push(b); });
           Object.keys(_poTyp).forEach(function (t) {

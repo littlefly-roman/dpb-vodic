@@ -55,11 +55,11 @@
     return sp;
   }
   (function () {
-    var casovac = null, zdroj = null, dlhe = false, x0 = 0, y0 = 0;
+    var casovac = null, dlhe = false, x0 = 0, y0 = 0;
     function cielMena(e) { return e.target && e.target.closest ? e.target.closest(".meno-v[data-meno]") : null; }
     document.addEventListener("pointerdown", function (e) {
       var c = cielMena(e); if (!c) return;
-      zdroj = c; dlhe = false; x0 = e.clientX; y0 = e.clientY;
+      dlhe = false; x0 = e.clientX; y0 = e.clientY;
       clearTimeout(casovac);
       if (c.dataset.tel) casovac = setTimeout(function () {
         dlhe = true;

@@ -312,7 +312,6 @@
     toast("Zdieľanie nie je dostupné", 4000);
     return Promise.resolve();
   }
-  var VOLBA_CSS = "display:block;width:100%;padding:13px 16px;margin-bottom:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;font-size:0.9375rem;color:var(--text-1);text-align:left;cursor:pointer";
   var VSTUP_CSS = "width:100%;box-sizing:border-box;padding:10px 12px;font-size:1rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-1);outline:none";
 
   function spravaText(ctx, st) {
@@ -337,39 +336,6 @@
   function dokonci(ctx, st) {
     zavriVsetko();
     odosli(spravaText(ctx, st));
-  }
-
-  function formular(ctx, v) {
-    // v: {kod, nazov, doPovinne, poznamka}
-    otvor({
-      spat: true,
-      titul: v.nazov,
-      podtitul: "Vyber dátumy" + (v.doPovinne ? "" : " (koniec môže ostať prázdny, ak ešte nie je známy)"),
-      telo: function (t) {
-        var roz = rozsahDatumov(ctx.date, { doPovinne: v.doPovinne });
-        t.appendChild(roz.el);
-        var od = { get: roz.od }, dod = { get: roz.do };
-        var pz = null;
-        if (v.poznamka) {
-          t.appendChild(el("div", "font-size:0.9375rem;color:var(--text-2);margin:12px 0 4px", "Popis dôvodu"));
-          pz = el("textarea", VSTUP_CSS + ";resize:none;min-height:70px"); t.appendChild(pz);
-        }
-        var chyba = chybaPole();
-        t.appendChild(chyba);
-        t._zber = function () {
-          if (!od.get()) { chyba.textContent = "Zadaj začiatok."; return null; }
-          if (v.doPovinne && !dod.get()) { chyba.textContent = "Zadaj koniec."; return null; }
-          if (dod.get() && dod.get() < od.get()) { chyba.textContent = "Koniec nemôže byť pred začiatkom."; return null; }
-          if (pz && !pz.value.trim()) { chyba.textContent = "Popíš dôvod."; return null; }
-          return { kind: v.kod, nazov: v.nazov, od: od.get(), do: dod.get() || "", poznamka: pz ? pz.value.trim() : "" };
-        };
-        formular._t = t;
-      },
-      tlacidla: [
-        { text: "Pripraviť hlásenie", primarny: true, klik: function () { var h = formular._t._zber(); if (h) dokonci(ctx, h); } },
-        { text: "Späť", klik: zavriVrch },
-      ],
-    });
   }
 
   function koniecNepritomnosti(ctx, popis) {

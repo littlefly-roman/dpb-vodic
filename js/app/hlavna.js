@@ -1457,13 +1457,6 @@ function dpbDenJednaNepritomnost(arr) {
             const cielNazov = skolskaLinka(_cielBS) && spoj.zastavky.length
               ? (stanice[spoj.zastavky[spoj.zastavky.length - 1].kod] || _cielBS) : _cielBS;
 
-            // Zisti či nasledujúci spoj ide do vozovne (prvá zastávka = Depo)
-            const _nextSpoj = spoje[_spojIdx + 1];
-            const _nextFirstNazov = _nextSpoj && _nextSpoj.zastavky.length
-              ? (stanice[_nextSpoj.zastavky[0].kod] || "")
-              : "";
-            const _nextIsVozovna = _nextFirstNazov.toLowerCase().indexOf("depo") >= 0;
-
             // Čas odchodu z prvej zastávky (pre lookup výnimiek) + smer pôvodu
             const _casOdchodu = spoj.zastavky.length ? spoj.zastavky[0].time.substring(0, 5) : "";
             const _smerPovodu = spoj.zastavky.length ? (stanice[spoj.zastavky[0].kod] || "") : "";

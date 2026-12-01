@@ -1,42 +1,4 @@
 
-function openGrafikonSmart(ctx) {
-  try {
-    if (ctx.typ === "full") return openGrafikon(ctx.source);
-    if (ctx.typ === "segment") return openGrafikonSegment(ctx);
-    if (ctx.typ === "composed") return openGrafikonComposed(ctx);
-  } catch (e) {
-    console.error("openGrafikonSmart error", e);
-    if (ctx.source) return openGrafikon(ctx.source);
-  }
-}
-
-function openGrafikonSegment(ctx) {
-  const g = openGrafikon(ctx.source);
-  if (!g || !ctx.od || !ctx.do) return g;
-
-  const od = toMin(ctx.od);
-  const do_ = toMin(ctx.do);
-
-  setTimeout(() => {
-    const rows = document.querySelectorAll(".grafikon-row");
-    rows.forEach(r => {
-      const t = r.querySelector(".g-time");
-      if (!t) return;
-      const m = toMin(t.textContent);
-      if (m >= od && m <= do_) r.classList.add("highlight");
-    });
-
-    const first = Array.from(rows).find(r => {
-      const t = r.querySelector(".g-time");
-      return t && toMin(t.textContent) >= od;
-    });
-
-    if (first) first.scrollIntoView({ block: "center" });
-  }, 50);
-
-  return g;
-}
-
 async function openGrafikonStriedac(kurzy, dateKey) {
   const modal = window._grafikonModal();
   const content = window._grafikonContent();
@@ -134,11 +96,6 @@ async function openGrafikonStriedac(kurzy, dateKey) {
       // školský spoj: cieľ = posledná zastávka spoja
       const cielNazov = window._skolskaLinka(cielBS) && spoj.zastavky.length
         ? (stanice[spoj.zastavky[spoj.zastavky.length - 1].kod] || cielBS) : cielBS;
-
-      const nextSpoj = spoje[_spojIdx + 1];
-      const nextFirstNazov = nextSpoj && nextSpoj.zastavky.length
-        ? (stanice[nextSpoj.zastavky[0].kod] || "") : "";
-      const nextIsVozovna = nextFirstNazov.toLowerCase().indexOf("depo") >= 0;
 
       const casOdchodu = spoj.zastavky.length ? spoj.zastavky[0].time.substring(0, 5) : "";
       const smerPovodu = spoj.zastavky.length ? (stanice[spoj.zastavky[0].kod] || "") : "";
@@ -251,19 +208,6 @@ async function openGrafikonStriedac(kurzy, dateKey) {
       content.scrollTo({ top: Math.max(0, offset), behavior: "smooth" });
     }, 60);
   }
-}
-
-function openGrafikonComposed(ctx) {
-  // Preposielame na novú funkciu
-  const appState = window._appState ? window._appState() : null;
-  const dateKey = appState && window.formatDateKey ? window.formatDateKey(appState.selectedDate) : "";
-  openGrafikonStriedac(ctx.segments || [], dateKey);
-}
-
-function toMin(t) {
-  if (!t) return 0;
-  const [h, m] = t.split(":").map(Number);
-  return h * 60 + m;
 }
 
 // Obratiská kurzu: spoje kurzu, ktoré končia v rozsahu služby a majú v grafikone poznámku o prejazde obratiskom (koľaj).

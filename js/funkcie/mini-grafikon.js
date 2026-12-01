@@ -151,7 +151,6 @@
     return sheet;
   }
 
-  function hms(s) { return Math.floor(s / 3600) + ":" + p2(Math.floor((s % 3600) / 60)); }
   async function stretnutia(kurz, dateKey, od, do_, meno, kam) {
     if (!window.DpbOkna || !window.DpbStretnutia) return;
     var box = null, info = null, data = null, stavS = { dotyk: 0, top: null };

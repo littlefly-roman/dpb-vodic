@@ -171,7 +171,6 @@
   }
   function kresli() {
     var D = dostupne(), roky = Object.keys(D).map(function (k) { return +k.split("-")[0]; });
-    var maRok = function (r) { return roky.indexOf(r) >= 0; };
     var maM = function (r, mm) { return !!D[r + "-" + mm]; };
     var maQ = function (r, q) { return maM(r, q * 3) || maM(r, q * 3 + 1) || maM(r, q * 3 + 2); };
     if (!hotovo && roky.length) {   // prvé zobrazenie s dátami: aktuálny mesiac, inak najnovší dostupný
@@ -219,7 +218,6 @@
   }
   // štatistika zvoleného obdobia: súčet mesačných výkazov (DpbVykaz._zber)
   function hm(min) { var z = min < 0 ? "−" : "", a = Math.abs(Math.round(min)); return z + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); }
-  var NAZ = { dov: "Dovolenka", pn: "PN", ocr: "OČR", lek: "Lekár", dop: "Sprievod", ine: "Iné neprítomnosti" };
   function druh(n) {
     if (/dovolen/i.test(n)) return "dov";
     if (/nemoc|karant|izol/i.test(n)) return "pn";

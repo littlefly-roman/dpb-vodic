@@ -44,10 +44,6 @@
           } catch (e) {}
           window.appState.servicesByDate = {};
 
-          // Pick last available date
-          const availDates = Array.from(
-            DPBData.getDatesWithService(sel.value),
-          ).sort();
           const today = new Date();
           const todayKey =
             today.getFullYear() +
