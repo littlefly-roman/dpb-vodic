@@ -98,7 +98,10 @@
           // Dni okolo služby (±7), o ktorých vodič nemá v dátach nič: odpočinok sa tam berie ako voľný, preto upozornenie
           let neznamy = null;
           if (r.ok) {
-            const nz = O.neznameDni(O.znameDni(window.RAW && window.RAW.models, rid), s.dateKey, kluc(new Date()));
+            // Známy je deň, v ktorom má vodič službu/neprítomnosť, ale aj deň s voľnom z exportu (rovnako ako karta dňa: „Voľno“ vs. „Bez údajov“)
+            const D = window.DPBData;
+            const nz = O.neznameDni(O.znameDni(window.RAW && window.RAW.models, rid), s.dateKey, kluc(new Date()))
+              .filter((d) => !(D && D.jeMimoDat) || D.jeMimoDat(rid, d));
             if (nz.length) {
               const f = (d) => { const p = d.split("-"); return +p[2] + "." + +p[1] + "."; };
               neznamy = "Odpočinok sa nedá úplne overiť: chýbajú údaje o tvojich službách (" + nz.slice(0, 3).map(f).join(", ") + (nz.length > 3 ? " a ďalšie" : "") + ").";
