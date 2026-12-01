@@ -1,11 +1,12 @@
 // Kontrola odpočinku pre ponuku služieb z burzy (zákon 462/2007 Z. z., § 28 + týždenný odpočinok 24 + 11 h).
 // Čistá logika bez DOM, všetko v CELÝCH MINÚTACH (bez posúvania okien):
 //  - denný odpočinok medzi službami: >= 11 h v poriadku, 6–11 h skrátený (ukáže sa s upozornením), < 6 h nie
-//  - týždenný (zákon 462/2007 § 2 ods. 6 a § 5 ods. 4: 24 h + denný 11 h = 35 h): v KAŽDOM kalendárnom týždni (po 00:00 – ne 24:00),
-//    ktorého sa ponúkaná služba dotkne, musí byť celý nepretržitý odpočinok >= 35 h v rámci toho týždňa
+//  - týždenný (zákon 462/2007 § 2 ods. 6 a § 5 ods. 4: 24 h + denný 11 h = 35 h), kĺzavo od konca zmien (nie po kalendárnych týždňoch):
+//    séria služieb (medzery medzi nimi < 35 h), v ktorej je ponúkaná služba, nesmie trvať dlhšie ako 6 × 24 h od jej začiatku
+//    (= konca predošlého týždenného odpočinku) po jej koniec (= začiatok ďalšieho týždenného odpočinku >= 35 h). Po 6 dňoch teda musí nasledovať voľno 35 h.
 // Čas mimo známych dát sa berie ako voľný.
 (function (root) {
-  var DEN_OK = 11 * 60, DEN_MIN = 6 * 60, PRACA_MAX = 12 * 60, TYD = 35 * 60, OKNO = 7 * 24 * 60;
+  var DEN_OK = 11 * 60, DEN_MIN = 6 * 60, PRACA_MAX = 12 * 60, TYD = 35 * 60, OKNO = 7 * 24 * 60, SERIA_MAX = 6 * 24 * 60;
 
   function abs(dateKey, min) {
     var p = String(dateKey).split("-").map(Number);
@@ -20,39 +21,15 @@
     });
     return out;
   }
-  // Je v okne [a,b] nepretržité voľno >= 35 h? B = zlúčená práca (zoradená)
-  function maRest(B, a, b) {
-    var cur = a;
-    for (var i = 0; i < B.length; i++) {
-      if (B[i].do <= a) continue;
-      if (B[i].od >= b) break;
-      if (B[i].od - cur >= TYD) return true;
-      cur = Math.max(cur, B[i].do);
-    }
-    return b - cur >= TYD;
-  }
-  // Začiatok kalendárneho týždňa (pondelok 00:00) v absolútnych minútach; deň 0 (1.1.1970) bol štvrtok
-  function tyzden(m) {
-    var d = Math.floor(m / 1440), s = d - ((d + 3) % 7);
-    return [s * 1440, (s + 7) * 1440];
-  }
-  // Má KAŽDÉ 7-dňové okno [t, t+7 dní] pre t od 'od' do 'do' nepretržitý odpočinok >= 35 h? (B = zlúčená práca, zoradená)
-  // Každá voľná medzera (g0,g1) dlhá >= 35 h pokrýva okná s t v [g0+35h-7d, g1-35h]; okná musia byť pokryté zjednotením medzier.
-  function oknaOk(B, od, do_) {
-    var iv = [], prev = -Infinity;
-    B.forEach(function (x) { iv.push([prev, x.od]); prev = x.do; });
-    iv.push([prev, Infinity]);
-    var pokr = [];
-    iv.forEach(function (g) {
-      if (g[1] - g[0] >= TYD) pokr.push([g[0] + TYD - OKNO, g[1] - TYD]);
-    });
-    pokr.sort(function (a, b) { return a[0] - b[0]; });
-    var cur = od;
-    for (var i = 0; i < pokr.length && cur <= do_; i++) {
-      if (pokr[i][0] > cur) return false;
-      cur = Math.max(cur, pokr[i][1] + 1);
-    }
-    return cur > do_;
+  // Séria prác (medzery < 35 h), v ktorej leží kandidát k: B = zlúčená práca vrátane k (zoradená). Séria smie trvať najviac 6 × 24 h.
+  function tyzdenOk(B, k) {
+    var idx = -1;
+    for (var i = 0; i < B.length; i++) if (B[i].od <= k.od && B[i].do >= k.do) { idx = i; break; }
+    if (idx < 0) return true;
+    var i0 = idx, i1 = idx;
+    while (i0 > 0 && B[i0].od - B[i0 - 1].do < TYD) i0--;
+    while (i1 < B.length - 1 && B[i1 + 1].od - B[i1].do < TYD) i1++;
+    return B[i1].do - B[i0].od <= SERIA_MAX;
   }
   // prace: [{od,do}] v absolútnych minútach (už bez kandidáta); k: {od,do}
   function skontroluj(prace, k, bezVykonu) {
@@ -102,12 +79,9 @@
         }
       }
     }
-    // týždenný odpočinok: každé 7-dňové okno, ktoré sa dotkne služby, musí obsahovať nepretržitý odpočinok >= 35 h
+    // týždenný odpočinok 35 h: séria služieb s kandidátom nesmie trvať viac ako 6 dní (dozadu aj dopredu od ponúkanej služby)
     var B = spoj(P.concat([{ od: k.od, do: k.do }]));
-    // kalendárne týždne (po–ne), ktorých sa služba dotkne (nástup aj koniec, ak ide cez polnoc v nedeľu)
-    var t1 = tyzden(k.od), t2 = tyzden(k.do - 1);
-    if (!maRest(B, t1[0], t1[1]) || (t2[0] !== t1[0] && !maRest(B, t2[0], t2[1])))
-      return { ok: false, dovod: "v kalendárnom týždni by nebol odpočinok 35 h", skrateny: null };
+    if (!tyzdenOk(B, k)) return { ok: false, dovod: "po 6 dňoch by chýbal týždenný odpočinok 35 h", skrateny: null };
     return res;
   }
 
@@ -132,6 +106,28 @@
     });
     return out;
   }
+  // Dni, o ktorých vodič MÁ v dátach záznam (služba, voľno, neprítomnosť…): množina dateKey
+  function znameDni(models, rid) {
+    var out = {};
+    ((models && models[rid]) || []).forEach(function (den) { if (den && den.datum) out[den.datum] = true; });
+    return out;
+  }
+  function pridajDni(dateKey, n) {
+    var p = String(dateKey).split("-").map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+  }
+  // Dni v okolí služby (±7 dní: všetky 7-dňové okná, ktoré ju obsahujú), o ktorých vodič nemá v dátach nič: odpočinok sa tam berie ako voľný, nedá sa overiť
+  // znami = výstup znameDni; odDen = prvý deň, ktorý sa kontroluje (staršie dni sa nepočítajú, napr. dnešok)
+  function neznameDni(znami, dateKey, odDen) {
+    var out = [];
+    for (var i = -7; i <= 7; i++) {
+      var d = pridajDni(dateKey, i);
+      if (odDen && d < odDen) continue;
+      if (!znami[d]) out.push(d);
+    }
+    return out;
+  }
+
   // Čo dovoľuje odpočinok (min. 6 h) v DEŇ bez práce: {nastupPo, ukoncenieDo} v minútach dňa, alebo null pri neznámom
   // (nastupPo = koniec poslednej práce pred dňom + 6 h; ukoncenieDo = nástup prvej práce po dni − 6 h)
   function okno(prace, dateKey) {
@@ -187,5 +183,5 @@
     return res;
   }
 
-  root.DpbOdpocinok = { casKarty: casKarty, okno2: okno2, praceVodica: praceVodica, okno: okno, skontroluj: skontroluj, abs: abs, DEN_OK: DEN_OK, PRACA_MAX: PRACA_MAX, DEN_MIN: DEN_MIN, TYD: TYD, OKNO: OKNO };
+  root.DpbOdpocinok = { znameDni: znameDni, neznameDni: neznameDni, pridajDni: pridajDni, casKarty: casKarty, okno2: okno2, praceVodica: praceVodica, okno: okno, skontroluj: skontroluj, abs: abs, DEN_OK: DEN_OK, PRACA_MAX: PRACA_MAX, DEN_MIN: DEN_MIN, TYD: TYD, OKNO: OKNO };
 })(typeof window !== "undefined" ? window : globalThis);

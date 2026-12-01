@@ -73,6 +73,8 @@
           state.sluzby.sort((a, b) => a.startMs - b.startMs);
         }
 
+        const kluc = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
         // Práca vodiča (všetky karty s časom okrem neprítomnosti) + jeho vlastné aktívne rezervácie z burzy
         function kontrolaOdpocinku(rid, s) {
           const O = window.DpbOdpocinok;
@@ -93,7 +95,16 @@
             else if (pred) skr = "Pred službou by si mal len " + pred + " voľna.";
             else if (po) skr = "Po službe by si mal len " + po + " voľna.";
           }
-          return { ok: r.ok, skrateny: skr, delena: r.delena };
+          // Dni okolo služby (±7), o ktorých vodič nemá v dátach nič: odpočinok sa tam berie ako voľný, preto upozornenie
+          let neznamy = null;
+          if (r.ok) {
+            const nz = O.neznameDni(O.znameDni(window.RAW && window.RAW.models, rid), s.dateKey, kluc(new Date()));
+            if (nz.length) {
+              const f = (d) => { const p = d.split("-"); return +p[2] + "." + +p[1] + "."; };
+              neznamy = "Odpočinok sa nedá úplne overiť: chýbajú údaje o tvojich službách (" + nz.slice(0, 3).map(f).join(", ") + (nz.length > 3 ? " a ďalšie" : "") + ").";
+            }
+          }
+          return { ok: r.ok, skrateny: skr, delena: r.delena, neznamy: neznamy };
         }
 
         function dostupna(s) {
@@ -107,11 +118,10 @@
           if (rid && typeof DPBData !== "undefined") {
             const tr = DPBData.getTrakciaKod ? DPBData.getTrakciaKod(rid) : null;
             if (tr && s.trakcia && tr !== s.trakcia) return false;
-            // neprítomnosť (dovolenka, PN…) v ten deň = nie; iná služba v ten deň je v poriadku (delená zmena), ak sa neprekrýva
-            if (DPBData.getServicesForDate(rid, s.dateKey).some((x) => x._vzor === "NEPRÍTOMNOSŤ")) return false;
+            // neprítomnosť (dovolenka, voľno…) v ten deň nie je prekážka: vodič nejazdí a dovolenku možno zrušiť (rozhodnutie 30.11.2026)
             // Odpočinok (zákon 462/2007): denný 11 h (skrátený 6–11 h sa ukáže s upozornením) a týždenný 35 h
             const o = kontrolaOdpocinku(rid, s);
-            s.upozornenie = o.skrateny || null;
+            s.upozornenie = [o.skrateny, o.neznamy].filter(Boolean).join(" ") || null;
             s.delena = !!o.delena;
             if (!o.ok) return false;
           }
