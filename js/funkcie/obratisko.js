@@ -329,11 +329,11 @@
     var b = el("button", ""); b.type = "button"; b.className = "card-zvonec card-obrat podrz";
     b.setAttribute("aria-label", "Upozornenia: koľaje na konečných a výhybky"); b.hidden = true;
     b.innerHTML = IK.replace(/\{S\}/g, "20");
-    b._fn = function () { var sk = skoncilaS(s); b.disabled = sk; b.classList.toggle("off", sk); b.classList.toggle("zap", !sk && zapnute()); };
+    b._fn = function () { if (b._arr) b.hidden = !b._arr.some(hlasi); var sk = skoncilaS(s); b.disabled = sk; b.classList.toggle("off", sk); b.classList.toggle("zap", !sk && zapnute()); };
     var _t = setInterval(function () { if (!b.isConnected) { clearInterval(_t); return; } b._fn(); }, 30000);
     var k = (s && s._karta) || {};
     if (s.date !== dnesKey() || !k.kurz) return b;
-    priechody(s).then(function (arr) { if (arr && arr.length) { b.hidden = false; b._fn(); if (b._poloz) b._poloz(); registruj(s); } });
+    priechody(s).then(function (arr) { if (arr && arr.length) { b._arr = arr; b._fn(); if (b._poloz) b._poloz(); registruj(s); } });
     podrz(b, function () {
       if (skoncilaS(s)) return;
       var zap = !zapnute(); prepni(zap);
@@ -350,7 +350,8 @@
     priechody(s).then(function (arr) {
       if (!arr || !arr.length || !kam.isConnected) return;
       kam.innerHTML = "";
-      kam.appendChild(hl("Obratisko a výhybky"));
+      if (!arr.some(hlasi)) return;
+      kam.appendChild(hl(vyhybkyPovolene() ? "Obratisko a výhybky" : "Obratisko"));
       var r = el("button", "width:100%;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;font-size:1.0625rem;font-family:inherit;text-align:left;border:2px solid var(--border);background:transparent;color:var(--text-1)");
       r.type = "button";
       function kresli() {
