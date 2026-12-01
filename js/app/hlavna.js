@@ -87,6 +87,7 @@ function dpbDenJednaNepritomnost(arr) {
             "20261125",
             "20261201",
             "20261202",
+            "20261204",
           ],
         };
 
