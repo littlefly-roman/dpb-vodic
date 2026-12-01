@@ -21,7 +21,10 @@
     if (u.reg && typeof u.reg === "object") NAST.reg = u.reg;
   } catch (e) {}
   // čo sa hlási: konečné (obratiská), výhybky alebo oboje
-  function hlasi(a) { return a.vyhybka ? NAST.co !== "obratiska" : NAST.co !== "vyhybky"; }
+  // Výhybky sú voliteľná funkcia: zapína ich operátor v PRAVA.csv (stĺpec vyhybky = 1, subjekt os:/skupina:/stredisko:/pp:/*). Bez práva sa nehlásia a nie sú v nastaveniach.
+  function vyhybkyPovolene() { return !!(window.DpbPrava && window.DpbPrava.vyhybky && window.DpbPrava.vyhybky()); }
+  function co() { return vyhybkyPovolene() ? NAST.co : "obratiska"; }
+  function hlasi(a) { return a.vyhybka ? co() !== "obratiska" : co() !== "vyhybky"; }
   function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} }
   function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; }
   function dnesKey() { return window.DpbCas ? window.DpbCas.formatDateKey(new Date()) : new Date().toISOString().slice(0, 10); }
@@ -255,8 +258,8 @@
     function kresli() {
       var pop = "font-size:0.8125rem;color:var(--text-3);margin:0 0 6px";
       ok.innerHTML = '<div class="odp-okno-h">Upozornenia: čo a kedy</div>' +
-        '<div style="' + pop + '">Čo hlásiť</div>' +
-        '<div class="odp-chips" style="margin-bottom:14px">' + [["obratiska", "Konečné (obratiská)"], ["vyhybky", "Výhybky"], ["oboje", "Oboje"]].map(function (c) { return '<button type="button" class="odp-chip' + (NAST.co === c[0] ? " odp-chip-on" : "") + '" data-co="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
+        (vyhybkyPovolene() ? '<div style="' + pop + '">Čo hlásiť</div>' +
+        '<div class="odp-chips" style="margin-bottom:14px">' + [["obratiska", "Konečné (obratiská)"], ["vyhybky", "Výhybky"], ["oboje", "Oboje"]].map(function (c) { return '<button type="button" class="odp-chip' + (NAST.co === c[0] ? " odp-chip-on" : "") + '" data-co="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' : '') +
         '<div style="' + pop + '">Spustiť</div>' +
         '<div class="odp-chips" style="margin-bottom:8px">' + SPUST.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.spust === c[0] ? " odp-chip-on" : "") + '" data-sp="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
         '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: len poloha, okno sa ukáže po príchode na konečnú pred obratiskom (pri Zlatých pieskoch, Hlavnej stanici a Stn. Vinohrady na zastávku pred ňou). Pri výpadku GPS sa ukáže žltá ikona a upozornenie nepríde. Zatvorí sa len tlačidlom Rozumiem.</div>' +

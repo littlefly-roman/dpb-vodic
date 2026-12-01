@@ -1,5 +1,6 @@
 /* Viditeľnosť funkcií podľa PRAVA.csv (z Disku Google, vedľa D_VYPR_POL.csv).
-   Stĺpce: SUBJEKT;POPIS;hladat;stretnutia;zmena_sluzby;vs;vodic_cp;statistika;vozidlo_min
+   Stĺpce: SUBJEKT;POPIS;hladat;stretnutia;zmena_sluzby;vs;vodic_cp;statistika;vsetky_volne;vyhybky;vozidlo_min
+   (vyhybky = upozornenia na výhybky v okne Upozornenia; voliteľná funkcia, bez 1 je vypnutá)
    (vodic_cp = meno vodiča v zastávkovom CP a v hlavičke detailu poriadku; statistika = Štatistika v Profile)
    SUBJEKT: os:<osobné číslo> | stredisko:<číslo> | pp:<pracovný pomer> | skupina:<názov> (členovia sú v súbore SKUPINY.csv: SKUPINA;OSOBNE_CISLO;MENO – jeden vodič na riadok) | *
    Funkcie: 1 = povolené (súčet cez všetky riadky, ktoré vodiča zahŕňajú); bez riadku = skryté.
@@ -9,7 +10,7 @@
 (function () {
   var KLUC = "dpb_prava_csv";
   var VS_PRE_VSETKYCH = false;
-  var FUNKCIE = ["hladat", "stretnutia", "zmena_sluzby", "vs", "vodic_cp", "statistika", "vsetky_volne"];
+  var FUNKCIE = ["hladat", "stretnutia", "zmena_sluzby", "vs", "vodic_cp", "statistika", "vsetky_volne", "vyhybky"];
   var KLUC_S = "dpb_skupiny_csv";
   var clenovia = {}; // názov skupiny (malé písmená) -> { osobné číslo: true }
   var riadky = null; // null = súbor sa nenačítal -> všetko povolené (nič sa neskrýva)
@@ -99,6 +100,8 @@
   }
   // všetky voľné služby v Burze (bez filtra trakcie/odpočinku + linky z plánu) – len na výslovné povolenie
   function vsetkyVolne() { return riadky !== null && moze("vsetky_volne"); }
+  // upozornenia na výhybky (smer na nasledujúcej výhybke): VOLITEĽNÁ funkcia, bez výslovného povolenia je vypnutá (aj keď PRAVA.csv nie je načítaný)
+  function vyhybky() { return riadky !== null && moze("vyhybky"); }
   // počet minút (číslo) alebo null = bez obmedzenia
   function vozidloMin() {
     if (riadky === null) return null;
@@ -149,5 +152,5 @@
   try { var u2 = localStorage.getItem(KLUC_S); if (u2) nastavSkupiny(u2, false); } catch (e) {}
   document.addEventListener("dpb-prava", pouzi);
   document.addEventListener("DOMContentLoaded", pouzi);
-  window.DpbPrava = { zahrna: zahrna, info: info, nastav: nastav, nastavSkupiny: nastavSkupiny, moze: moze, vsetkyVolne: vsetkyVolne, vozidloMin: vozidloMin, vozidloViditelne: vozidloViditelne, vozidloOdText: vozidloOdText, pouzi: pouzi, FUNKCIE: FUNKCIE };
+  window.DpbPrava = { zahrna: zahrna, info: info, nastav: nastav, nastavSkupiny: nastavSkupiny, moze: moze, vsetkyVolne: vsetkyVolne, vyhybky: vyhybky, vozidloMin: vozidloMin, vozidloViditelne: vozidloViditelne, vozidloOdText: vozidloOdText, pouzi: pouzi, FUNKCIE: FUNKCIE };
 })();
