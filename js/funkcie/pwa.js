@@ -60,7 +60,19 @@
 
   function sledujNovu(reg) {
     function ponukni(w) {
-      lista("Je nová verzia appky", "Obnoviť", function () { w.postMessage({ type: "SKIP_WAITING" }); });
+      lista("Je nová verzia appky", "Obnoviť", function () {
+        // Vždy najnovšia čakajúca verzia (staršiu mohla medzitým nahradiť novšia, vtedy by povel nemal komu prísť)
+        var cakajuca = reg.waiting || w;
+        try { cakajuca.postMessage({ type: "SKIP_WAITING" }); } catch (e) {}
+        // poistka: ak sa verzia do 3 s nevymení, zisti najnovšiu a obnov stránku
+        setTimeout(function () {
+          if (obnovuje) return;
+          reg.update().catch(function () {}).then(function () {
+            if (reg.waiting) { try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {} }
+            setTimeout(function () { if (!obnovuje) location.reload(); }, 1500);
+          });
+        }, 3000);
+      });
     }
     if (reg.waiting && navigator.serviceWorker.controller) ponukni(reg.waiting);
     reg.addEventListener("updatefound", function () {
