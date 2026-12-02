@@ -574,8 +574,10 @@
       }
 
 .card-route.card-nepritomnost {
-        font-size: 1.5625rem;
+        font-size: 2.625rem; /* rovnaké písmo ako linka/poradie (.card-title) */
         font-weight: 800;
+        letter-spacing: -0.5px;
+        line-height: 1.05;
         color: var(--text-1);
         margin-top: 6px;
         white-space: normal;
