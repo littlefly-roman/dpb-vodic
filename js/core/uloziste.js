@@ -9,6 +9,8 @@
   "use strict";
   var DB = "dpb_vyprava", VERZIA = 1, ZBIERKY = ["burza_dennik"];
   var _db = null;
+  /* Iný názov databázy (napr. pre skutočné dáta oddelene od vzorových); volať pred prvým zápisom/čítaním. */
+  function pouzi(nazov) { if (nazov !== DB) { DB = nazov; _db = null; } }
 
   function otvor() {
     if (_db) return _db;
@@ -52,5 +54,5 @@
       });
     }, Promise.resolve()).then(function () { return pocet; });
   }
-  root.DpbUloziste = { pridaj: pridaj, zoznam: zoznam, vyexportuj: vyexportuj, importuj: importuj, ZBIERKY: ZBIERKY };
+  root.DpbUloziste = { pouzi: pouzi, pridaj: pridaj, zoznam: zoznam, vyexportuj: vyexportuj, importuj: importuj, ZBIERKY: ZBIERKY };
 })(typeof self !== "undefined" ? self : this);
