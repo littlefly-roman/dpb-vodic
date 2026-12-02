@@ -68,3 +68,5 @@
 .vpr-dennik .vpr-bar input { font: inherit; padding: 4px 8px; border: 1px solid var(--border, #cbd2dc); border-radius: 8px; background: var(--surface); color: var(--text-1); }
 .vpr-dennik .vpr-scroll { border: 1px solid var(--border, #cbd2dc); border-radius: 10px; min-height: 160px; }
 .vpr-dennik .vpr-table td { font-size: 0.85rem; }
+.vpr-dn { display: inline-block; min-width: 5.2em; }
+.vpr-dennik .vpr-dn { min-width: 5.2em; }

@@ -20,6 +20,10 @@
   function d2(n) { return (n < 10 ? "0" : "") + n; }
   function hhmm(min) { return d2(Math.floor(min / 60)) + ":" + d2(min % 60); }
   function dnes0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  var DNI_PLNE = ["Nedeľa", "Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota"];
+  function datum(ms) { var d = new Date(ms); return d.getDate() + "." + (d.getMonth() + 1) + "."; }
+  /* celý názov dňa v pevnom stĺpci, aby dátumy pod sebou začínali rovnako (HTML) */
+  function denStlpec(ms) { return '<span class="vpr-dn">' + DNI_PLNE[new Date(ms).getDay()] + "</span>" + datum(ms); }
   function deň(ms) { var d = new Date(ms); return DNI[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + "."; }
   function cas(ms) { var d = new Date(ms); return d.getDate() + "." + (d.getMonth() + 1) + ". " + d2(d.getHours()) + ":" + d2(d.getMinutes()) + ":" + d2(d.getSeconds()); }
 
@@ -114,7 +118,7 @@
     rows.forEach(function (r) {
       var s = r.sluzba, c = r.stav;
       h += '<tr class="row' + (s.id === st.sel ? " sel" : "") + (c.stav === "caka" ? " caka" : "") + (c.viditelna ? "" : " skryta") + '" data-sl="' + esc(s.id) + '">' +
-        '<td class="vpr-big">' + deň(s.startMs) + '</td><td><span class="vpr-big">' + esc(s.nazov) + '</span><div class="vpr-muted">' + esc(s.podnazov) + "</div></td>" +
+        '<td class="vpr-big">' + denStlpec(s.startMs) + '</td><td><span class="vpr-big">' + esc(s.nazov) + '</span><div class="vpr-muted">' + esc(s.podnazov) + "</div></td>" +
         "<td>" + hhmm(s.odMin) + "–" + hhmm(s.doMin) + "</td><td>" + (c.stav === "caka" ? '<span class="vpr-pill">čaká ' + c.rezervacie.length + "</span>" : '<span class="vpr-muted">voľná</span>') + "</td>" +
         '<td><button class="vpr-sw' + (c.viditelna ? " on" : "") + '" data-skry="' + esc(s.id) + '"' + (smieSkryt ? "" : " disabled") + ' title="' + (smieSkryt ? "" : "Skrývanie ti nadriadený zakázal") + '"></button></td></tr>';
     });
@@ -126,7 +130,7 @@
   function htmlDetail(rows) {
     var r = rows.filter(function (x) { return x.sluzba.id === st.sel; })[0];
     if (!r) return '<p class="vpr-muted">Vyber službu v zozname.</p>';
-    var s = r.sluzba, h = '<p class="vpr-h">' + deň(s.startMs) + " · " + esc(s.nazov) + " · " + hhmm(s.odMin) + "–" + hhmm(s.doMin) + "</p>";
+    var s = r.sluzba, h = '<p class="vpr-h">' + DNI_PLNE[new Date(s.startMs).getDay()] + " " + datum(s.startMs) + " · " + esc(s.nazov) + " · " + hhmm(s.odMin) + "–" + hhmm(s.doMin) + "</p>";
     h += '<p class="vpr-typ">Rezervácie</p>';
     if (!r.stav.rezervacie.length) h += '<div class="vpr-muted">Nikto si ju zatiaľ nerezervoval.</div>';
     r.stav.rezervacie.forEach(function (z) {
@@ -255,7 +259,7 @@
       q("dnTab").innerHTML = '<table class="vpr-table"><tr><th>Deň služby</th><th>Služba</th><th>Kedy</th><th>Udalosť</th><th>Kto</th><th>Poznámka</th></tr>' +
         r.map(function (x) {
           var d = x.e.detail || {};
-          return "<tr><td>" + deň(x.ms) + "</td><td>" + esc(x.nazov) + "</td><td>" + cas(x.e.cas) + "</td><td>" + esc(B.TEXT[x.e.typ] || x.e.typ) + "</td><td>" + esc(x.e.kto.meno || "") + (x.e.kto.cislo ? " (" + esc(x.e.kto.cislo) + ")" : "") + "</td><td>" + esc(d.poznamka || d.dovod || "") + "</td></tr>";
+          return "<tr><td>" + denStlpec(x.ms) + "</td><td>" + esc(x.nazov) + "</td><td>" + cas(x.e.cas) + "</td><td>" + esc(B.TEXT[x.e.typ] || x.e.typ) + "</td><td>" + esc(x.e.kto.meno || "") + (x.e.kto.cislo ? " (" + esc(x.e.kto.cislo) + ")" : "") + "</td><td>" + esc(d.poznamka || d.dovod || "") + "</td></tr>";
         }).join("") + "</table>";
     }
     q("dnOd").onchange = q("dnDo").onchange = kresli; kresli();
