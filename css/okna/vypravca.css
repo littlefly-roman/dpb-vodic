@@ -57,3 +57,9 @@
   .vpr-wrap { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   .vpr-table th:nth-child(4), .vpr-table td:nth-child(4) { display: none; }
 }
+
+.vpr-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.vpr-modal-box { background: var(--surface); border-radius: 16px; padding: 18px; width: min(420px, 92vw); }
+.vpr-modal-box textarea { width: 100%; box-sizing: border-box; margin: 8px 0 12px; padding: 8px 10px; border: 1px solid var(--border, #cbd2dc); border-radius: 10px; font: inherit; background: var(--surface); color: var(--text-1); resize: vertical; }
+.vpr-modal-box .vpr-bar { justify-content: flex-end; }
+.vpr-pozn { margin-top: 2px; font-style: italic; color: var(--text-2); }

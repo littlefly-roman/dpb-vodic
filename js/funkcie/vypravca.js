@@ -98,7 +98,7 @@
   function render() {
     document.getElementById("vprTabs").innerHTML =
       '<button class="vpr-tab' + (st.tab === "volne" ? " on" : "") + '" data-tab="volne">Voľné služby</button>' +
-      '<button class="vpr-tab' + (st.tab === "ziadosti" ? " on" : "") + '" data-tab="ziadosti">Žiadosti' + (pocetCaka() ? "<i>" + pocetCaka() + "</i>" : "") + "</button>" +
+      '<button class="vpr-tab' + (st.tab === "ziadosti" ? " on" : "") + '" data-tab="ziadosti">Žiadosti</button>' +
       '<button class="vpr-tab" disabled title="Zatiaľ vypnuté">Hlásenia</button>';
     document.getElementById("vprRola").innerHTML = "Prihlásený: <b>" + esc(kto().meno) + "</b>" + (B.skryvanieZakazane(st.log) ? " · výpravcovi je skrývanie zakázané" : "");
     document.getElementById("vprMain").innerHTML = st.tab === "volne" ? htmlVolne() : htmlZiadosti();
@@ -135,24 +135,15 @@
     });
     h += '<p class="vpr-typ">História služby</p><ul class="vpr-log">';
     B.historia(st.log, s.id).slice().reverse().forEach(function (e) {
-      var extra = e.detail && e.detail.dovod ? " – " + esc(e.detail.dovod) : "", rez = e.kto.rola === "vodic" || (e.detail && e.detail.vodic) ? "" : "";
+      var extra = (e.detail && e.detail.dovod ? " – " + esc(e.detail.dovod) : "") + (e.detail && e.detail.poznamka ? '<div class="vpr-pozn">Poznámka: ' + esc(e.detail.poznamka) + "</div>" : ""), rez = e.kto.rola === "vodic" || (e.detail && e.detail.vodic) ? "" : "";
       h += "<li><time>" + cas(e.cas) + "</time><div>" + esc(e.text) + extra + '<div class="vpr-muted">' + esc(e.kto.meno || "") + (e.kto.cislo ? " (" + esc(e.kto.cislo) + ")" : "") + "</div></div></li>";
     });
     return h + "</ul>";
   }
 
   function htmlZiadosti() {
-    var h = '<div class="vpr-wrap" style="grid-template-columns:1fr"><div class="vpr-card"><p class="vpr-h">Čakajúce rezervácie z Burzy</p><div class="vpr-scroll">';
-    var n = 0;
-    B.zoradene(st.sluzby, st.log, "vyprava").forEach(function (r) {
-      r.stav.rezervacie.forEach(function (z) {
-        n++;
-        h += '<div class="vpr-rez"><div><span class="vpr-pill">Rezervácia z Burzy</span> <b>' + esc(z.vodicMeno) + "</b> · " + deň(r.sluzba.startMs) + " " + esc(r.sluzba.nazov) + '<div class="vpr-muted">odoslaná ' + cas(z.cas) + "</div></div>" +
-          '<button class="vpr-btn" data-otvor="' + esc(r.sluzba.id) + '">Otvoriť</button></div>';
-      });
-    });
-    if (!n) h += '<div class="vpr-muted">Nič nečaká.</div>';
-    return h + '</div><p class="vpr-muted" style="margin-top:12px">Žiadosť o službu, zmena služby, zmena stavu a nezabezpečená prestávka pribudnú neskôr.</p></div></div>';
+    return '<div class="vpr-wrap" style="grid-template-columns:1fr"><div class="vpr-card"><p class="vpr-h">Žiadosti vodičov</p>' +
+      '<div class="vpr-muted">Tu pribudnú žiadosti o službu, o zmenu služby a o zmenu stavu (dovolenka, voľno a pod.). Rezervácie z Burzy sa riešia v záložke Voľné služby.</div></div></div>';
   }
 
   /* ---- hra (simulácia vodičov a dát) ---- */
@@ -228,6 +219,25 @@
     };
   }
 
+  /* ---- okno s poznámkou pri schválení / zamietnutí ---- */
+  function poznamkaModal(akcia, rez) {
+    var ano = akcia === "schvalena", sl = st.sel;
+    var o = document.createElement("div"); o.className = "vpr-modal";
+    o.innerHTML = '<div class="vpr-modal-box"><p class="vpr-h">' + (ano ? "Schváliť rezerváciu" : "Zamietnuť rezerváciu") + '</p>' +
+      '<label class="vpr-muted" for="vprPozn">Poznámka (nepovinná – zapíše sa do histórie služby)</label>' +
+      '<textarea id="vprPozn" rows="3" maxlength="300"></textarea>' +
+      '<div class="vpr-bar"><button class="vpr-btn" id="vprPoznNie">Späť</button> <button class="vpr-btn ' + (ano ? "pri" : "no") + '" id="vprPoznAno">' + (ano ? "Schváliť" : "Zamietnuť") + "</button></div></div>";
+    document.body.appendChild(o);
+    var ta = o.querySelector("textarea"); ta.focus();
+    function zavri() { o.remove(); }
+    o.addEventListener("click", function (e) { if (e.target === o) zavri(); });
+    o.querySelector("#vprPoznNie").onclick = zavri;
+    o.querySelector("#vprPoznAno").onclick = function () {
+      var d = { rez: rez }, t = ta.value.trim(); if (t) d.poznamka = t;
+      zavri(); udalost(sl, akcia, kto(), d).then(render);
+    };
+  }
+
   /* ---- udalosti kliknutí ---- */
   document.addEventListener("change", function (e) { if (e.target.id === "vprDni") { st.dni = parseInt(e.target.value, 10); render(); } });
   document.addEventListener("click", function (e) {
@@ -238,7 +248,7 @@
       var sl = t.dataset.skry, vid = B.stavSluzby(st.log, sl).viditelna;
       return udalost(sl, vid ? "skryta" : "zverejnena", kto()).then(render);
     }
-    if (t.dataset.akcia) return udalost(st.sel, t.dataset.akcia, kto(), { rez: t.dataset.rez }).then(render);
+    if (t.dataset.akcia) return poznamkaModal(t.dataset.akcia, t.dataset.rez);
     if (t.dataset.sl) { st.sel = t.dataset.sl; render(); }
   });
 
