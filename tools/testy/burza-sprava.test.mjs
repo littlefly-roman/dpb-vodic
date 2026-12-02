@@ -44,15 +44,6 @@ ok(h[0].text === "Pridaná voľná služba" && h[h.length - 1].text === "Rezerv�
 // zmizne z dát
 const S2 = S.filter((s) => s.id !== "c");
 const n = B.zosuladSData(log, S2, 60); ok(n.length === 1 && n[0].typ === "odstranena_z_dat" && n[0].sluzba === "c", "c zmizla z dát");
-// odobratá obsadená inou cestou, s aktívnou rezerváciou
-let L2 = []; const z2 = (sl, ty, u, d, c) => { const r = B.vytvor(L2, sl, ty, u, d, c); if (r.ok) L2.push(r.zaznam); return r; };
-L2.push(...B.zosuladSData(L2, S, 1)); z2("b", "rezervovana", v1, { rez: "q1" }, 5);
-ok(!B.odober(L2, "b", v1, "x", 6).ok, "vodič neodoberie");
-const od = B.odober(L2, "b", op, "", 7); ok(od.ok && od.zaznamy.length === 2 && od.zaznamy[1].typ === "rezervacia_zanikla", "odobratie zruší rezerváciu");
-L2.push(...od.zaznamy);
-ok(!B.zoradene(S, L2, "vyprava").some((x) => x.sluzba.id === "b"), "odobratá nie je v zozname");
-ok(B.stavRezervacii(L2, "b").q1.stav === "zanikla", "rezervácia zanikla");
-ok(B.historia(L2, "b").map((x) => x.typ).join() === "pridana,rezervovana,odobrata,rezervacia_zanikla", "denník odobratia");
 // zmizla z dát s aktívnou rezerváciou
 let L3 = []; L3.push(...B.zosuladSData(L3, S, 1)); { const r = B.vytvor(L3, "c", "rezervovana", v2, { rez: "w1" }, 2); L3.push(r.zaznam); }
 const zm = B.zosuladSData(L3, S.filter((s) => s.id !== "c"), 3); ok(zm.length === 2 && zm[0].typ === "odstranena_z_dat" && zm[1].typ === "rezervacia_zanikla", "zmiznutie zruší rezerváciu");

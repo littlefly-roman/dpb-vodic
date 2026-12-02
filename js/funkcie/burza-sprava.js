@@ -4,7 +4,7 @@
    Rovnaký tvar záznamu pôjde neskôr na server, appka sa nezmení – zmení sa len úložisko (js/core/uloziste.js).
 
    Záznam: { id, sluzba, typ, kto:{cislo,meno,rola}, cas (ms), detail:{...} }
-   typ: pridana | zverejnena | skryta | odobrata | rezervovana | v_rieseni | schvalena | zamietnuta | zrusena_vodicom | rezervacia_zanikla | odstranena_z_dat
+   typ: pridana | zverejnena | skryta | rezervovana | v_rieseni | schvalena | zamietnuta | zrusena_vodicom | rezervacia_zanikla | odstranena_z_dat
         | zakaz_skryvania | povolenie_skryvania  (sluzba = "*", zapisuje len nadriadený)
    rola: "operator" | "nadriadeny" | "system" | "vodic" */
 (function (root) {
@@ -16,14 +16,13 @@
     pridana: "Pridaná voľná služba",
     zverejnena: "Zverejnená v Burze",
     skryta: "Skrytá z Burzy",
-    odobrata: "Odobratá z Burzy (obsadená inou cestou)",
     rezervacia_zanikla: "Rezervácia zanikla (služba obsadená inou cestou)",
     rezervovana: "Rezervovaná vodičom",
     v_rieseni: "Rezervácia v riešení",
     schvalena: "Rezervácia schválená",
     zamietnuta: "Rezervácia zamietnutá",
     zrusena_vodicom: "Rezerváciu zrušil vodič",
-    odstranena_z_dat: "Zmizla z dát dispečingu",
+    odstranena_z_dat: "Odobratá z Burzy – zmizla z dát (obsadená inou cestou)",
     zakaz_skryvania: "Operátorovi zakázané skrývanie",
     povolenie_skryvania: "Operátorovi povolené skrývanie",
   };
@@ -42,7 +41,7 @@
   }
   function smie(typ, pouzivatel, log) {
     if (typ === "zverejnena" || typ === "skryta") return jeNadriadeny(pouzivatel) || (jeVyprava(pouzivatel) && !skryvanieZakazane(log));
-    if (typ === "v_rieseni" || typ === "schvalena" || typ === "zamietnuta" || typ === "odobrata" || typ === "rezervacia_zanikla") return jeVyprava(pouzivatel) || (typ === "rezervacia_zanikla" && !!pouzivatel && pouzivatel.rola === "system");
+    if (typ === "v_rieseni" || typ === "schvalena" || typ === "zamietnuta" || typ === "rezervacia_zanikla") return jeVyprava(pouzivatel) || (typ === "rezervacia_zanikla" && !!pouzivatel && pouzivatel.rola === "system");
     if (typ === "zakaz_skryvania" || typ === "povolenie_skryvania") return jeNadriadeny(pouzivatel);
     if (typ === "rezervovana" || typ === "zrusena_vodicom") return !!pouzivatel; // vodič
     if (typ === "pridana" || typ === "odstranena_z_dat") return !!pouzivatel && pouzivatel.rola === "system";
@@ -85,19 +84,18 @@
 
   /* Odvodený stav služby: viditelna (bool), stav: "volna" | "caka" | "vybavena", rezervacie[] (aktívne, podľa času), historia[] */
   function stavSluzby(log, sluzba) {
-    var viditelna = true, zmiznuta = false, odobrata = false;
+    var viditelna = true, zmiznuta = false;
     poradi(log).forEach(function (e) {
       if (e.sluzba !== sluzba) return;
       if (e.typ === "skryta") viditelna = false;
-      else if (e.typ === "zverejnena") { viditelna = true; odobrata = false; }
-      else if (e.typ === "odobrata") odobrata = true;
+      else if (e.typ === "zverejnena") viditelna = true;
       else if (e.typ === "odstranena_z_dat") zmiznuta = true;
       else if (e.typ === "pridana") zmiznuta = false;
     });
     var r = stavRezervacii(log, sluzba), kluce = Object.keys(r);
     var aktivne = kluce.filter(function (k) { return AKTIVNE[r[k].stav]; }).map(function (k) { return Object.assign({ id: k }, r[k]); }).sort(function (a, b) { return a.cas - b.cas; });
     var vybavena = kluce.some(function (k) { return r[k].stav === "schvalena"; });
-    return { viditelna: viditelna, zmiznuta: zmiznuta, stav: vybavena ? "vybavena" : odobrata ? "odobrata" : aktivne.length ? "caka" : "volna", rezervacie: aktivne };
+    return { viditelna: viditelna, zmiznuta: zmiznuta, stav: vybavena ? "vybavena" : aktivne.length ? "caka" : "volna", rezervacie: aktivne };
   }
 
   /* Poradie v Burze: najprv služby, o ktoré je záujem (podľa najstaršej aktívnej rezervácie), potom ostatné od najbližšej po najvzdialenejšiu.
@@ -107,7 +105,7 @@
     var out = [];
     sluzby.forEach(function (s) {
       var st = stavSluzby(log, s.id);
-      if (st.stav === "vybavena" || st.stav === "odobrata") return;
+      if (st.stav === "vybavena") return;
       if (pre === "vodic" && !st.viditelna) return;
       out.push({ sluzba: s, stav: st });
     });
@@ -120,7 +118,7 @@
     return out;
   }
 
-  /* Zánik aktívnych rezervácií služby (obsadená inou cestou / zmizla z dát): vráti záznamy pre každú aktívnu rezerváciu (nezapísané). */
+  /* Zánik aktívnych rezervácií služby, ktorá zmizla z dát (obsadená inou cestou; ručné odoberanie netreba, dáta sú zdroj pravdy): vráti záznamy pre každú aktívnu rezerváciu (nezapísané). */
   function zanikRezervacii(log, sluzba, pouzivatel, dovod, cas) {
     var tmp = log.slice(), out = [];
     stavSluzby(log, sluzba).rezervacie.forEach(function (r) {
@@ -129,14 +127,6 @@
     });
     return out;
   }
-  /* Výpravca odoberie službu z Burzy, lebo ju obsadil inou cestou. Vráti { ok, zaznamy:[odobrata, zánik rezervácií…] }. */
-  function odober(log, sluzba, pouzivatel, dovod, cas) {
-    var o = vytvor(log, sluzba, "odobrata", pouzivatel, { dovod: dovod || "obsadená inou cestou" }, cas);
-    if (!o.ok) return o;
-    var tmp = log.concat([o.zaznam]);
-    return { ok: true, zaznamy: [o.zaznam].concat(zanikRezervacii(tmp, sluzba, pouzivatel, "služba obsadená inou cestou", cas)) };
-  }
-
   /* Denník jednej služby od najstaršieho: [{ cas, text, kto, typ, detail }] */
   function historia(log, sluzba) {
     return poradi(log).filter(function (e) { return e.sluzba === sluzba; }).map(function (e) {
@@ -167,6 +157,6 @@
     return nove.filter(Boolean);
   }
 
-  var api = { TEXT: TEXT, vytvor: vytvor, smie: smie, skryvanieZakazane: skryvanieZakazane, stavSluzby: stavSluzby, stavRezervacii: stavRezervacii, zoradene: zoradene, historia: historia, zosuladSData: zosuladSData, odober: odober };
+  var api = { TEXT: TEXT, vytvor: vytvor, smie: smie, skryvanieZakazane: skryvanieZakazane, stavSluzby: stavSluzby, stavRezervacii: stavRezervacii, zoradene: zoradene, historia: historia, zosuladSData: zosuladSData };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.DpbBurzaSprava = api;
 })(typeof self !== "undefined" ? self : this);
