@@ -4,10 +4,8 @@
   "use strict";
   var B = window.DpbBurzaSprava, U = window.DpbUloziste, P = window.DpbPomocne;
   var esc = P.esc, ZB = "burza_dennik";
-  var OSOBY = {
-    operator: { cislo: "9001", meno: "Operátor (Skúška)", rola: "operator" },
-    nadriadeny: { cislo: "9002", meno: "Nadriadený (Skúška)", rola: "nadriadeny" },
-  };
+  var OSOBY = {};   // skúšobné osoby pre každú rolu od výpravcu vyššie
+  B.ROLE.slice(1).forEach(function (r, i) { OSOBY[r] = { cislo: "900" + (i + 1), meno: B.NAZVY_ROL[r] + " (Skúška)", rola: r }; });
   var VODICI = [{ cislo: "10", meno: "Vodič A", rola: "vodic" }, { cislo: "11", meno: "Vodič B", rola: "vodic" }, { cislo: "12", meno: "Vodič C", rola: "vodic" }, { cislo: "13", meno: "Vodič D", rola: "vodic" }];
   var SYSTEM = { cislo: "", meno: "Systém", rola: "system" };
   var KLUC_ZDROJ = "dpb_vypravca_zdroj";   // "vzor" | "data"
@@ -16,7 +14,7 @@
   var KLUC_SIM = "dpb_vypravca_sim_" + zdroj;  // simulácia: pridané a „zmiznuté“ služby (zvlášť pre každý zdroj)
   U.pouzi(zdroj === "data" ? "dpb_vyprava_data" : "dpb_vyprava");   // denník je oddelený pre vzorové a skutočné dáta
 
-  var st = { log: [], realne: [], simPridane: [], simZmizli: [], sluzby: [], rola: "operator", sel: null, tab: "volne", info: "", dni: 14 };
+  var st = { log: [], realne: [], simPridane: [], simZmizli: [], sluzby: [], rola: "vypravca", sel: null, tab: "volne", info: "", dni: 14 };
   var DNI = ["Ne", "Po", "Ut", "St", "Št", "Pi", "So"];
 
   function d2(n) { return (n < 10 ? "0" : "") + n; }
@@ -102,7 +100,7 @@
       '<button class="vpr-tab' + (st.tab === "volne" ? " on" : "") + '" data-tab="volne">Voľné služby</button>' +
       '<button class="vpr-tab' + (st.tab === "ziadosti" ? " on" : "") + '" data-tab="ziadosti">Žiadosti' + (pocetCaka() ? "<i>" + pocetCaka() + "</i>" : "") + "</button>" +
       '<button class="vpr-tab" disabled title="Zatiaľ vypnuté">Hlásenia</button>';
-    document.getElementById("vprRola").innerHTML = "Prihlásený: <b>" + esc(kto().meno) + "</b>" + (B.skryvanieZakazane(st.log) ? " · skrývanie zakázané" : "");
+    document.getElementById("vprRola").innerHTML = "Prihlásený: <b>" + esc(kto().meno) + "</b>" + (B.skryvanieZakazane(st.log) ? " · výpravcovi je skrývanie zakázané" : "");
     document.getElementById("vprMain").innerHTML = st.tab === "volne" ? htmlVolne() : htmlZiadosti();
   }
 
@@ -165,13 +163,13 @@
       (zdroj === "data" ? ' <button class="vpr-btn" id="datDisk">Načítať z Disku Google</button> <button class="vpr-btn" id="datSubor">Načítať súbor…</button><input type="file" id="datCsv" accept=".csv" hidden> <span class="vpr-muted">' + esc(st.info || "zatiaľ nič nenačítané") + "</span>" : "") +
       '<div class="vpr-muted" style="margin:6px 0 10px">Denník udalostí je pre vzorové a skutočné dáta oddelený. Simulácia (nižšie) beží nad oboma.</div>';
     return dat + '<b>Hra (skúška bez servera)</b> – takto by sa správali vodiči a dáta:<div class="vpr-bar">' +
-      '<select class="vpr-sel" id="hraRola"><option value="operator">Som operátor</option><option value="nadriadeny">Som nadriadený</option></select>' +
+      '<select class="vpr-sel" id="hraRola">' + B.ROLE.slice(1).map(function (r) { return '<option value="' + r + '"' + (st.rola === r ? " selected" : "") + ">Som: " + B.NAZVY_ROL[r] + "</option>"; }).join("") + "</select>" +
       '<select class="vpr-sel" id="hraVodic">' + op + "</select>" +
       '<button class="vpr-btn" id="hraRez">Vodič rezervuje vybranú službu</button>' +
       '<button class="vpr-btn" id="hraZrus">Vodič zruší rezerváciu</button>' +
       '<button class="vpr-btn" id="hraPrida">Pridať voľnú službu</button>' +
       '<button class="vpr-btn" id="hraZmizne">Vybraná služba zmizne z dát</button>' +
-      '<button class="vpr-btn" id="hraZakaz">Nadriadený: zakázať/povoliť skrývanie</button>' +
+      '<button class="vpr-btn" id="hraZakaz">Zakázať/povoliť skrývanie výpravcovi</button>' +
       '<button class="vpr-btn" id="hraExp">Export denníka</button><button class="vpr-btn" id="hraImp">Import denníka</button><input type="file" id="hraSubor" accept=".json" hidden>' +
       '<button class="vpr-btn no" id="hraReset">Vymazať všetko</button></div>';
   }
@@ -214,7 +212,7 @@
     };
     q("hraZakaz").onclick = function () {
       var z = B.skryvanieZakazane(st.log);
-      udalost("*", z ? "povolenie_skryvania" : "zakaz_skryvania", OSOBY.nadriadeny).then(render);
+      udalost("*", z ? "povolenie_skryvania" : "zakaz_skryvania", kto()).then(render);
     };
     q("hraExp").onclick = function () {
       U.vyexportuj().then(function (t) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "application/json" })); a.download = "burza-dennik.json"; a.click(); });

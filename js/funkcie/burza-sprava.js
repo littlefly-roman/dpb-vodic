@@ -6,10 +6,13 @@
    Záznam: { id, sluzba, typ, kto:{cislo,meno,rola}, cas (ms), detail:{...} }
    typ: pridana | zverejnena | skryta | rezervovana | v_rieseni | schvalena | zamietnuta | zrusena_vodicom | rezervacia_zanikla | odstranena_z_dat
         | zakaz_skryvania | povolenie_skryvania  (sluzba = "*", zapisuje len nadriadený)
-   rola: "operator" | "nadriadeny" | "system" | "vodic" */
+   rola: jedna z ROLE (od najnižšej): vodic < vypravca < operator_dopravy < hlavny_vypravca < veduci < admin; plus "system" */
 (function (root) {
   "use strict";
 
+  var ROLE = ["vodic", "vypravca", "operator_dopravy", "hlavny_vypravca", "veduci", "admin"];
+  var NAZVY_ROL = { vodic: "Vodič", vypravca: "Výpravca", operator_dopravy: "Operátor dopravy", hlavny_vypravca: "Hlavný výpravca", veduci: "Vedúci", admin: "Administrátor", system: "Systém" };
+  function uroven(u) { return u ? ROLE.indexOf(u.rola) : -1; }
   var AKTIVNE = { odoslana: 1, v_rieseni: 1 };
   var TYP_STAV_REZ = { rezervovana: "odoslana", v_rieseni: "v_rieseni", schvalena: "schvalena", zamietnuta: "zamietnuta", zrusena_vodicom: "zrusena", rezervacia_zanikla: "zanikla" };
   var TEXT = {
@@ -23,14 +26,14 @@
     zamietnuta: "Rezervácia zamietnutá",
     zrusena_vodicom: "Rezerváciu zrušil vodič",
     odstranena_z_dat: "Odobratá z Burzy – zmizla z dát (obsadená inou cestou)",
-    zakaz_skryvania: "Operátorovi zakázané skrývanie",
-    povolenie_skryvania: "Operátorovi povolené skrývanie",
+    zakaz_skryvania: "Výpravcovi zakázané skrývanie",
+    povolenie_skryvania: "Výpravcovi povolené skrývanie",
   };
 
-  function jeNadriadeny(u) { return !!u && u.rola === "nadriadeny"; }
-  function jeVyprava(u) { return !!u && (u.rola === "operator" || u.rola === "nadriadeny"); }
+  function jeVyprava(u) { return uroven(u) >= 1; }       // výpravca a vyššie
+  function jeNadVyprava(u) { return uroven(u) >= 2; }     // operátor dopravy a vyššie (môže výpravcovi zakázať skrývanie)
 
-  /* Skrývanie môže nadriadený vždy; operátor, kým mu to nadriadený nezakázal (posledná udalosť zakaz/povolenie rozhoduje). */
+  /* Skrývanie: operátor dopravy a vyššie vždy; výpravca, kým mu to vyššia úroveň nezakázala (posledná udalosť zakaz/povolenie rozhoduje). */
   function skryvanieZakazane(log) {
     var z = false;
     log.slice().sort(function (a, b) { return a.cas - b.cas || String(a.id).localeCompare(String(b.id)); }).forEach(function (e) {
@@ -40,10 +43,11 @@
     return z;
   }
   function smie(typ, pouzivatel, log) {
-    if (typ === "zverejnena" || typ === "skryta") return jeNadriadeny(pouzivatel) || (jeVyprava(pouzivatel) && !skryvanieZakazane(log));
-    if (typ === "v_rieseni" || typ === "schvalena" || typ === "zamietnuta" || typ === "rezervacia_zanikla") return jeVyprava(pouzivatel) || (typ === "rezervacia_zanikla" && !!pouzivatel && pouzivatel.rola === "system");
-    if (typ === "zakaz_skryvania" || typ === "povolenie_skryvania") return jeNadriadeny(pouzivatel);
-    if (typ === "rezervovana" || typ === "zrusena_vodicom") return !!pouzivatel; // vodič
+    if (typ === "zverejnena" || typ === "skryta") return jeNadVyprava(pouzivatel) || (jeVyprava(pouzivatel) && !skryvanieZakazane(log));
+    if (typ === "v_rieseni" || typ === "schvalena" || typ === "zamietnuta") return jeVyprava(pouzivatel);
+    if (typ === "rezervacia_zanikla") return jeVyprava(pouzivatel) || (!!pouzivatel && pouzivatel.rola === "system");
+    if (typ === "zakaz_skryvania" || typ === "povolenie_skryvania") return jeNadVyprava(pouzivatel);
+    if (typ === "rezervovana" || typ === "zrusena_vodicom") return !!pouzivatel; // vodič (aj vyššie roly si môžu rezervovať ako vodič)
     if (typ === "pridana" || typ === "odstranena_z_dat") return !!pouzivatel && pouzivatel.rola === "system";
     return false;
   }
@@ -55,7 +59,7 @@
   function vytvor(log, sluzba, typ, pouzivatel, detail, cas) {
     if (!TEXT[typ]) return { ok: false, dovod: "Neznámy typ udalosti" };
     if (!smie(typ, pouzivatel, log)) {
-      return { ok: false, dovod: (typ === "skryta" || typ === "zverejnena") && jeVyprava(pouzivatel) ? "Skrývanie ti nadriadený zakázal" : "Nemáš na to právo" };
+      return { ok: false, dovod: (typ === "skryta" || typ === "zverejnena") && jeVyprava(pouzivatel) ? "Skrývanie ti zakázala vyššia úroveň" : "Nemáš na to právo" };
     }
     if (typ === "schvalena" || typ === "zamietnuta" || typ === "v_rieseni" || typ === "rezervacia_zanikla") {
       var rez = detail && detail.rez;
@@ -157,6 +161,6 @@
     return nove.filter(Boolean);
   }
 
-  var api = { TEXT: TEXT, vytvor: vytvor, smie: smie, skryvanieZakazane: skryvanieZakazane, stavSluzby: stavSluzby, stavRezervacii: stavRezervacii, zoradene: zoradene, historia: historia, zosuladSData: zosuladSData };
+  var api = { ROLE: ROLE, NAZVY_ROL: NAZVY_ROL, uroven: uroven, TEXT: TEXT, vytvor: vytvor, smie: smie, skryvanieZakazane: skryvanieZakazane, stavSluzby: stavSluzby, stavRezervacii: stavRezervacii, zoradene: zoradene, historia: historia, zosuladSData: zosuladSData };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.DpbBurzaSprava = api;
 })(typeof self !== "undefined" ? self : this);

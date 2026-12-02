@@ -1,6 +1,6 @@
 import { createRequire } from "module"; const B = createRequire(import.meta.url)("../../js/funkcie/burza-sprava.js");
 let chyby = 0; const ok = (c, t) => { if (!c) { chyby++; console.log("CHYBA:", t); } };
-const op = { cislo: "1", meno: "Operátor", rola: "operator" }, nad = { cislo: "2", meno: "Nadriadený", rola: "nadriadeny" }, v1 = { cislo: "10", meno: "V1", rola: "vodic" }, v2 = { cislo: "11", meno: "V2", rola: "vodic" }, sys = { rola: "system", meno: "Systém" };
+const op = { cislo: "1", meno: "Výpravca", rola: "vypravca" }, nad = { cislo: "2", meno: "Operátor dopravy", rola: "operator_dopravy" }, hv = { cislo: "3", meno: "Hlavný", rola: "hlavny_vypravca" }, adm = { cislo: "4", meno: "Admin", rola: "admin" }, v1 = { cislo: "10", meno: "V1", rola: "vodic" }, v2 = { cislo: "11", meno: "V2", rola: "vodic" }, sys = { rola: "system", meno: "Systém" };
 const S = [{ id: "a", startMs: 3000, nazov: "A" }, { id: "b", startMs: 1000, nazov: "B" }, { id: "c", startMs: 2000, nazov: "C" }];
 let log = []; const z = (sl, t, u, d, c) => { const r = B.vytvor(log, sl, t, u, d, c); if (r.ok) log.push(r.zaznam); return r; };
 // zosúladenie
@@ -47,4 +47,12 @@ const n = B.zosuladSData(log, S2, 60); ok(n.length === 1 && n[0].typ === "odstra
 // zmizla z dát s aktívnou rezerváciou
 let L3 = []; L3.push(...B.zosuladSData(L3, S, 1)); { const r = B.vytvor(L3, "c", "rezervovana", v2, { rez: "w1" }, 2); L3.push(r.zaznam); }
 const zm = B.zosuladSData(L3, S.filter((s) => s.id !== "c"), 3); ok(zm.length === 2 && zm[0].typ === "odstranena_z_dat" && zm[1].typ === "rezervacia_zanikla", "zmiznutie zruší rezerváciu");
+// hierarchia
+let L4 = []; const z4 = (sl, ty, u, d, c) => { const r = B.vytvor(L4, sl, ty, u, d, c); if (r.ok) L4.push(r.zaznam); return r; };
+ok(!z4("*", "zakaz_skryvania", op, {}, 1).ok, "výpravca nezakáže");
+ok(z4("*", "zakaz_skryvania", hv, {}, 2).ok, "hlavný výpravca zakáže");
+ok(!z4("a", "skryta", op, {}, 3).ok, "výpravca po zákaze neskrýva");
+ok(z4("a", "skryta", nad, {}, 4).ok && z4("a", "zverejnena", adm, {}, 5).ok, "operátor dopravy a admin skrývajú aj po zákaze");
+ok(z4("*", "povolenie_skryvania", adm, {}, 6).ok && z4("a", "skryta", op, {}, 7).ok, "admin povolí, výpravca skrýva");
+ok(B.uroven(adm) > B.uroven(nad) && B.uroven(nad) > B.uroven(op) && B.uroven(op) > B.uroven({ rola: "vodic" }), "poradie rolí");
 console.log(chyby ? "CHYBY: " + chyby : "Všetko v poriadku (burza-sprava)"); process.exit(chyby ? 1 : 0);
