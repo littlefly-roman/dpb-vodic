@@ -70,3 +70,6 @@
 .vpr-dennik .vpr-table td { font-size: 0.85rem; }
 .vpr-dn { display: inline-block; min-width: 5.2em; }
 .vpr-dennik .vpr-dn { min-width: 5.2em; }
+.vpr-pod { display: flex; gap: 6px; margin: 8px 0 12px; }
+.vpr-podtab { border: 1px solid var(--border); font: inherit; cursor: pointer; padding: 6px 14px; border-radius: 999px; background: transparent; font-weight: 700; color: var(--text-3); }
+.vpr-podtab.on { background: var(--text-1); color: var(--surface); border-color: var(--text-1); }

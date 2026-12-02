@@ -53,7 +53,7 @@
     var teraz = Date.now();
     /* len skutočné dáta z D_ tabuliek (nie plán zo S_) a len budúce – aj o minútu */
     st.realne = DPBData.getVolneSluzby().filter(function (x) { return !x.plan && x.startMs > teraz; }).map(function (x) {
-      return { id: x.id, nazov: x.nazov || x.line, podnazov: x.podnazov || [x.stanicaOd, x.stanicaDo].filter(Boolean).join(" – "), dateKey: x.dateKey, odMin: x.odMin, doMin: x.doMin, startMs: x.startMs };
+      return { id: x.id, nazov: x.nazov || x.line, podnazov: x.podnazov || [x.stanicaOd, x.stanicaDo].filter(Boolean).join(" – "), dateKey: x.dateKey, odMin: x.odMin, doMin: x.doMin, startMs: x.startMs, trakcia: x.trakcia || "" };
     });
     st.info = popis + " · " + st.realne.length + " voľných služieb z D_ tabuliek (plán zo S_ sa nezobrazuje)";
   }
@@ -127,10 +127,44 @@
     return h;
   }
 
+  /* vodiči, ktorým by dashboard túto službu ponúkol: rovnaká trakcia + povinný odpočinok (rovnaké kritérium ako v Burze vodiča) */
+  function vhodniVodici(s) {
+    var O = window.DpbOdpocinok, D = window.DPBData, out = [];
+    if (!O || !D || !D.getDrivers || !s.dateKey || !/^\d{4}-/.test(s.dateKey)) return null;
+    var models = window.RAW && window.RAW.models;
+    D.getDrivers().forEach(function (d) {
+      if (/^\d+\s*[A-Za-z]$/.test(d.meno.trim())) return; // zástupné záznamy („10 A“, „2 A“…), nie skutoční vodiči
+      var tr = D.getTrakciaKod ? D.getTrakciaKod(d.rid) : null;
+      if (tr && s.trakcia && tr !== s.trakcia) return;
+      var r = O.skontroluj(O.praceVodica(models, d.rid), { od: O.abs(s.dateKey, s.odMin), do: O.abs(s.dateKey, s.doMin) });
+      if (!r.ok) return;
+      var pozn = "";
+      if (r.skrateny) {
+        var f = function (m) { return Math.floor(m / 60) + ":" + d2(Math.round(m % 60)) + " h"; };
+        var pred = r.skrateny.pred !== Infinity && r.skrateny.pred < O.DEN_OK ? "pred službou " + f(r.skrateny.pred) : "", po = r.skrateny.po !== Infinity && r.skrateny.po < O.DEN_OK ? "po službe " + f(r.skrateny.po) : "";
+        pozn = "skrátený odpočinok: " + [pred, po].filter(Boolean).join(", ");
+      }
+      out.push({ rid: d.rid, meno: d.meno, tr: tr || "", pozn: pozn });
+    });
+    out.sort(function (a, b) { return (a.pozn ? 1 : 0) - (b.pozn ? 1 : 0) || a.meno.localeCompare(b.meno, "sk"); });
+    return out;
+  }
+  function htmlVhodni(s) {
+    var v = vhodniVodici(s);
+    if (!v) return '<div class="vpr-muted">Vhodných vodičov vieme určiť len zo skutočných dát (hodinový export). Vo vzorových službách nie sú skutoční vodiči – prepni zdroj dát v paneli dole.</div>';
+    var h = '<div class="vpr-muted" style="margin-bottom:8px">Tí, ktorým by sa služba v ich Burze ponúkla (rovnaká trakcia, povinný odpočinok). Spolu: <b>' + v.length + "</b></div>";
+    h += '<table class="vpr-table"><tr><th>Vodič</th><th>Č.</th><th></th></tr>' + v.map(function (x) {
+      return "<tr><td>" + esc(x.meno) + "</td><td>" + esc(x.rid) + '</td><td class="vpr-muted">' + esc(x.pozn) + "</td></tr>";
+    }).join("") + "</table>";
+    return h;
+  }
+
   function htmlDetail(rows) {
     var r = rows.filter(function (x) { return x.sluzba.id === st.sel; })[0];
     if (!r) return '<p class="vpr-muted">Vyber službu v zozname.</p>';
     var s = r.sluzba, h = '<p class="vpr-h">' + DNI_PLNE[new Date(s.startMs).getDay()] + " " + datum(s.startMs) + " · " + esc(s.nazov) + " · " + hhmm(s.odMin) + "–" + hhmm(s.doMin) + "</p>";
+    h += '<div class="vpr-pod"><button class="vpr-podtab' + (st.detTab !== "vodici" ? " on" : "") + '" data-dettab="burza">Burza</button><button class="vpr-podtab' + (st.detTab === "vodici" ? " on" : "") + '" data-dettab="vodici">Vhodní vodiči</button></div>';
+    if (st.detTab === "vodici") return h + htmlVhodni(s);
     h += '<p class="vpr-typ">Rezervácie</p>';
     if (!r.stav.rezervacie.length) h += '<div class="vpr-muted">Nikto si ju zatiaľ nerezervoval.</div>';
     r.stav.rezervacie.forEach(function (z) {
@@ -300,6 +334,7 @@
   document.addEventListener("change", function (e) { if (e.target.id === "vprDni") { st.dni = parseInt(e.target.value, 10); render(); } });
   document.addEventListener("click", function (e) {
     if (e.target.id === "vprDennik") return dennikModal();
+    if (e.target.dataset && e.target.dataset.dettab) { st.detTab = e.target.dataset.dettab; return render(); }
     var t = e.target.closest("[data-tab],[data-skry],[data-sl],[data-akcia],[data-otvor]"); if (!t) return;
     if (t.dataset.tab) { st.tab = t.dataset.tab; return render(); }
     if (t.dataset.otvor) { st.sel = t.dataset.otvor; st.tab = "volne"; return render(); }
