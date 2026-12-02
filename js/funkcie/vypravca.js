@@ -100,7 +100,7 @@
       '<button class="vpr-tab' + (st.tab === "volne" ? " on" : "") + '" data-tab="volne">Voľné služby</button>' +
       '<button class="vpr-tab' + (st.tab === "ziadosti" ? " on" : "") + '" data-tab="ziadosti">Žiadosti</button>' +
       '<button class="vpr-tab" disabled title="Zatiaľ vypnuté">Hlásenia</button>';
-    document.getElementById("vprRola").innerHTML = "Prihlásený: <b>" + esc(kto().meno) + "</b>" + (B.skryvanieZakazane(st.log) ? " · výpravcovi je skrývanie zakázané" : "");
+    document.getElementById("vprRola").innerHTML = "Prihlásený: <b>" + esc(kto().meno) + "</b>" + (B.skryvanieZakazane(st.log) ? " · výpravcovi je skrývanie zakázané" : "") + (B.uroven(kto()) >= 2 ? ' <button class="vpr-btn" id="vprDennik">Denník</button>' : "");
     document.getElementById("vprMain").innerHTML = st.tab === "volne" ? htmlVolne() : htmlZiadosti();
   }
 
@@ -160,7 +160,7 @@
       '<button class="vpr-btn" id="hraPrida">Pridať voľnú službu</button>' +
       '<button class="vpr-btn" id="hraZmizne">Vybraná služba zmizne z dát</button>' +
       '<button class="vpr-btn" id="hraZakaz">Zakázať/povoliť skrývanie výpravcovi</button>' +
-      '<button class="vpr-btn" id="hraExp">Export denníka</button><button class="vpr-btn" id="hraImp">Import denníka</button><input type="file" id="hraSubor" accept=".json" hidden>' +
+      '<button class="vpr-btn" id="hraImp">Import denníka</button><input type="file" id="hraSubor" accept=".json" hidden>' +
       '<button class="vpr-btn no" id="hraReset">Vymazať všetko</button></div>';
   }
   function vodic() { var c = document.getElementById("hraVodic").value; return VODICI.filter(function (v) { return v.cislo === c; })[0]; }
@@ -205,9 +205,6 @@
       var z = B.skryvanieZakazane(st.log);
       udalost("*", z ? "povolenie_skryvania" : "zakaz_skryvania", kto()).then(render);
     };
-    q("hraExp").onclick = function () {
-      U.vyexportuj().then(function (t) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "application/json" })); a.download = "burza-dennik.json"; a.click(); });
-    };
     q("hraImp").onclick = function () { q("hraSubor").click(); };
     q("hraSubor").onchange = function () {
       var f = this.files[0]; if (!f) return;
@@ -216,6 +213,63 @@
     q("hraReset").onclick = function () {
       if (!confirm("Vymazať celý denník a vzorové služby?")) return;
       indexedDB.deleteDatabase(zdroj === "data" ? "dpb_vyprava_data" : "dpb_vyprava").onsuccess = function () { try { localStorage.removeItem(KLUC_SIM); } catch (e) {} location.reload(); };
+    };
+  }
+
+  /* ---- denník (od operátora dopravy vyššie) ---- */
+  function dnesISO(ms) { var d = new Date(ms); return d.getFullYear() + "-" + d2(d.getMonth() + 1) + "-" + d2(d.getDate()); }
+  /* deň, na ktorý služba platí (nie kedy sa s ňou niečo robilo) */
+  function denSluzby(id, log) {
+    var ms = null;
+    log.forEach(function (e) { if (e.sluzba === id && e.typ === "pridana" && e.detail && e.detail.startMs) ms = e.detail.startMs; });
+    if (ms == null) { var z = st.sluzby.filter(function (x) { return x.id === id; })[0]; if (z) ms = z.startMs; }
+    return ms;
+  }
+  function riadkyDennika(od, doo) {
+    var nazvy = {}; st.sluzby.forEach(function (x) { nazvy[x.id] = x.nazov; });
+    st.log.forEach(function (e) { if (e.typ === "pridana" && e.detail && e.detail.nazov) nazvy[e.sluzba] = e.detail.nazov; });
+    var out = [];
+    st.log.slice().forEach(function (e) {
+      var ms = e.sluzba === "*" ? e.cas : denSluzby(e.sluzba, st.log); if (ms == null) ms = e.cas;
+      var d = dnesISO(ms);
+      if (od && d < od) return; if (doo && d > doo) return;
+      out.push({ e: e, den: d, ms: ms, nazov: e.sluzba === "*" ? "(všetky služby)" : (nazvy[e.sluzba] || e.sluzba) });
+    });
+    out.sort(function (a, b) { return a.ms - b.ms || String(a.e.sluzba).localeCompare(String(b.e.sluzba)) || a.e.cas - b.e.cas; });
+    return out;
+  }
+  function stiahni(nazov, text, typ) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: typ })); a.download = nazov; a.click(); }
+  function dennikModal() {
+    var o = document.createElement("div"); o.className = "vpr-modal";
+    o.innerHTML = '<div class="vpr-modal-box vpr-dennik"><p class="vpr-h">Denník Burzy</p>' +
+      '<div class="vpr-bar"><label>Služby na deň od <input type="date" id="dnOd"></label> <label>do <input type="date" id="dnDo"></label><span class="vpr-muted" id="dnPocet"></span></div>' +
+      '<div class="vpr-scroll" id="dnTab"></div>' +
+      '<div class="vpr-bar"><button class="vpr-btn" id="dnCsv">Export do Excelu (CSV)</button> <button class="vpr-btn" id="dnJson">Export zálohy (JSON)</button><span class="vpr-sp"></span><button class="vpr-btn" id="dnZavri">Zavrieť</button></div>' +
+      '<div class="vpr-muted">Filter aj export sa riadia dňom, na ktorý služba v Burze platila – nie časom, kedy sa s ňou niečo robilo. Prázdne „od/do“ = bez obmedzenia.</div></div>';
+    document.body.appendChild(o);
+    var q = function (i) { return o.querySelector("#" + i); };
+    function riadky() { return riadkyDennika(q("dnOd").value, q("dnDo").value); }
+    function kresli() {
+      var r = riadky();
+      q("dnPocet").textContent = r.length + " záznamov";
+      q("dnTab").innerHTML = '<table class="vpr-table"><tr><th>Deň služby</th><th>Služba</th><th>Kedy</th><th>Udalosť</th><th>Kto</th><th>Poznámka</th></tr>' +
+        r.map(function (x) {
+          var d = x.e.detail || {};
+          return "<tr><td>" + deň(x.ms) + "</td><td>" + esc(x.nazov) + "</td><td>" + cas(x.e.cas) + "</td><td>" + esc(B.TEXT[x.e.typ] || x.e.typ) + "</td><td>" + esc(x.e.kto.meno || "") + (x.e.kto.cislo ? " (" + esc(x.e.kto.cislo) + ")" : "") + "</td><td>" + esc(d.poznamka || d.dovod || "") + "</td></tr>";
+        }).join("") + "</table>";
+    }
+    q("dnOd").onchange = q("dnDo").onchange = kresli; kresli();
+    q("dnZavri").onclick = function () { o.remove(); };
+    o.addEventListener("click", function (e) { if (e.target === o) o.remove(); });
+    function sufix() { return (q("dnOd").value || "zaciatok") + "_" + (q("dnDo").value || "koniec"); }
+    q("dnCsv").onclick = function () {
+      function c(v) { v = String(v == null ? "" : v).replace(/"/g, '""'); return '"' + v + '"'; }
+      var h = ["Deň služby", "Služba", "Kedy", "Udalosť", "Kto", "Číslo", "Rola", "Poznámka"].map(c).join(";");
+      var l = riadky().map(function (x) { var d = x.e.detail || {}; return [x.den, x.nazov, cas(x.e.cas), B.TEXT[x.e.typ] || x.e.typ, x.e.kto.meno, x.e.kto.cislo, x.e.kto.rola, d.poznamka || d.dovod || ""].map(c).join(";"); });
+      stiahni("burza-dennik_" + sufix() + ".csv", "\ufeff" + [h].concat(l).join("\r\n"), "text/csv;charset=utf-8");
+    };
+    q("dnJson").onclick = function () {
+      stiahni("burza-dennik_" + sufix() + ".json", JSON.stringify({ verzia: 1, vytvorene: new Date().toISOString(), burza_dennik: riadky().map(function (x) { return x.e; }) }), "application/json");
     };
   }
 
@@ -241,6 +295,7 @@
   /* ---- udalosti kliknutí ---- */
   document.addEventListener("change", function (e) { if (e.target.id === "vprDni") { st.dni = parseInt(e.target.value, 10); render(); } });
   document.addEventListener("click", function (e) {
+    if (e.target.id === "vprDennik") return dennikModal();
     var t = e.target.closest("[data-tab],[data-skry],[data-sl],[data-akcia],[data-otvor]"); if (!t) return;
     if (t.dataset.tab) { st.tab = t.dataset.tab; return render(); }
     if (t.dataset.otvor) { st.sel = t.dataset.otvor; st.tab = "volne"; return render(); }

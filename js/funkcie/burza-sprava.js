@@ -146,8 +146,8 @@
     var vDatach = {}; sluzbyVDatach.forEach(function (s) { vDatach[s.id] = true; });
     sluzbyVDatach.forEach(function (s) {
       var st = stavSluzby(log, s.id);
-      if (!znamePridane[s.id]) nove.push(vytvor(log, s.id, "pridana", system, { nazov: s.nazov, dateKey: s.dateKey }, cas).zaznam);
-      else if (st.zmiznuta) nove.push(vytvor(log, s.id, "pridana", system, { nazov: s.nazov, dateKey: s.dateKey, znova: true }, cas).zaznam);
+      if (!znamePridane[s.id]) nove.push(vytvor(log, s.id, "pridana", system, { nazov: s.nazov, dateKey: s.dateKey, startMs: s.startMs }, cas).zaznam);
+      else if (st.zmiznuta) nove.push(vytvor(log, s.id, "pridana", system, { nazov: s.nazov, dateKey: s.dateKey, startMs: s.startMs, znova: true }, cas).zaznam);
     });
     Object.keys(znamePridane).forEach(function (id) {
       if (vDatach[id]) return;

@@ -63,3 +63,8 @@
 .vpr-modal-box textarea { width: 100%; box-sizing: border-box; margin: 8px 0 12px; padding: 8px 10px; border: 1px solid var(--border, #cbd2dc); border-radius: 10px; font: inherit; background: var(--surface); color: var(--text-1); resize: vertical; }
 .vpr-modal-box .vpr-bar { justify-content: flex-end; }
 .vpr-pozn { margin-top: 2px; font-style: italic; color: var(--text-2); }
+.vpr-modal-box.vpr-dennik { width: min(1000px, 96vw); max-height: 90vh; display: flex; flex-direction: column; gap: 10px; }
+.vpr-dennik .vpr-bar { align-items: center; flex-wrap: wrap; margin: 0; }
+.vpr-dennik .vpr-bar input { font: inherit; padding: 4px 8px; border: 1px solid var(--border, #cbd2dc); border-radius: 8px; background: var(--surface); color: var(--text-1); }
+.vpr-dennik .vpr-scroll { border: 1px solid var(--border, #cbd2dc); border-radius: 10px; min-height: 160px; }
+.vpr-dennik .vpr-table td { font-size: 0.85rem; }
