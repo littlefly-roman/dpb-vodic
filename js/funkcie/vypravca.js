@@ -109,7 +109,7 @@
     var rows = vsetko.filter(function (r) { return !st.dni || r.sluzba.startMs <= hranica || r.stav.stav === "caka"; });
     if (!st.sel || !rows.some(function (r) { return r.sluzba.id === st.sel; })) st.sel = rows.length ? rows[0].sluzba.id : null;
     var smieSkryt = B.smie("skryta", kto(), st.log);
-    var h = '<div class="vpr-wrap"><div class="vpr-card"><div class="vpr-bar"><span class="vpr-muted">Zobraziť na:</span><select class="vpr-sel" id="vprDni">' + [[7, "7 dní"], [14, "14 dní"], [30, "30 dní"], [0, "všetky dni"]].map(function (x) { return '<option value="' + x[0] + '"' + (st.dni === x[0] ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + '</select><span class="vpr-muted">' + rows.length + " z " + vsetko.length + ' služieb</span></div><table class="vpr-table"><tr><th>Deň</th><th>Služba</th><th>Čas</th><th>Stav</th><th>Viditeľná</th></tr>';
+    var h = '<div class="vpr-wrap"><div class="vpr-card"><div class="vpr-bar"><span class="vpr-muted">Zobraziť na:</span><select class="vpr-sel" id="vprDni">' + [[7, "7 dní"], [14, "14 dní"], [30, "30 dní"], [0, "všetky dni"]].map(function (x) { return '<option value="' + x[0] + '"' + (st.dni === x[0] ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + '</select><span class="vpr-muted">' + rows.length + " z " + vsetko.length + ' služieb</span></div><div class="vpr-scroll"><table class="vpr-table"><tr><th>Deň</th><th>Služba</th><th>Čas</th><th>Stav</th><th>Viditeľná</th></tr>';
     if (!rows.length) h += '<tr><td colspan="5" class="vpr-muted">Žiadne voľné služby.</td></tr>';
     rows.forEach(function (r) {
       var s = r.sluzba, c = r.stav;
@@ -118,7 +118,7 @@
         "<td>" + hhmm(s.odMin) + "–" + hhmm(s.doMin) + "</td><td>" + (c.stav === "caka" ? '<span class="vpr-pill">čaká ' + c.rezervacie.length + "</span>" : '<span class="vpr-muted">voľná</span>') + "</td>" +
         '<td><button class="vpr-sw' + (c.viditelna ? " on" : "") + '" data-skry="' + esc(s.id) + '"' + (smieSkryt ? "" : " disabled") + ' title="' + (smieSkryt ? "" : "Skrývanie ti nadriadený zakázal") + '"></button></td></tr>';
     });
-    h += '</table><p class="vpr-muted" style="margin:10px 0 0">Poradie: najprv služby, o ktoré je záujem, potom od najbližšej po najvzdialenejšiu.</p></div>';
+    h += '</table></div><p class="vpr-muted" style="margin:10px 0 0">Poradie: najprv služby, o ktoré je záujem, potom od najbližšej po najvzdialenejšiu.</p></div>';
     h += '<div class="vpr-card r">' + htmlDetail(rows) + "</div></div>";
     return h;
   }
@@ -143,7 +143,7 @@
   }
 
   function htmlZiadosti() {
-    var h = '<div class="vpr-wrap" style="grid-template-columns:1fr"><div class="vpr-card"><p class="vpr-h">Čakajúce rezervácie z Burzy</p>';
+    var h = '<div class="vpr-wrap" style="grid-template-columns:1fr"><div class="vpr-card"><p class="vpr-h">Čakajúce rezervácie z Burzy</p><div class="vpr-scroll">';
     var n = 0;
     B.zoradene(st.sluzby, st.log, "vyprava").forEach(function (r) {
       r.stav.rezervacie.forEach(function (z) {
@@ -153,7 +153,7 @@
       });
     });
     if (!n) h += '<div class="vpr-muted">Nič nečaká.</div>';
-    return h + '<p class="vpr-muted" style="margin-top:12px">Žiadosť o službu, zmena služby, zmena stavu a nezabezpečená prestávka pribudnú neskôr.</p></div></div>';
+    return h + '</div><p class="vpr-muted" style="margin-top:12px">Žiadosť o službu, zmena služby, zmena stavu a nezabezpečená prestávka pribudnú neskôr.</p></div></div>';
   }
 
   /* ---- hra (simulácia vodičov a dát) ---- */
@@ -176,7 +176,8 @@
   function vodic() { var c = document.getElementById("hraVodic").value; return VODICI.filter(function (v) { return v.cislo === c; })[0]; }
   var _rezN = 0;
   function nastavHru() {
-    var h = document.getElementById("vprHra"); h.innerHTML = htmlHra();
+    var h = document.getElementById("vprHra"); h.innerHTML = '<details' + (st.hraOtvorena ? " open" : "") + '><summary>Zdroj dát a hra (skúška bez servera)</summary>' + htmlHra() + "</details>";
+    h.querySelector("details").addEventListener("toggle", function () { st.hraOtvorena = this.open; });
     var q = function (id) { return document.getElementById(id); };
     q("hraZdroj").onchange = function () { try { localStorage.setItem(KLUC_ZDROJ, this.value); } catch (e) {} location.reload(); };
     if (q("datDisk")) {

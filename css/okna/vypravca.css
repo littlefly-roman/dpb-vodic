@@ -1,5 +1,5 @@
 /* okna/vypravca.css — Výpravcovské zobrazenie (stránka vypravca.html, desktop/tablet). Predpona vpr-. */
-.vpr-body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text-1); font-family: "Roboto DPB", Roboto, sans-serif; font-size: 15px; }
+.vpr-body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text-1); font-family: "Roboto DPB", Roboto, sans-serif; font-size: 15px; }
 .vpr-body * { box-sizing: border-box; }
 .vpr-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .vpr-logo { font-weight: 800; color: var(--red-text); letter-spacing: 0.3px; }
@@ -11,7 +11,13 @@
 .vpr-tab.on { background: var(--surface); color: var(--text-1); box-shadow: 0 -2px 0 var(--red) inset; }
 .vpr-tab:disabled { opacity: 0.45; cursor: default; }
 .vpr-tab i { font-style: normal; background: var(--red); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 0.75rem; margin-left: 6px; }
-.vpr-wrap { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; padding: 0 20px 20px; align-items: start; }
+#vprMain { flex: 1; min-height: 0; }
+.vpr-top, .vpr-tabs { flex: none; }
+.vpr-wrap { display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 14px; padding: 0 20px 14px; height: 100%; }
+.vpr-card { min-height: 0; display: flex; flex-direction: column; }
+.vpr-card.r { overflow: auto; display: block; }
+.vpr-scroll { flex: 1; min-height: 0; overflow: auto; }
+.vpr-scroll .vpr-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .vpr-card { background: var(--surface); border-radius: 0 16px 16px 16px; border: 1px solid var(--border-2); box-shadow: var(--sh-sm); padding: 14px; }
 .vpr-card.r { border-radius: 16px; }
 .vpr-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
@@ -41,12 +47,13 @@
 .vpr-log { list-style: none; margin: 0; padding: 0; }
 .vpr-log li { padding: 7px 0; border-bottom: 1px solid var(--border-2); display: grid; grid-template-columns: 92px 1fr; gap: 8px; }
 .vpr-log time { color: var(--text-3); font-size: 0.8125rem; }
-.vpr-hra { margin: 0 20px 20px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: 14px; color: var(--text-2); }
+.vpr-hra { flex: none; max-height: 45vh; overflow: auto; margin: 0 20px 12px; padding: 8px 14px; border: 1px dashed var(--border); border-radius: 14px; color: var(--text-2); }
 .vpr-hra .vpr-bar { margin: 6px 0 0; }
+.vpr-hra summary { cursor: pointer; font-weight: 700; color: var(--text-2); }
 .vpr-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text-1); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-weight: 600; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .vpr-toast.on { opacity: 1; }
 .vpr-sel { border: 1px solid var(--border); background: var(--surface); color: var(--text-1); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 0.875rem; }
 @media (max-width: 1000px) {
-  .vpr-wrap { grid-template-columns: 1fr; }
+  .vpr-wrap { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   .vpr-table th:nth-child(4), .vpr-table td:nth-child(4) { display: none; }
 }
