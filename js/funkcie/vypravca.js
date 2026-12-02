@@ -49,10 +49,11 @@
     var raw = window._csv2raw(text);
     DPBData._replaceRAW(raw.drivers, raw.models, raw.trakcie, raw);
     var teraz = Date.now();
-    st.realne = DPBData.getVolneSluzby().filter(function (x) { return x.startMs > teraz; }).map(function (x) {
+    /* len skutočné dáta z D_ tabuliek (nie plán zo S_) a len budúce – aj o minútu */
+    st.realne = DPBData.getVolneSluzby().filter(function (x) { return !x.plan && x.startMs > teraz; }).map(function (x) {
       return { id: x.id, nazov: x.nazov || x.line, podnazov: x.podnazov || [x.stanicaOd, x.stanicaDo].filter(Boolean).join(" – "), dateKey: x.dateKey, odMin: x.odMin, doMin: x.doMin, startMs: x.startMs };
     });
-    st.info = popis + " · " + st.realne.length + " voľných služieb";
+    st.info = popis + " · " + st.realne.length + " voľných služieb z D_ tabuliek (plán zo S_ sa nezobrazuje)";
   }
   function dbSkladu() {
     return new Promise(function (ok, zle) { var rq = indexedDB.open("dpb-dashboard", 1); rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); }; rq.onsuccess = function () { ok(rq.result); }; rq.onerror = function () { zle(rq.error); }; });
