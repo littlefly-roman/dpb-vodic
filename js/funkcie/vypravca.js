@@ -130,8 +130,7 @@
     h += '<p class="vpr-typ">Rezervácie</p>';
     if (!r.stav.rezervacie.length) h += '<div class="vpr-muted">Nikto si ju zatiaľ nerezervoval.</div>';
     r.stav.rezervacie.forEach(function (z) {
-      h += '<div class="vpr-rez"><div><b>' + esc(z.vodicMeno) + '</b><div class="vpr-muted">odoslaná ' + cas(z.cas) + (z.stav === "v_rieseni" ? " · v riešení" : "") + "</div></div><div>" +
-        (z.stav === "odoslana" ? '<button class="vpr-btn" data-rez="' + esc(z.id) + '" data-akcia="v_rieseni">V riešení</button> ' : "") +
+      h += '<div class="vpr-rez"><div><b>' + esc(z.vodicMeno) + '</b><div class="vpr-muted">odoslaná ' + cas(z.cas) + " · v riešení" + "</div></div><div>" +
         '<button class="vpr-btn pri" data-rez="' + esc(z.id) + '" data-akcia="schvalena">Schváliť</button> <button class="vpr-btn no" data-rez="' + esc(z.id) + '" data-akcia="zamietnuta">Zamietnuť</button></div></div>';
     });
     h += '<p class="vpr-typ">História služby</p><ul class="vpr-log">';
