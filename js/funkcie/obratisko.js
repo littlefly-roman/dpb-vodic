@@ -83,7 +83,7 @@
   function skupina(key, a) {
     var res = [a];
     if (a.skup) (hotove[key] || []).forEach(function (b) {
-      if (b === a || !b.vyhybka || b.skup !== a.skup) return;
+      if (b === a || !b.vyhybka || b.skup !== a.skup || b.cas !== a.cas) return;
       var k2 = key + "|" + b.cas + (b.id || "");
       if (ukazane[k2]) return;
       ukazane[k2] = 1; res.push(b);

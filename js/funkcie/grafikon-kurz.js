@@ -310,7 +310,7 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       // výhybky tesne za sebou (do 150 m): ďalšie okno sa spustí hneď, ako sa ukáže predchádzajúce (obe sa ukážu postupne)
       vTrase.sort((a, b) => a.t - b.t);
       vTrase.forEach((w, n) => {
-        w.skup = w.id;
+        w.skup = w.id + "@" + w.cas;   // skupina je jedna jazda (rovnaká výhybka v iných spojoch je iná skupina)
         if (n > 0) {
           const q = vTrase[n - 1];
           // výhybky za sebou bez obsluhovanej zastávky medzi nimi = jedna skupina (jedno okno)
