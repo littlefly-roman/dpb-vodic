@@ -51,7 +51,7 @@
           i.setAttribute("aria-hidden", "true");
           if (druh === "elektricka" || druh === "autobus" || druh === "trolejbus") {
             // rovnaké siluety vozidiel ako pri animácii loga v úvode
-            i.innerHTML = '<span class="card-ic-voz druh-' + druh + '" style="--ik:url(img/doprava/' + druh + '.png)"></span>';
+            i.innerHTML = '<span class="card-ic-voz druh-' + druh + '" style="-webkit-mask-image:url(img/doprava/' + druh + '.png);mask-image:url(img/doprava/' + druh + '.png)"></span>';
           } else
           i.innerHTML =
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +

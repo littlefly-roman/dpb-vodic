@@ -599,8 +599,8 @@
         height: 20px;
         aspect-ratio: var(--ik-pomer, 1);
         background: currentColor;
-        -webkit-mask: var(--ik) center / 100% 100% no-repeat;
-        mask: var(--ik) center / 100% 100% no-repeat;
+        -webkit-mask: center / 100% 100% no-repeat;
+        mask: center / 100% 100% no-repeat;
       }
 
 .card-ic-voz.druh-trolejbus { --ik-pomer: 171/231; }
@@ -664,7 +664,7 @@
 
 .card-route-od,.card-route-do,.card-vehicle{color:var(--text-2)}
 
-.card-route-od,.card-route-do{font-weight:500}
+.card-route-od,.card-route-do,.card-vehicle{font-weight:500}
 
 .card-ic{color:var(--text-3)}
 
