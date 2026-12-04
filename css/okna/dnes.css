@@ -665,6 +665,8 @@
 .card-route-od,.card-route-do,.card-vehicle{color:var(--text-2)}
 
 .card-route-od,.card-route-do,.card-vehicle{font-weight:500}
+.card-route-wrap,.card-vehicle{font-size:1.5625rem}
+.card-vehicle .veh-cas{font-size:1.25rem}
 
 .card-ic{color:var(--text-3)}
 
