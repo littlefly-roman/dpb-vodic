@@ -219,18 +219,18 @@
     return den <= Z.iso(Date.now() + 4 * 86400000);   // vzorové dáta: dispečing je 4 dni dopredu
   }
   function zoznamZ() { return Z.zoznam(st.zlog, Date.now(), jeVD); }
-  function zViditelne() { return zoznamZ().filter(function (z) { return Z.vidi(st.rola, z.kde); }); }
-  function pocetZCaka() { return zViditelne().filter(function (z) { return !z.vybavena; }).length; }
+  function zViditelne() { return zoznamZ().filter(function (z) { return Z.vidiZ(st.rola, z); }); }
+  function pocetZCaka() { return zViditelne().filter(function (z) { return !Z.skrytaPreRolu(st.rola, z); }).length; }
   function denMs(d) { var p = d.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).getTime(); }
   function denTxt(z) { return z.den === z.denDo ? denStlpec(denMs(z.den)) : denStlpec(denMs(z.den)) + " – " + datum(denMs(z.denDo)); }
   function zRadene() {
     var f = st.zf, l = zViditelne().filter(function (z) {
-      if (!f.vybavene && z.vybavena) return false;
+      if (!f.vybavene && Z.skrytaPreRolu(st.rola, z)) return false;
       if (f.typ && z.typ !== f.typ) return false;
       if (f.hladaj && (z.vodic.meno + " " + z.vodic.cislo).toLowerCase().indexOf(f.hladaj.toLowerCase()) < 0) return false;
       return true;
     });
-    if (!st.zsort) return l.sort(function (a, b) { return (a.vybavena - b.vybavena) || Z.predvolene(a, b); });
+    if (!st.zsort) return l.sort(function (a, b) { return (Z.skrytaPreRolu(st.rola, a) - Z.skrytaPreRolu(st.rola, b)) || Z.predvolene(a, b); });
     var k = st.zsort.k, d = st.zsort.d;
     var h = { den: function (z) { return z.den; }, typ: function (z) { return Z.TYPY[z.typ] || ""; }, vodic: function (z) { return z.vodic.meno; }, odoslana: function (z) { return z.odoslana; }, kde: function (z) { return z.kde; }, stav: function (z) { return z.stav; } }[k];
     return l.sort(function (a, b) { var x = h(a), y = h(b); return (x < y ? -1 : x > y ? 1 : 0) * d || Z.predvolene(a, b); });
@@ -260,15 +260,16 @@
     return h;
   }
   function htmlDetailZ(z) {
-    var smie = !z.vybavena && Z.smieRiesit(st.rola, z.kde);
+    var smie = !z.vybavena && Z.smieRiesit(st.rola, z.kde) && !Z.skrytaPreRolu(st.rola, z);
     var h = '<p class="vpr-h">' + esc(Z.TYPY[z.typ] || z.typ) + " · " + esc(z.vodic.meno) + "</p>";
     h += '<div class="vpr-pole"><span class="vpr-muted">Deň</span> ' + denTxt(z) + '</div><div class="vpr-pole"><span class="vpr-muted">Rieši</span> ' + KDE[z.kde] + "</div>" + poliaHtml(z);
-    if (z.vybavena) h += '<p class="vpr-typ">Stav: ' + esc(Z.textStavu(z)) + "</p>";
-    else if (smie) h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="vyhovena">' + Z.popisVyhovenia(z.typ, st.rola) + '</button> <button class="vpr-btn no" data-zakcia="zamietnuta">Zamietnuť</button></div>';
+    if (z.vybavena || Z.skrytaPreRolu(st.rola, z)) h += '<p class="vpr-typ">Stav: ' + esc(Z.textStavu(z)) + "</p>";
+    else if (smie && z.typ === "zmena_stavu" && st.rola === "vypravca") h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="odovzdana">Zapísať neurčenú neprítomnosť</button></div><p class="vpr-muted">Dovolenku, PN ani OČR výpravca neurčuje. Žiadosť sa zmení na neurčenú neprítomnosť a odovzdá operátorovi.</p>';
+    else if (smie) h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="vyhovena">Vyhovieť</button> <button class="vpr-btn no" data-zakcia="zamietnuta">Zamietnuť</button></div>';
     else h += '<p class="vpr-muted" style="margin-top:12px">Túto žiadosť rieši: ' + KDE[z.kde] + ". Ty ju len vidíš.</p>";
     h += '<p class="vpr-typ">História</p>' + z.historia.slice().reverse().map(function (e) {
       var d = e.detail || {};
-      return '<div class="vpr-hist"><span class="vpr-muted">' + cas(e.cas) + "</span><div>" + esc(Z.textUdalosti(e) || e.typ) + '<div class="vpr-muted">' + esc(e.kto.meno || "") + (e.kto.cislo ? " (" + esc(e.kto.cislo) + ")" : "") + "</div>" + (d.poznamka && e.typ !== "prijata" ? '<div class="vpr-pozn">Poznámka: ' + esc(d.poznamka) + "</div>" : "") + "</div></div>";
+      return '<div class="vpr-hist"><span class="vpr-muted">' + cas(e.cas) + "</span><div>" + esc(Z.TEXT[e.typ] || e.typ) + '<div class="vpr-muted">' + esc(e.kto.meno || "") + (e.kto.cislo ? " (" + esc(e.kto.cislo) + ")" : "") + "</div>" + (d.stavNazov ? '<div class="vpr-pozn">Určená neprítomnosť: ' + esc(d.stavNazov) + "</div>" : "") + (d.poznamka && e.typ !== "prijata" ? '<div class="vpr-pozn">Poznámka: ' + esc(d.poznamka) + "</div>" : "") + "</div></div>";
     }).join("");
     return h;
   }
@@ -278,17 +279,22 @@
     if (!r.ok) { toast(r.dovod); return Promise.resolve(false); }
     return zapisZ(r.zaznam).then(function () { return true; });
   }
+  /* neprítomnosti, ktoré smie operátor zadať (číselník stavov turnusu); neurčená neprítomnosť (13) sa nenúka, tá je len výzva */
+  function stavyNepritomnosti() {
+    var C = window.DpbCiselnikStavov, k = C && C.kody ? C.kody : {};
+    return Object.keys(k).filter(function (c) { return k[c].zobraz && c !== "0" && c !== "13"; }).sort(function (a, b) { return a - b; }).map(function (c) { return { kod: c, nazov: k[c].nazov }; });
+  }
   function ziadostModal(akcia, id) {
-    var ano = akcia === "vyhovena", z = zoznamZ().filter(function (x) { return x.id === id; })[0]; if (!z) return;
+    var odov = akcia === "odovzdana", ano = akcia === "vyhovena" || odov, z = zoznamZ().filter(function (x) { return x.id === id; })[0]; if (!z) return;
     var o = document.createElement("div"); o.className = "vpr-modal";
-    o.innerHTML = '<div class="vpr-modal-box"><p class="vpr-h">' + (ano ? (z.typ === "zmena_stavu" && st.rola === "vypravca" ? "Zapísať neurčenú neprítomnosť" : "Vyhovieť žiadosti") : "Zamietnuť žiadosť") + '</p><label class="vpr-muted" for="vprZpozn">Poznámka (nepovinná – zapíše sa do histórie a uvidí ju vodič)</label>' +
-      '<textarea id="vprZpozn" rows="3" maxlength="300"></textarea><div class="vpr-bar"><button class="vpr-btn" id="vprZNie">Späť</button> <button class="vpr-btn ' + (ano ? "pri" : "no") + '" id="vprZAno">' + (ano ? Z.popisVyhovenia(z.typ, st.rola) : "Zamietnuť") + "</button></div>" + (ano && z.typ === "zmena_stavu" && st.rola === "vypravca" ? '<p class="vpr-muted" style="margin:8px 0 0">Nejde o dovolenku ani iný stav. Je to výzva pre operátora dopravy, aby od vodiča vyžiadal ospravedlnenie.</p>' : "") + "</div>";
+    o.innerHTML = '<div class="vpr-modal-box"><p class="vpr-h">' + (odov ? "Zapísať neurčenú neprítomnosť" : ano ? "Vyhovieť žiadosti" : "Zamietnuť žiadosť") + '</p>' + (ano && !odov && z.typ === "zmena_stavu" ? '<label class="vpr-muted" for="vprZstav">Určiť neprítomnosť</label><select class="vpr-sel" id="vprZstav" style="width:100%;margin:4px 0 8px">' + stavyNepritomnosti().map(function (x) { return '<option value="' + x.kod + '">' + esc(x.nazov) + "</option>"; }).join("") + "</select>" : "") + '<label class="vpr-muted" for="vprZpozn">Poznámka (nepovinná – zapíše sa do histórie a uvidí ju vodič)</label>' +
+      '<textarea id="vprZpozn" rows="3" maxlength="300"></textarea><div class="vpr-bar"><button class="vpr-btn" id="vprZNie">Späť</button> <button class="vpr-btn ' + (ano ? "pri" : "no") + '" id="vprZAno">' + (odov ? "Zapísať neurčenú neprítomnosť" : ano ? "Vyhovieť" : "Zamietnuť") + "</button></div>" + (odov ? '<p class="vpr-muted" style="margin:8px 0 0">Nejde o dovolenku, PN ani OČR. Žiadosť sa odovzdá operátorovi dopravy, ktorý od vodiča vyžiada ospravedlnenie a určí skutočný stav.</p>' : "") + "</div>";
     document.body.appendChild(o);
     var ta = o.querySelector("textarea"); ta.focus();
     function zavri() { o.remove(); }
     o.addEventListener("click", function (e) { if (e.target === o) zavri(); });
     o.querySelector("#vprZNie").onclick = zavri;
-    o.querySelector("#vprZAno").onclick = function () { var d = {}, t = ta.value.trim(); if (t) d.poznamka = t; if (ano && z.typ === "zmena_stavu" && st.rola === "vypravca") d.vysledok = Z.NEURCENA; zavri(); zUdalost(id, akcia, kto(), d, z.kde).then(render); };
+    o.querySelector("#vprZAno").onclick = function () { var d = {}, t = ta.value.trim(), sel = o.querySelector("#vprZstav"); if (t) d.poznamka = t; if (sel) { d.stavKod = sel.value; d.stavNazov = sel.options[sel.selectedIndex].text; } zavri(); zUdalost(id, akcia, kto(), d, z.kde).then(render); };
   }
 
   /* ---- hra (simulácia vodičov a dát) ---- */

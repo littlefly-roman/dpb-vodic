@@ -4,7 +4,7 @@
 (function (root, f) { if (typeof module === "object" && module.exports) module.exports = f(); else root.DpbZiadostiSprava = f(); })(this, function () {
   "use strict";
   var TYPY = { sluzba: "Žiadosť o službu", zmena_sluzby: "Zmena služby", zmena_stavu: "Zmena stavu", ina: "Iná žiadosť" };
-  var TEXT = { prijata: "Žiadosť prijatá", v_rieseni: "V riešení", vyhovena: "Vyhovená", zamietnuta: "Zamietnutá" };
+  var TEXT = { prijata: "Žiadosť prijatá", v_rieseni: "V riešení", odovzdana: "Zapísaná neurčená neprítomnosť, odovzdaná operátorovi", vyhovena: "Vyhovená", zamietnuta: "Zamietnutá" };
   var ROLE = ["vodic", "vypravca", "operator_dopravy", "hlavny_vypravca", "veduci", "admin"];
   function uroven(o) { return o && o.rola ? Math.max(0, ROLE.indexOf(o.rola)) : 0; }
   var seq = 0;
@@ -26,6 +26,9 @@
   }
   /* vidí: výpravca len svoje (D), operátor dopravy a vyššie všetko; vodič žiadne */
   function vidi(rola, kde) { var u = uroven({ rola: rola }); return u >= 2 || (u === 1 && kde === "vypravca"); }
+  function vidiZ(rola, z) { return vidi(rola, z.kde) || (rola === "vypravca" && !!z.odovzdana); }
+  /* pre výpravcu je odovzdaná žiadosť vybavená (je u operátora); operátor ju vidí ako nevybavenú */
+  function skrytaPreRolu(rola, z) { return z.vybavena || (rola === "vypravca" && !!z.odovzdana); }
   /* rieši: D → len výpravca; S → operátor dopravy a hlavný výpravca; vedúci a admin neriešia */
   function smieRiesit(rola, kde) {
     if (kde === "vypravca") return rola === "vypravca";
@@ -34,10 +37,11 @@
 
   function zoradLog(log) { return log.slice().sort(function (a, b) { return a.cas - b.cas || String(a.id).localeCompare(String(b.id)); }); }
   function stav(log, id) {
-    var h = zoradLog(log).filter(function (e) { return e.sluzba === id; }), r = { prijata: null, stav: "v_rieseni", vybavena: false, vysledok: "", historia: h };
+    var h = zoradLog(log).filter(function (e) { return e.sluzba === id; }), r = { prijata: null, stav: "v_rieseni", vybavena: false, odovzdana: false, historia: h };
     h.forEach(function (e) {
       if (e.typ === "prijata") r.prijata = e;
-      else if (e.typ === "vyhovena" || e.typ === "zamietnuta") { r.stav = e.typ; r.vybavena = true; r.vysledok = (e.detail && e.detail.vysledok) || ""; }
+      else if (e.typ === "odovzdana") { r.odovzdana = true; r.stav = "odovzdana"; }
+      else if (e.typ === "vyhovena" || e.typ === "zamietnuta") { r.stav = e.typ; r.vybavena = true; }
     });
     return r;
   }
@@ -48,7 +52,7 @@
     ids.forEach(function (id) {
       var s = stav(log, id), d = s.prijata.detail || {};
       out.push({ id: id, typ: d.typ, vodic: s.prijata.kto, odoslana: s.prijata.cas, den: d.den, denDo: d.denDo || d.den, polia: d.polia || {}, poznamka: d.poznamka || "",
-        kde: kdeRiesi(d.den, teraz, jeVD), stav: s.stav, vybavena: s.vybavena, vysledok: s.vysledok, historia: s.historia });
+        kde: s.odovzdana ? "operator" : kdeRiesi(d.den, teraz, jeVD), odovzdana: s.odovzdana, stav: s.stav, vybavena: s.vybavena, historia: s.historia });
     });
     return out;
   }
@@ -63,9 +67,14 @@
       var s = stav(log, id);
       if (!s.prijata) return { ok: false, dovod: "Žiadosť neexistuje" };
       if (s.vybavena) return { ok: false, dovod: "Žiadosť je už vybavená" };
-      if (typ === "vyhovena" || typ === "zamietnuta") {
-        var det = detail || {};
-        if (typ === "vyhovena" && s.prijata.detail && s.prijata.detail.typ === "zmena_stavu" && osoba && osoba.rola === "vypravca" && det.vysledok !== NEURCENA) return { ok: false, dovod: "Výpravca môže pri zmene stavu zapísať len neurčenú neprítomnosť" };
+      var zmenaStavu = s.prijata.detail && s.prijata.detail.typ === "zmena_stavu";
+      if (typ === "odovzdana") {
+        if (!zmenaStavu) return { ok: false, dovod: "Odovzdať operátorovi sa dá len zmena stavu" };
+        if (s.odovzdana) return { ok: false, dovod: "Už je odovzdaná operátorovi" };
+        if (!(osoba && osoba.rola === "vypravca" && kde === "vypravca")) return { ok: false, dovod: "Neurčenú neprítomnosť zapisuje výpravca" };
+      } else if (typ === "vyhovena" || typ === "zamietnuta") {
+        if (zmenaStavu && osoba && osoba.rola === "vypravca") return { ok: false, dovod: "Výpravca zmenu stavu nevybavuje, zapíše neurčenú neprítomnosť a odovzdá ju operátorovi" };
+        if (typ === "vyhovena" && zmenaStavu && !(detail && detail.stavKod)) return { ok: false, dovod: "Pri zmene stavu treba určiť neprítomnosť" };
         if (!smieRiesit(osoba && osoba.rola, kde)) return { ok: false, dovod: "Túto žiadosť nemáš právo vybaviť" + (kde === "operator" ? " (deň mimo dispečingu rieši operátor dopravy a hlavný výpravca)" : " (deň v dispečingu rieši výpravca)") };
       }
     }
@@ -73,12 +82,10 @@
     return { ok: true, zaznam: { id: noveId(), sluzba: id, typ: typ, kto: kto, cas: cas || Date.now(), detail: detail || {} } };
   }
 
-  /* Výpravca nikdy nedáva dovolenku ani iný stav: pri zmene stavu môže zapísať len neurčenú neprítomnosť
-     (výzva pre operátora, aby od vodiča vyžiadal ospravedlnenie). Skutočný stav určuje operátor dopravy. */
-  var NEURCENA = "neurcena_nepritomnost";
-  function textUdalosti(e) { return e.typ === "vyhovena" && e.detail && e.detail.vysledok === NEURCENA ? "Zapísaná neurčená neprítomnosť" : TEXT[e.typ]; }
-  function textStavu(z) { return z.stav === "vyhovena" && z.vysledok === NEURCENA ? "Neurčená neprítomnosť" : TEXT[z.stav]; }
+  /* Výpravca nikdy nedáva dovolenku, PN, OČR ani iný stav: pri zmene stavu zapíše len neurčenú neprítomnosť a odovzdá ju
+     operátorovi (ten od vodiča vyžiada ospravedlnenie a určí skutočný stav). */
+  function textStavu(z) { return z.stav === "odovzdana" ? "Neurčená neprítomnosť – u operátora" : TEXT[z.stav]; }
   function popisVyhovenia(typ, rola) { return typ === "zmena_stavu" && rola === "vypravca" ? "Zapísať neurčenú neprítomnosť" : "Vyhovieť"; }
 
-  return { NEURCENA: NEURCENA, textUdalosti: textUdalosti, textStavu: textStavu, popisVyhovenia: popisVyhovenia, TYPY: TYPY, TEXT: TEXT, iso: iso, termin6: termin6, kdeRiesi: kdeRiesi, vidi: vidi, smieRiesit: smieRiesit, stav: stav, zoznam: zoznam, predvolene: predvolene, vytvor: vytvor };
+  return { vidiZ: vidiZ, skrytaPreRolu: skrytaPreRolu, textStavu: textStavu, popisVyhovenia: popisVyhovenia, TYPY: TYPY, TEXT: TEXT, iso: iso, termin6: termin6, kdeRiesi: kdeRiesi, vidi: vidi, smieRiesit: smieRiesit, stav: stav, zoznam: zoznam, predvolene: predvolene, vytvor: vytvor };
 });
