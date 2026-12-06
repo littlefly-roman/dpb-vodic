@@ -58,4 +58,10 @@ z = Z.zoznam(log, teraz, jeVD);
 ok(z.filter((x) => !x.vybavena).length === 1 && z.filter((x) => x.vybavena).length === 2, "vybavené ostávajú v evidencii");
 const radene = Z.zoznam(log.slice(0, 3), teraz, jeVD).filter((x) => !x.vybavena).sort(Z.predvolene).map((x) => x.id);
 ok(radene[0] === "z1" && radene[1] === "z3" && radene[2] === "z2", "najbližší termín je hore");
+{ // druhá úroveň zoradenia: v rámci jedného dňa najskôr odoslaná je hore (first in, first on list)
+  let l3 = [];
+  [["a", "2026-12-09", "09:30"], ["b", "2026-12-09", "09:10"], ["c", "2026-12-08", "11:00"], ["d", "2026-12-09", "09:20"]].forEach(([id, den, h]) => l3.push(Z.vytvor(l3, id, "prijata", vod, { typ: "sluzba", den }, T("2026-12-07T" + h + ":00")).zaznam));
+  const ord = Z.zoznam(l3, teraz, jeVD).sort(Z.predvolene).map((x) => x.id).join("");
+  ok(ord === "cbda", "poradie: najbližší deň hore, v rámci dňa najstaršia žiadosť hore (" + ord + ")");
+}
 if (chyby) { console.log("Chýb: " + chyby); process.exit(1); } else console.log("Všetko v poriadku (ziadosti-sprava)");
