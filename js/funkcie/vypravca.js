@@ -14,7 +14,7 @@
   var KLUC_SIM = "dpb_vypravca_sim_" + zdroj;  // simulácia: pridané a „zmiznuté“ služby (zvlášť pre každý zdroj)
   U.pouzi(zdroj === "data" ? "dpb_vyprava_data" : "dpb_vyprava");   // denník je oddelený pre vzorové a skutočné dáta
 
-  var st = { log: [], realne: [], simPridane: [], simZmizli: [], sluzby: [], rola: "vypravca", sel: null, tab: "volne", info: "", dni: 14 };
+  var st = { mojeStredisko: (function () { try { return localStorage.getItem("dpb_vypravca_moje") || ""; } catch (e) { return ""; } })(), log: [], realne: [], simPridane: [], simZmizli: [], sluzby: [], rola: "vypravca", sel: null, tab: "volne", info: "", dni: 14 };
   var DNI = ["Ne", "Po", "Ut", "St", "Št", "Pi", "So"];
 
   function d2(n) { return (n < 10 ? "0" : "") + n; }
@@ -104,16 +104,40 @@
       '<button class="vpr-tab' + (st.tab === "volne" ? " on" : "") + '" data-tab="volne">Voľné služby</button>' +
       '<button class="vpr-tab' + (st.tab === "ziadosti" ? " on" : "") + '" data-tab="ziadosti">Žiadosti</button>' +
       '<button class="vpr-tab" disabled title="Zatiaľ vypnuté">Hlásenia</button>';
-    document.getElementById("vprRola").innerHTML = "Prihlásený: <b>" + esc(kto().meno) + "</b>" + (B.skryvanieZakazane(st.log) ? " · výpravcovi je skrývanie zakázané" : "") + (B.uroven(kto()) >= 2 ? ' <button class="vpr-btn" id="vprDennik">Denník</button>' : "");
+    document.getElementById("vprRola").innerHTML = "Prihlásený: <b>" + esc(kto().meno) + "</b>" + (B.skryvanieZakazane(st.log) ? " · výpravcovi je skrývanie zakázané" : "") + (B.strediskaObmedzene(st.log) ? " · výpravca vidí len svoje stredisko" : "") + (B.uroven(kto()) >= 2 ? ' <button class="vpr-btn" id="vprDennik">Denník</button>' : "");
     document.getElementById("vprMain").innerHTML = st.tab === "volne" ? htmlVolne() : htmlZiadosti();
   }
 
+  /* strediská služby: každé „Dp. …“ na začiatku alebo konci; striedači a služby bez depa nemajú žiadne */
+  function strediskaSluzby(s) {
+    var m = String(s.podnazov || "").match(/Dp\. [^–]+/g) || [];
+    return m.map(function (x) { return x.trim(); });
+  }
+  var KLUC_DEPA = "dpb_vypravca_depa", BEZ_DEPA = "__bez";
+  function skryteDepa() { try { return JSON.parse(localStorage.getItem(KLUC_DEPA) || "[]"); } catch (e) { return []; } }
+  function ulozSkryteDepa(a) { try { localStorage.setItem(KLUC_DEPA, JSON.stringify(a)); } catch (e) {} }
   function htmlVolne() {
     var hranica = Date.now() + st.dni * 86400000, vsetko = B.zoradene(st.sluzby, st.log, "vyprava");
     var rows = vsetko.filter(function (r) { return !st.dni || r.sluzba.startMs <= hranica || r.stav.stav === "caka"; });
+    /* strediská: obmedzený výpravca vidí len svoje stredisko (+ striedačov); inak si ich filtruje fajkami */
+    var obmedzeny = B.uroven(kto()) < 2 && B.strediskaObmedzene(st.log), skryte = skryteDepa(), depa = {};
+    vsetko.forEach(function (r) { strediskaSluzby(r.sluzba).forEach(function (d) { depa[d] = 1; }); });
+    if (st.mojeStredisko && !depa[st.mojeStredisko]) depa[st.mojeStredisko] = 1;
+    var zoznamDep = Object.keys(depa).sort(function (a, b) { return a.localeCompare(b, "sk"); });
+    function viditelneDepo(r) {
+      var d = strediskaSluzby(r.sluzba);
+      if (!d.length) return obmedzeny || skryte.indexOf(BEZ_DEPA) < 0;
+      if (obmedzeny) return d.indexOf(st.mojeStredisko) >= 0;
+      return d.some(function (x) { return skryte.indexOf(x) < 0; });
+    }
+    var pocetPredDepom = rows.length;
+    rows = rows.filter(viditelneDepo);
+    var depaHtml = obmedzeny
+      ? '<span class="vpr-muted">Vidíš len stredisko <b>' + esc(st.mojeStredisko || "(nenastavené)") + "</b> a striedačov – nastavila vyššia úroveň.</span>"
+      : '<span class="vpr-muted">Strediská:</span>' + zoznamDep.map(function (d) { return '<label class="vpr-dep"><input type="checkbox" data-dep="' + esc(d) + '"' + (skryte.indexOf(d) < 0 ? " checked" : "") + "> " + esc(d.replace(/^Dp\.\s*/, "")) + "</label>"; }).join("") + '<label class="vpr-dep"><input type="checkbox" data-dep="' + BEZ_DEPA + '"' + (skryte.indexOf(BEZ_DEPA) < 0 ? " checked" : "") + "> Striedači / bez depa</label>";
     if (!st.sel || !rows.some(function (r) { return r.sluzba.id === st.sel; })) st.sel = rows.length ? rows[0].sluzba.id : null;
     var smieSkryt = B.smie("skryta", kto(), st.log);
-    var h = '<div class="vpr-wrap"><div class="vpr-card"><div class="vpr-bar"><span class="vpr-muted">Zobraziť na:</span><select class="vpr-sel" id="vprDni">' + [[7, "7 dní"], [14, "14 dní"], [30, "30 dní"], [0, "všetky dni"]].map(function (x) { return '<option value="' + x[0] + '"' + (st.dni === x[0] ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + '</select><span class="vpr-muted">' + rows.length + " z " + vsetko.length + ' služieb</span></div><div class="vpr-scroll"><table class="vpr-table"><tr><th>Deň</th><th>Služba</th><th>Čas</th><th>Stav</th><th>Viditeľná</th></tr>';
+    var h = '<div class="vpr-wrap"><div class="vpr-card"><div class="vpr-bar"><span class="vpr-muted">Zobraziť na:</span><select class="vpr-sel" id="vprDni">' + [[7, "7 dní"], [14, "14 dní"], [30, "30 dní"], [0, "všetky dni"]].map(function (x) { return '<option value="' + x[0] + '"' + (st.dni === x[0] ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + '</select><span class="vpr-muted">' + rows.length + " z " + vsetko.length + ' služieb</span></div><div class="vpr-bar">' + depaHtml + '</div><div class="vpr-scroll"><table class="vpr-table"><tr><th>Deň</th><th>Služba</th><th>Čas</th><th>Stav</th><th>Viditeľná</th></tr>';
     if (!rows.length) h += '<tr><td colspan="5" class="vpr-muted">Žiadne voľné služby.</td></tr>';
     rows.forEach(function (r) {
       var s = r.sluzba, c = r.stav;
@@ -198,6 +222,8 @@
       '<button class="vpr-btn" id="hraPrida">Pridať voľnú službu</button>' +
       '<button class="vpr-btn" id="hraZmizne">Vybraná služba zmizne z dát</button>' +
       '<button class="vpr-btn" id="hraZakaz">Zakázať/povoliť skrývanie výpravcovi</button>' +
+      '<button class="vpr-btn" id="hraStred">Obmedziť/povoliť výpravcovi všetky strediská</button>' +
+      '<select class="vpr-sel" id="hraMoje"><option value="">Moje stredisko: (nenastavené)</option>' + ["Dp. Krasňany", "Dp. Trnávka", "Dp. Južné mesto"].map(function (d) { return '<option value="' + d + '"' + (st.mojeStredisko === d ? " selected" : "") + ">Moje stredisko: " + d + "</option>"; }).join("") + "</select>" +
       '<button class="vpr-btn" id="hraImp">Import denníka</button><input type="file" id="hraSubor" accept=".json" hidden>' +
       '<button class="vpr-btn no" id="hraReset">Vymazať všetko</button></div>';
   }
@@ -243,6 +269,8 @@
       var z = B.skryvanieZakazane(st.log);
       udalost("*", z ? "povolenie_skryvania" : "zakaz_skryvania", kto()).then(render);
     };
+    q("hraStred").onclick = function () { udalost("*", B.strediskaObmedzene(st.log) ? "povolenie_vsetkych_stredisk" : "zakaz_vsetkych_stredisk", kto()).then(render); };
+    q("hraMoje").onchange = function () { st.mojeStredisko = this.value; try { localStorage.setItem("dpb_vypravca_moje", this.value); } catch (e) {} render(); };
     q("hraImp").onclick = function () { q("hraSubor").click(); };
     q("hraSubor").onchange = function () {
       var f = this.files[0]; if (!f) return;
@@ -334,6 +362,7 @@
   document.addEventListener("change", function (e) { if (e.target.id === "vprDni") { st.dni = parseInt(e.target.value, 10); render(); } });
   document.addEventListener("click", function (e) {
     if (e.target.id === "vprDennik") return dennikModal();
+    if (e.target.dataset && e.target.dataset.dep) { var a = skryteDepa(), i = a.indexOf(e.target.dataset.dep); if (e.target.checked) { if (i >= 0) a.splice(i, 1); } else if (i < 0) a.push(e.target.dataset.dep); ulozSkryteDepa(a); return render(); }
     if (e.target.dataset && e.target.dataset.dettab) { st.detTab = e.target.dataset.dettab; return render(); }
     var t = e.target.closest("[data-tab],[data-skry],[data-sl],[data-akcia],[data-otvor]"); if (!t) return;
     if (t.dataset.tab) { st.tab = t.dataset.tab; return render(); }

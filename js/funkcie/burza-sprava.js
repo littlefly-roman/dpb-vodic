@@ -28,6 +28,8 @@
     odstranena_z_dat: "Odobratá z Burzy – zmizla z dát (obsadená inou cestou)",
     zakaz_skryvania: "Výpravcovi zakázané skrývanie",
     povolenie_skryvania: "Výpravcovi povolené skrývanie",
+    zakaz_vsetkych_stredisk: "Výpravca vidí len svoje stredisko",
+    povolenie_vsetkych_stredisk: "Výpravca smie vidieť všetky strediská",
   };
 
   function jeVyprava(u) { return uroven(u) >= 1; }       // výpravca a vyššie
@@ -42,7 +44,17 @@
     });
     return z;
   }
+  /* Strediská: vyššia úroveň môže výpravcovi obmedziť zobrazenie len na jeho stredisko; predvolene vidí všetky a filtruje si ich sám. */
+  function strediskaObmedzene(log) {
+    var z = false;
+    log.slice().sort(function (a, b) { return a.cas - b.cas || String(a.id).localeCompare(String(b.id)); }).forEach(function (e) {
+      if (e.typ === "zakaz_vsetkych_stredisk") z = true;
+      else if (e.typ === "povolenie_vsetkych_stredisk") z = false;
+    });
+    return z;
+  }
   function smie(typ, pouzivatel, log) {
+    if (typ === "zakaz_vsetkych_stredisk" || typ === "povolenie_vsetkych_stredisk") return jeNadVyprava(pouzivatel);
     if (typ === "zverejnena" || typ === "skryta") return jeNadVyprava(pouzivatel) || (jeVyprava(pouzivatel) && !skryvanieZakazane(log));
     if (typ === "v_rieseni" || typ === "schvalena" || typ === "zamietnuta") return jeVyprava(pouzivatel);
     if (typ === "rezervacia_zanikla") return jeVyprava(pouzivatel) || (!!pouzivatel && pouzivatel.rola === "system");
@@ -161,6 +173,6 @@
     return nove.filter(Boolean);
   }
 
-  var api = { ROLE: ROLE, NAZVY_ROL: NAZVY_ROL, uroven: uroven, TEXT: TEXT, vytvor: vytvor, smie: smie, skryvanieZakazane: skryvanieZakazane, stavSluzby: stavSluzby, stavRezervacii: stavRezervacii, zoradene: zoradene, historia: historia, zosuladSData: zosuladSData };
+  var api = { ROLE: ROLE, NAZVY_ROL: NAZVY_ROL, uroven: uroven, TEXT: TEXT, vytvor: vytvor, smie: smie, skryvanieZakazane: skryvanieZakazane, strediskaObmedzene: strediskaObmedzene, stavSluzby: stavSluzby, stavRezervacii: stavRezervacii, zoradene: zoradene, historia: historia, zosuladSData: zosuladSData };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.DpbBurzaSprava = api;
 })(typeof self !== "undefined" ? self : this);
