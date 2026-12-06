@@ -293,7 +293,7 @@
     var h = '<p class="vpr-h">' + esc(Z.TYPY[z.typ] || z.typ) + " · " + esc(z.vodic.meno) + "</p>";
     h += '<div class="vpr-pole"><span class="vpr-muted">Deň</span> ' + denTxt(z) + '</div><div class="vpr-pole"><span class="vpr-muted">Rieši</span> ' + KDE[z.kde] + "</div>" + poliaHtml(z);
     if (z.vybavena || Z.skrytaPreRolu(st.rola, z)) h += '<p class="vpr-typ">Stav: ' + esc(Z.textStavu(z)) + "</p>";
-    else if (smie && z.typ === "zmena_stavu" && st.rola === "vypravca") h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="odovzdana">Zapísať neurčenú neprítomnosť</button></div><p class="vpr-muted">Dovolenku, PN ani OČR výpravca neurčuje. Žiadosť sa zmení na neurčenú neprítomnosť a odovzdá operátorovi.</p>';
+    else if (smie && z.typ === "zmena_stavu" && st.rola === "vypravca") h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="odovzdana">Zapísať neurčenú neprítomnosť</button>' + (Z.vypravcaMozeZamietnut({ detail: { polia: z.polia } }) ? ' <button class="vpr-btn no" data-zakcia="zamietnuta">Zamietnuť</button>' : "") + '</div><p class="vpr-muted">Výpravca stav neurčuje: dovolenku, voľno, PN ani OČR. Žiadosť sa eviduje ako neurčená neprítomnosť a odovzdá operátorovi. Dovolenku a voľno môže výpravca aj zamietnuť.</p>';
     else if (smie) h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="vyhovena">Vyhovieť</button> <button class="vpr-btn no" data-zakcia="zamietnuta">Zamietnuť</button></div>';
     else h += '<p class="vpr-muted" style="margin-top:12px">Túto žiadosť rieši: ' + KDE[z.kde] + ". Ty ju len vidíš.</p>";
     if (!z.vybavena && !Z.skrytaPreRolu(st.rola, z)) h += htmlVhodneK(z);
@@ -342,6 +342,7 @@
       '<button class="vpr-btn" id="hraZmizne">Vybraná služba zmizne z dát</button>' +
       '<button class="vpr-btn" id="hraZakaz">Zakázať/povoliť skrývanie výpravcovi</button>' +
       '<select class="vpr-sel" id="hraZTyp">' + Object.keys(Z.TYPY).map(function (k) { return '<option value="' + k + '">Žiadosť: ' + Z.TYPY[k] + "</option>"; }).join("") + "</select>" +
+      '<select class="vpr-sel" id="hraZStav"><option value="dovolenka">stav: Dovolenka</option><option value="volno">stav: Voľno</option><option value="pn">stav: PN</option><option value="ocr">stav: OČR</option><option value="lekar">stav: Lekár</option></select>' +
       '<select class="vpr-sel" id="hraZDen"><option value="-4">na deň pred 4 dňami</option><option value="-1">na včera</option><option value="0">na dnes</option><option value="1" selected>na zajtra</option><option value="3">na pozajtra+1</option><option value="20">o 20 dní (mimo dispečingu)</option></select>' +
       '<button class="vpr-btn" id="hraZ">Vodič pošle žiadosť</button>' +
       '<button class="vpr-btn" id="hraStred">Obmedziť/povoliť výpravcovi všetky strediská</button>' +
@@ -395,7 +396,7 @@
       var typ = q("hraZTyp").value, off = parseInt(q("hraZDen").value, 10), v = vodic(), den = Z.iso(Date.now() + off * 86400000), polia = {};
       if (typ === "sluzba") polia = { chcem: "ranná, ukončenie do 14:00", chcemS: { kedy: "ranna", ukoncenieDo: 840 } };
       else if (typ === "zmena_sluzby") polia = { terajsia: "3/26 14:16–18:47", chcem: "poobedná", nechcem: "ranná", chcemS: { kedy: "poobedna" }, nechcemS: { kedy: "ranna" } };
-      else if (typ === "zmena_stavu") polia = { stav: "Dovolenka", od: den, "do": Z.iso(Date.now() + (off + 2) * 86400000) };
+      else if (typ === "zmena_stavu") polia = { stav: q("hraZStav").selectedOptions[0].textContent, kod: q("hraZStav").value, od: den, "do": Z.iso(Date.now() + (off + 2) * 86400000) };
       else polia = { text: "Prosím o prezvonenie." };
       var r = Z.vytvor(st.zlog, "z" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), "prijata", v, { typ: typ, den: den, denDo: typ === "zmena_stavu" ? polia["do"] : den, polia: polia, poznamka: "" }, null);
       zapisZ(r.zaznam).then(function () {

@@ -73,7 +73,7 @@
         if (s.odovzdana) return { ok: false, dovod: "Už je odovzdaná operátorovi" };
         if (!(osoba && osoba.rola === "vypravca" && kde === "vypravca")) return { ok: false, dovod: "Neurčenú neprítomnosť zapisuje výpravca" };
       } else if (typ === "vyhovena" || typ === "zamietnuta") {
-        if (zmenaStavu && osoba && osoba.rola === "vypravca") return { ok: false, dovod: "Výpravca zmenu stavu nevybavuje, zapíše neurčenú neprítomnosť a odovzdá ju operátorovi" };
+        if (zmenaStavu && osoba && osoba.rola === "vypravca" && !(typ === "zamietnuta" && vypravcaMozeZamietnut(s.prijata))) return { ok: false, dovod: "Výpravca zmenu stavu nevybavuje, zapíše neurčenú neprítomnosť a odovzdá ju operátorovi (zamietnuť môže len dovolenku a voľno)" };
         if (typ === "vyhovena" && zmenaStavu && !(detail && detail.stavKod)) return { ok: false, dovod: "Pri zmene stavu treba určiť neprítomnosť" };
         if (!smieRiesit(osoba && osoba.rola, kde)) return { ok: false, dovod: "Túto žiadosť nemáš právo vybaviť" + (kde === "operator" ? " (deň mimo dispečingu rieši operátor dopravy a hlavný výpravca)" : " (deň v dispečingu rieši výpravca)") };
       }
@@ -82,10 +82,12 @@
     return { ok: true, zaznam: { id: noveId(), sluzba: id, typ: typ, kto: kto, cas: cas || Date.now(), detail: detail || {} } };
   }
 
+  /* druhy stavu v appke vodiča: dovolenka, volno, lekar, sprievod, pn, ocr, ine – výpravca smie zamietnuť len dovolenku a voľno */
+  function vypravcaMozeZamietnut(prijata) { var k = prijata && prijata.detail && prijata.detail.polia && prijata.detail.polia.kod; return k === "dovolenka" || k === "volno"; }
   /* Výpravca nikdy nedáva dovolenku, PN, OČR ani iný stav: pri zmene stavu zapíše len neurčenú neprítomnosť a odovzdá ju
      operátorovi (ten od vodiča vyžiada ospravedlnenie a určí skutočný stav). */
   function textStavu(z) { return z.stav === "odovzdana" ? "Neurčená neprítomnosť – u operátora" : TEXT[z.stav]; }
   function popisVyhovenia(typ, rola) { return typ === "zmena_stavu" && rola === "vypravca" ? "Zapísať neurčenú neprítomnosť" : "Vyhovieť"; }
 
-  return { vidiZ: vidiZ, skrytaPreRolu: skrytaPreRolu, textStavu: textStavu, popisVyhovenia: popisVyhovenia, TYPY: TYPY, TEXT: TEXT, iso: iso, termin6: termin6, kdeRiesi: kdeRiesi, vidi: vidi, smieRiesit: smieRiesit, stav: stav, zoznam: zoznam, predvolene: predvolene, vytvor: vytvor };
+  return { vypravcaMozeZamietnut: vypravcaMozeZamietnut, vidiZ: vidiZ, skrytaPreRolu: skrytaPreRolu, textStavu: textStavu, popisVyhovenia: popisVyhovenia, TYPY: TYPY, TEXT: TEXT, iso: iso, termin6: termin6, kdeRiesi: kdeRiesi, vidi: vidi, smieRiesit: smieRiesit, stav: stav, zoznam: zoznam, predvolene: predvolene, vytvor: vytvor };
 });

@@ -34,7 +34,13 @@ const vyp = { cislo: "1", meno: "Výpravca", rola: "vypravca" }, op = { cislo: "
 ok(!Z.vytvor(log, "z2", "vyhovena", vyp, {}, teraz, "operator").ok, "výpravca nevybaví S žiadosť");
 ok(!Z.vytvor(log, "z1", "vyhovena", op, {}, teraz, "vypravca").ok, "operátor nevybaví D žiadosť");
 ok(!Z.vytvor(log, "z1", "vyhovena", vyp, {}, teraz, "vypravca").ok, "výpravca nevybaví zmenu stavu");
-ok(!Z.vytvor(log, "z1", "zamietnuta", vyp, {}, teraz, "vypravca").ok, "výpravca ani nezamietne zmenu stavu");
+ok(!Z.vytvor(log, "z1", "zamietnuta", vyp, {}, teraz, "vypravca").ok, "výpravca nezamietne zmenu stavu, ktorá nie je dovolenka ani voľno");
+{ let l2 = [Z.vytvor([], "zd", "prijata", vod, { typ: "zmena_stavu", den: "2026-12-08", polia: { kod: "dovolenka" } }, teraz).zaznam, Z.vytvor([], "zv", "prijata", vod, { typ: "zmena_stavu", den: "2026-12-08", polia: { kod: "volno" } }, teraz).zaznam, Z.vytvor([], "zp", "prijata", vod, { typ: "zmena_stavu", den: "2026-12-08", polia: { kod: "pn" } }, teraz).zaznam];
+  ok(Z.vytvor(l2, "zd", "zamietnuta", vyp, {}, teraz, "vypravca").ok, "výpravca zamietne dovolenku");
+  ok(Z.vytvor(l2, "zv", "zamietnuta", vyp, {}, teraz, "vypravca").ok, "výpravca zamietne voľno");
+  ok(!Z.vytvor(l2, "zp", "zamietnuta", vyp, {}, teraz, "vypravca").ok, "výpravca nezamietne PN");
+  ok(!Z.vytvor(l2, "zd", "vyhovena", vyp, { stavKod: "1" }, teraz, "vypravca").ok, "výpravca dovolenku nepovolí");
+  ok(Z.vytvor(l2, "zp", "odovzdana", vyp, {}, teraz, "vypravca").ok, "PN výpravca eviduje (odovzdá)"); }
 ok(!Z.vytvor(log, "z3", "odovzdana", vyp, {}, teraz, "vypravca").ok, "odovzdať sa dá len zmena stavu");
 ok(!Z.vytvor(log, "z1", "odovzdana", op, {}, teraz, "operator").ok, "odovzdáva výpravca");
 r = Z.vytvor(log, "z1", "odovzdana", vyp, {}, teraz, "vypravca"); ok(r.ok, "výpravca odovzdá"); log.push(r.zaznam);
