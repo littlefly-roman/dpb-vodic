@@ -159,25 +159,28 @@
     return h;
   }
 
+  /* jeden vodič: null = službu by nedostal ponúknutú, inak { rid, meno, tr, pozn } (pozn = skrátený odpočinok) */
+  function kontrolaVodica(d, s, models) {
+    var O = window.DpbOdpocinok, D = window.DPBData;
+    if (/^\d+\s*[A-Za-z]$/.test(d.meno.trim())) return null; // zástupné záznamy („10 A“, „2 A“…), nie skutoční vodiči
+    var tr = D.getTrakciaKod ? D.getTrakciaKod(d.rid) : null;
+    if (tr && s.trakcia && tr !== s.trakcia) return null;
+    var r = O.skontroluj(O.praceVodica(models, d.rid), { od: O.abs(s.dateKey, s.odMin), do: O.abs(s.dateKey, s.doMin) });
+    if (!r.ok) return null;
+    var pozn = "";
+    if (r.skrateny) {
+      var f = function (m) { return Math.floor(m / 60) + ":" + d2(Math.round(m % 60)) + " h"; };
+      var pred = r.skrateny.pred !== Infinity && r.skrateny.pred < O.DEN_OK ? "pred službou " + f(r.skrateny.pred) : "", po = r.skrateny.po !== Infinity && r.skrateny.po < O.DEN_OK ? "po službe " + f(r.skrateny.po) : "";
+      pozn = "skrátený odpočinok: " + [pred, po].filter(Boolean).join(", ");
+    }
+    return { rid: d.rid, meno: d.meno, tr: tr || "", pozn: pozn };
+  }
   /* vodiči, ktorým by dashboard túto službu ponúkol: rovnaká trakcia + povinný odpočinok (rovnaké kritérium ako v Burze vodiča) */
   function vhodniVodici(s) {
     var O = window.DpbOdpocinok, D = window.DPBData, out = [];
     if (!O || !D || !D.getDrivers || !s.dateKey || !/^\d{4}-/.test(s.dateKey)) return null;
     var models = window.RAW && window.RAW.models;
-    D.getDrivers().forEach(function (d) {
-      if (/^\d+\s*[A-Za-z]$/.test(d.meno.trim())) return; // zástupné záznamy („10 A“, „2 A“…), nie skutoční vodiči
-      var tr = D.getTrakciaKod ? D.getTrakciaKod(d.rid) : null;
-      if (tr && s.trakcia && tr !== s.trakcia) return;
-      var r = O.skontroluj(O.praceVodica(models, d.rid), { od: O.abs(s.dateKey, s.odMin), do: O.abs(s.dateKey, s.doMin) });
-      if (!r.ok) return;
-      var pozn = "";
-      if (r.skrateny) {
-        var f = function (m) { return Math.floor(m / 60) + ":" + d2(Math.round(m % 60)) + " h"; };
-        var pred = r.skrateny.pred !== Infinity && r.skrateny.pred < O.DEN_OK ? "pred službou " + f(r.skrateny.pred) : "", po = r.skrateny.po !== Infinity && r.skrateny.po < O.DEN_OK ? "po službe " + f(r.skrateny.po) : "";
-        pozn = "skrátený odpočinok: " + [pred, po].filter(Boolean).join(", ");
-      }
-      out.push({ rid: d.rid, meno: d.meno, tr: tr || "", pozn: pozn });
-    });
+    D.getDrivers().forEach(function (d) { var k = kontrolaVodica(d, s, models); if (k) out.push(k); });
     out.sort(function (a, b) { return (a.pozn ? 1 : 0) - (b.pozn ? 1 : 0) || a.meno.localeCompare(b.meno, "sk"); });
     return out;
   }
@@ -237,9 +240,35 @@
   }
   function poliaHtml(z) {
     var h = "";
-    Object.keys(z.polia).forEach(function (k) { if (z.polia[k] === "" || z.polia[k] == null) return; h += '<div class="vpr-pole"><span class="vpr-muted">' + esc(POLIA[k] || k) + "</span> " + esc((k === "od" || k === "do") && /^\d{4}-\d\d-\d\d$/.test(z.polia[k]) ? datum(denMs(z.polia[k])) : z.polia[k]) + "</div>"; });
+    Object.keys(z.polia).forEach(function (k) { if (k === "chcemS" || k === "nechcemS" || z.polia[k] === "" || z.polia[k] == null) return; h += '<div class="vpr-pole"><span class="vpr-muted">' + esc(POLIA[k] || k) + "</span> " + esc((k === "od" || k === "do") && /^\d{4}-\d\d-\d\d$/.test(z.polia[k]) ? datum(denMs(z.polia[k])) : z.polia[k]) + "</div>"; });
     if (z.poznamka) h += '<div class="vpr-pole"><span class="vpr-muted">Poznámka vodiča</span> ' + esc(z.poznamka) + "</div>";
     return h || '<div class="vpr-muted">Bez ďalších údajov.</div>';
+  }
+  /* Vhodné služby z Burzy k žiadosti o službu / zmenu služby: len ponuka pre výpravcu, nič sa nepridelí.
+     Zhoda: ten istý deň, služba je v Burze viditeľná a voľná, vyhovuje „chcem / nechcem“ (ranná = nástup pred 10:00, poobedná = nástup od 10:00;
+     nástup po, ukončenie do) a vodič ju podľa trakcie a odpočinku smie dostať (ak ho poznáme z dát). */
+  function vhodneSluzby(z) {
+    if (z.typ !== "sluzba" && z.typ !== "zmena_sluzby") return [];
+    var ch = z.polia.chcemS || {}, nch = z.polia.nechcemS || {}, d = null, models = window.RAW && window.RAW.models;
+    if (window.DPBData && DPBData.getDrivers && st.dniD) d = DPBData.getDrivers().filter(function (x) { return String(x.rid) === String(z.vodic.cislo); })[0] || null;
+    var kedy = function (s) { return s.odMin < 600 ? "ranna" : "poobedna"; };
+    return B.zoradene(st.sluzby, st.log, "vyprava").filter(function (r) {
+      var s = r.sluzba;
+      if (Z.iso(s.startMs) !== z.den || !r.stav.viditelna || r.stav.stav === "vybavena") return false;
+      if (ch.kedy && kedy(s) !== ch.kedy) return false;
+      if (ch.nastupPo != null && s.odMin < ch.nastupPo) return false;
+      if (ch.ukoncenieDo != null && s.doMin > ch.ukoncenieDo) return false;
+      if (nch.kedy && kedy(s) === nch.kedy) return false;
+      if (d && !kontrolaVodica(d, s, models)) return false;
+      return true;
+    }).map(function (r) { return r.sluzba; });
+  }
+  function htmlVhodneK(z) {
+    var l = vhodneSluzby(z);
+    var h = '<p class="vpr-typ">Vhodné voľné služby z Burzy</p>';
+    if (!l.length) return h + '<div class="vpr-muted">Pre tento deň nie je v Burze žiadna vhodná voľná služba.</div>';
+    h += '<div class="vpr-muted" style="margin-bottom:6px">Len upozornenie a ponuka – nič sa nepridelí automaticky. Klikni na službu, ak ju chceš otvoriť v Burze.</div>';
+    return h + l.map(function (s) { return '<div class="vpr-hist vpr-pon" data-pon="' + esc(s.id) + '"><b>' + esc(s.nazov) + '</b><span class="vpr-muted">' + hhmm(s.odMin) + "–" + hhmm(s.doMin) + " · " + esc(s.podnazov) + "</span></div>"; }).join("");
   }
   function htmlZiadosti() {
     var l = zRadene(), vsetko = zViditelne(), f = st.zf;
@@ -252,7 +281,7 @@
       '<button class="vpr-btn" id="zfReset">Reset filtrov</button><span class="vpr-muted">' + l.length + " z " + vsetko.length + ' žiadostí</span></div>' +
       '<div class="vpr-scroll"><table class="vpr-table"><tr>' + th("den", "Deň") + th("typ", "Typ") + th("vodic", "Vodič") + th("odoslana", "Odoslaná") + th("kde", "Rieši") + th("stav", "Stav") + "</tr>" +
       (l.length ? l.map(function (z) {
-        return '<tr class="' + (z.id === st.zsel ? "sel" : "") + '" data-zid="' + esc(z.id) + '"><td class="vpr-big">' + denTxt(z) + "</td><td>" + esc(Z.TYPY[z.typ] || z.typ) + "</td><td>" + esc(z.vodic.meno) + ' <span class="vpr-muted">' + esc(z.vodic.cislo) + "</span></td><td>" + cas(z.odoslana) + '</td><td class="vpr-muted">' + (z.kde === "vypravca" ? "výpravca" : "operátor") + '</td><td class="vpr-muted">' + esc(Z.textStavu(z)) + "</td></tr>";
+        return '<tr class="' + (z.id === st.zsel ? "sel" : "") + '" data-zid="' + esc(z.id) + '"><td class="vpr-big">' + denTxt(z) + "</td><td>" + esc(Z.TYPY[z.typ] || z.typ) + "</td><td>" + esc(z.vodic.meno) + ' <span class="vpr-muted">' + esc(z.vodic.cislo) + "</span></td><td>" + cas(z.odoslana) + '</td><td class="vpr-muted">' + (z.kde === "vypravca" ? "výpravca" : "operátor") + '</td><td class="vpr-muted">' + esc(Z.textStavu(z)) + (!z.vybavena && !Z.skrytaPreRolu(st.rola, z) && vhodneSluzby(z).length ? ' <span class="vpr-pill">' + vhodneSluzby(z).length + " vhodné</span>" : "") + "</td></tr>";
       }).join("") : '<tr><td colspan="6" class="vpr-muted">Žiadne žiadosti.</td></tr>') +
       '</table></div><p class="vpr-muted" style="margin:10px 0 0">Predvolene: nevybavené od najbližšieho dňa. Vybavené sú skryté, ale ostávajú v evidencii (Zobraziť vybavené).</p></div>';
     var z = l.filter(function (x) { return x.id === st.zsel; })[0];
@@ -267,6 +296,7 @@
     else if (smie && z.typ === "zmena_stavu" && st.rola === "vypravca") h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="odovzdana">Zapísať neurčenú neprítomnosť</button></div><p class="vpr-muted">Dovolenku, PN ani OČR výpravca neurčuje. Žiadosť sa zmení na neurčenú neprítomnosť a odovzdá operátorovi.</p>';
     else if (smie) h += '<div class="vpr-bar" style="margin-top:12px"><button class="vpr-btn pri" data-zakcia="vyhovena">Vyhovieť</button> <button class="vpr-btn no" data-zakcia="zamietnuta">Zamietnuť</button></div>';
     else h += '<p class="vpr-muted" style="margin-top:12px">Túto žiadosť rieši: ' + KDE[z.kde] + ". Ty ju len vidíš.</p>";
+    if (!z.vybavena && !Z.skrytaPreRolu(st.rola, z)) h += htmlVhodneK(z);
     h += '<p class="vpr-typ">História</p>' + z.historia.slice().reverse().map(function (e) {
       var d = e.detail || {};
       return '<div class="vpr-hist"><span class="vpr-muted">' + cas(e.cas) + "</span><div>" + esc(Z.TEXT[e.typ] || e.typ) + '<div class="vpr-muted">' + esc(e.kto.meno || "") + (e.kto.cislo ? " (" + esc(e.kto.cislo) + ")" : "") + "</div>" + (d.stavNazov ? '<div class="vpr-pozn">Určená neprítomnosť: ' + esc(d.stavNazov) + "</div>" : "") + (d.poznamka && e.typ !== "prijata" ? '<div class="vpr-pozn">Poznámka: ' + esc(d.poznamka) + "</div>" : "") + "</div></div>";
@@ -363,12 +393,16 @@
     };
     q("hraZ").onclick = function () {
       var typ = q("hraZTyp").value, off = parseInt(q("hraZDen").value, 10), v = vodic(), den = Z.iso(Date.now() + off * 86400000), polia = {};
-      if (typ === "sluzba") polia = { chcem: "ranná, ukončenie do 14:00", nechcem: "" };
-      else if (typ === "zmena_sluzby") polia = { terajsia: "3/26 14:16–18:47", chcem: "poobedná", nechcem: "ranná" };
+      if (typ === "sluzba") polia = { chcem: "ranná, ukončenie do 14:00", chcemS: { kedy: "ranna", ukoncenieDo: 840 } };
+      else if (typ === "zmena_sluzby") polia = { terajsia: "3/26 14:16–18:47", chcem: "poobedná", nechcem: "ranná", chcemS: { kedy: "poobedna" }, nechcemS: { kedy: "ranna" } };
       else if (typ === "zmena_stavu") polia = { stav: "Dovolenka", od: den, "do": Z.iso(Date.now() + (off + 2) * 86400000) };
       else polia = { text: "Prosím o prezvonenie." };
       var r = Z.vytvor(st.zlog, "z" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), "prijata", v, { typ: typ, den: den, denDo: typ === "zmena_stavu" ? polia["do"] : den, polia: polia, poznamka: "" }, null);
-      zapisZ(r.zaznam).then(function () { st.tab = "ziadosti"; render(); toast("Žiadosť od " + v.meno + " odoslaná"); });
+      zapisZ(r.zaznam).then(function () {
+        st.tab = "ziadosti"; st.zsel = r.zaznam.sluzba; render();
+        var zz = zoznamZ().filter(function (x) { return x.id === r.zaznam.sluzba; })[0], n = zz ? vhodneSluzby(zz).length : 0;
+        toast("Žiadosť od " + v.meno + " odoslaná" + (zz && (zz.typ === "sluzba" || zz.typ === "zmena_sluzby") ? (n ? " · v Burze " + (n === 1 ? "je 1 vhodná služba" : n < 5 ? "sú " + n + " vhodné služby" : "je " + n + " vhodných služieb") : " · v Burze nie je vhodná služba") : ""));
+      });
     };
     q("hraStred").onclick = function () { udalost("*", B.strediskaObmedzene(st.log) ? "povolenie_vsetkych_stredisk" : "zakaz_vsetkych_stredisk", kto()).then(render); };
     q("hraMoje").onchange = function () { st.mojeStredisko = this.value; try { localStorage.setItem("dpb_vypravca_moje", this.value); } catch (e) {} render(); };
@@ -471,6 +505,8 @@
     if (e.target.id === "zfReset") { st.zf = { typ: "", vybavene: false, hladaj: "" }; st.zsort = null; return render(); }
     var zs = e.target.closest && e.target.closest("[data-zsort]");
     if (zs) { var k = zs.dataset.zsort; st.zsort = st.zsort && st.zsort.k === k ? { k: k, d: -st.zsort.d } : { k: k, d: 1 }; return render(); }
+    var po = e.target.closest && e.target.closest("[data-pon]");
+    if (po) { st.tab = "volne"; st.sel = po.dataset.pon; st.dni = 0; return render(); }
     var zr = e.target.closest && e.target.closest("[data-zid]");
     if (zr) { st.zsel = zr.dataset.zid; return render(); }
     var za = e.target.closest && e.target.closest("[data-zakcia]");

@@ -81,3 +81,6 @@
 .vpr-hist { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border, #e3e7ee); }
 .vpr-hist > .vpr-muted { flex: none; width: 8.2em; }
 input.vpr-sel { min-width: 11em; }
+.vpr-pon { cursor: pointer; flex-direction: column; gap: 2px; border-radius: 8px; padding: 8px; }
+.vpr-pon:hover { background: var(--bg, #eef1f6); }
+.vpr-pill { display: inline-block; background: var(--text-1); color: var(--surface); border-radius: 999px; padding: 1px 8px; font-size: 0.75rem; font-weight: 700; }
