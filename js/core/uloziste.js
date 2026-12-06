@@ -7,7 +7,7 @@
    Zbierky: "burza_dennik". */
 (function (root) {
   "use strict";
-  var DB = "dpb_vyprava", VERZIA = 1, ZBIERKY = ["burza_dennik"];
+  var DB = "dpb_vyprava", VERZIA = 2, ZBIERKY = ["burza_dennik", "ziadosti_dennik"];
   var _db = null;
   /* Iný názov databázy (napr. pre skutočné dáta oddelene od vzorových); volať pred prvým zápisom/čítaním. */
   function pouzi(nazov) { if (nazov !== DB) { DB = nazov; _db = null; } }

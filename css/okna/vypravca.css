@@ -75,3 +75,9 @@
 .vpr-podtab.on { background: var(--text-1); color: var(--surface); border-color: var(--text-1); }
 .vpr-dep { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--border, #cbd2dc); border-radius: 999px; font-weight: 600; cursor: pointer; }
 .vpr-dep input { margin: 0; }
+.vpr-zs { cursor: pointer; user-select: none; }
+.vpr-pole { margin: 4px 0; }
+.vpr-pole .vpr-muted { display: inline-block; min-width: 9em; }
+.vpr-hist { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border, #e3e7ee); }
+.vpr-hist > .vpr-muted { flex: none; width: 8.2em; }
+input.vpr-sel { min-width: 11em; }
