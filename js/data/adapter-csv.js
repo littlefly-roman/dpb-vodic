@@ -96,7 +96,7 @@
               var n = cleanName(r.RIDIC_JMENO || "", r.RIDIC_PRIJMENI || "");
               if (n && n !== "1 A") names[cid] = n;
               // priezvisko zvlášť (výpravca zoraďuje a zobrazuje „Priezvisko Meno“)
-              var pz = String(r.RIDIC_PRIJMENI || "").trim(), jm = String(r.RIDIC_JMENO || "").trim();
+              var pz = cleanName("", r.RIDIC_PRIJMENI || ""), jm = cleanName(r.RIDIC_JMENO || "", "");
               if (pz) { window.DpbMenaDvojica = window.DpbMenaDvojica || {}; if (!window.DpbMenaDvojica[cid]) window.DpbMenaDvojica[cid] = { priezvisko: pz, meno: jm }; }
             }
             // stredisko a pracovný pomer vodiča (pre PRAVA.csv), ak ich export obsahuje
@@ -105,6 +105,9 @@
               window.DpbPracPomer = window.DpbPracPomer || {};
               if (r.RIDIC_STREDISKO) window.DpbStredisko[cid] = String(r.RIDIC_STREDISKO).trim();
               if (r.RIDIC_PP) window.DpbPracPomer[cid] = String(r.RIDIC_PP).trim();
+              // druh pomeru (S_PRACPOM.TYPPRACPOMERUTX: HPP/KPČ…) a trvanie pomeru (ZACATEKPP, KONECPP) – ak ich export obsahuje
+              window.DpbPPInfo = window.DpbPPInfo || {};
+              if (r.RIDIC_TYPPP || r.RIDIC_PPOD || r.RIDIC_PPDO) window.DpbPPInfo[cid] = { typ: String(r.RIDIC_TYPPP || "").trim(), od: String(r.RIDIC_PPOD || "").substring(0, 10), "do": String(r.RIDIC_PPDO || "").substring(0, 10) };
               // týždenný úväzok v hodinách (S_PRACPOM.UKALEND); bez neho sa berie 37,5
               window.DpbUvazok = window.DpbUvazok || {};
               var uv = parseFloat(String(r.UVAZOK || "").replace(",", "."));

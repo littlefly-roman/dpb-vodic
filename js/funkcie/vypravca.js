@@ -163,6 +163,8 @@
   function kontrolaVodica(d, s, models) {
     var O = window.DpbOdpocinok, D = window.DPBData;
     if (/^\d+\s*[A-Za-z]$/.test(d.meno.trim())) return null; // zástupné záznamy („10 A“, „2 A“…), nie skutoční vodiči
+    var pp = (window.DpbPPInfo || {})[d.rid]; // pracovný pomer musí v deň služby trvať
+    if (pp && ((pp.od && s.dateKey < pp.od) || (pp["do"] && s.dateKey > pp["do"]))) return null;
     var tr = D.getTrakciaKod ? D.getTrakciaKod(d.rid) : null;
     if (tr && s.trakcia && tr !== s.trakcia) return null;
     // neprítomnosť v ten deň (dovolenka, PN…) = nevhodný; „voľno“ nie je neprítomnosť
@@ -177,7 +179,7 @@
       pozn = "skrátený odpočinok: " + [pred, po].filter(Boolean).join(", ");
     }
     var dv = (window.DpbMenaDvojica || {})[d.rid], tk = d.meno.trim().split(/\s+/), pz = dv ? dv.priezvisko : tk[tk.length - 1], jm = dv ? dv.meno : tk.slice(0, -1).join(" ");
-    return { rid: d.rid, meno: (pz + " " + jm).trim(), priez: pz, tr: tr || "", pozn: pozn };
+    return { rid: d.rid, meno: (pz + " " + jm).trim(), priez: pz, tr: tr || "", typ: pp ? pp.typ : "", pozn: pozn };
   }
   /* vodiči, ktorým by dashboard túto službu ponúkol: rovnaká trakcia + povinný odpočinok (rovnaké kritérium ako v Burze vodiča) */
   function vhodniVodici(s) {
