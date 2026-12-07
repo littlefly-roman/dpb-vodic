@@ -89,6 +89,14 @@
           // Čistenie riadkov (najnovšie verzie, zastarané pozostatky) – js/data/cisti-riadky.js
           rows = window.DpbCistiRiadky.cisti(rows);
 
+          // pracovný pomer vodiča trvá v daný deň (bez údajov v exporte = áno); bez dňa = dnes
+          window.DpbPPVDen = function (cid, den) {
+            var a = (window.DpbPPInfo || {})[cid];
+            if (!a || !a.length) return null;
+            if (!den) { var n = new Date(); den = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
+            return a.filter(function (x) { return (!x.od || den >= x.od) && (!x.do || den <= x.do); })[0] || false;
+          };
+          window.DpbAktivnyPP = function (cid, den) { return window.DpbPPVDen(cid, den) !== false; };
           var names = {};
           rows.forEach(function (r) {
             var cid = r.RIDIC_CISLO;
@@ -107,11 +115,10 @@
               if (r.RIDIC_PP) window.DpbPracPomer[cid] = String(r.RIDIC_PP).trim();
               // druh pomeru (S_PRACPOM.TYPPRACPOMERUTX: HPP/KPČ…) a trvanie pomeru (ZACATEKPP, KONECPP) – ak ich export obsahuje
               window.DpbPPInfo = window.DpbPPInfo || {};
-              if (r.RIDIC_TYPPP || r.RIDIC_PPOD || r.RIDIC_PPDO) window.DpbPPInfo[cid] = { typ: String(r.RIDIC_TYPPP || "").trim(), od: String(r.RIDIC_PPOD || "").substring(0, 10), "do": String(r.RIDIC_PPDO || "").substring(0, 10) };
-              // týždenný úväzok v hodinách (S_PRACPOM.UKALEND); bez neho sa berie 37,5
-              window.DpbUvazok = window.DpbUvazok || {};
-              var uv = parseFloat(String(r.UVAZOK || "").replace(",", "."));
-              if (uv > 0 && uv <= 40) window.DpbUvazok[cid] = uv;
+              if (r.RIDIC_TYPPP || r.RIDIC_PPOD || r.RIDIC_PPDO) {
+                var lst = window.DpbPPInfo[cid] = window.DpbPPInfo[cid] || [], ppk = String(r.RIDIC_PP || "").trim();
+                if (!lst.some(function (x) { return x.pp === ppk; })) lst.push({ pp: ppk, typ: String(r.RIDIC_TYPPP || "").trim(), od: String(r.RIDIC_PPOD || "").substring(0, 10), "do": String(r.RIDIC_PPDO || "").substring(0, 10) });
+              }
             }
           });
 

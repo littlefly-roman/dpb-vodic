@@ -163,8 +163,8 @@
   function kontrolaVodica(d, s, models) {
     var O = window.DpbOdpocinok, D = window.DPBData;
     if (/^\d+\s*[A-Za-z]$/.test(d.meno.trim())) return null; // zástupné záznamy („10 A“, „2 A“…), nie skutoční vodiči
-    var pp = (window.DpbPPInfo || {})[d.rid]; // pracovný pomer musí v deň služby trvať
-    if (pp && ((pp.od && s.dateKey < pp.od) || (pp["do"] && s.dateKey > pp["do"]))) return null;
+    var pp = window.DpbPPVDen ? window.DpbPPVDen(d.rid, s.dateKey) : null; // pracovný pomer musí v deň služby trvať
+    if (pp === false) return null;
     var tr = D.getTrakciaKod ? D.getTrakciaKod(d.rid) : null;
     if (tr && s.trakcia && tr !== s.trakcia) return null;
     // neprítomnosť v ten deň (dovolenka, PN…) = nevhodný; „voľno“ nie je neprítomnosť

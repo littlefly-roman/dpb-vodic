@@ -9,7 +9,7 @@
         // Populate driver select
         const sel = document.getElementById("loginDriverSel");
         DPBData.getDrivers()
-          .filter((d) => parseInt(d.rid) < 99000)
+          .filter((d) => parseInt(d.rid) < 99000 && (!window.DpbAktivnyPP || window.DpbAktivnyPP(d.rid)))
           .forEach((d) => {
             const o = document.createElement("option");
             o.value = d.rid;

@@ -23,7 +23,7 @@
             sel.innerHTML = '<option value="">— vyber vodiča —</option>';
             DPBData.getDrivers()
               .filter(function (d) {
-                return parseInt(d.rid) < 99000;
+                return parseInt(d.rid) < 99000 && (!window.DpbAktivnyPP || window.DpbAktivnyPP(d.rid));
               })
               .forEach(function (d) {
                 var o = document.createElement("option");

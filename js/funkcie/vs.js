@@ -66,7 +66,7 @@
       var q = bez(inp.value), slova = q.split(/\s+/).filter(Boolean);
       var vsetci = ((window.DPBData && DPBData.getDrivers && DPBData.getDrivers()) || []).filter(function (d) {
         var rid = String(d.rid);
-        return rid !== ja() && vybrani.indexOf(rid) < 0;
+        return rid !== ja() && vybrani.indexOf(rid) < 0 && (!window.DpbAktivnyPP || window.DpbAktivnyPP(rid));
       }).sort(function (a, b) { return String(a.meno).localeCompare(String(b.meno), "sk"); });
       var nalez = vsetci.filter(function (d) { var h = bez(d.meno + " " + d.rid); return slova.every(function (x) { return h.indexOf(x) >= 0; }); });
       zoz.innerHTML = "";
