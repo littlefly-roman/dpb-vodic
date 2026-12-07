@@ -122,6 +122,10 @@
                 var lst = window.DpbPPInfo[cid] = window.DpbPPInfo[cid] || [], ppk = String(r.RIDIC_PP || "").trim();
                 if (!lst.some(function (x) { return x.pp === ppk; })) lst.push({ pp: ppk, typ: String(r.RIDIC_TYPPP || "").trim(), od: String(r.RIDIC_PPOD || "").substring(0, 10), "do": String(r.RIDIC_PPDO || "").substring(0, 10), str: String(r.RIDIC_STREDISKO || "").trim() });
               }
+              // týždenný úväzok v hodinách (S_PRACPOM.UKALEND); platí hodnota z najnovšieho dňa; bez neho sa berie 37,5
+              window.DpbUvazok = window.DpbUvazok || {}; window.DpbUvazokDen = window.DpbUvazokDen || {};
+              var uv = parseFloat(String(r.UVAZOK || "").replace(",", ".")), dd = String(r.DATUM || "").substring(0, 10);
+              if (uv > 0 && uv <= 40 && (!window.DpbUvazokDen[cid] || dd >= window.DpbUvazokDen[cid])) { window.DpbUvazok[cid] = uv; window.DpbUvazokDen[cid] = dd; }
             }
           });
 
