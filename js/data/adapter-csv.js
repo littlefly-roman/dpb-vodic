@@ -95,6 +95,9 @@
             if (cid && !names[cid]) {
               var n = cleanName(r.RIDIC_JMENO || "", r.RIDIC_PRIJMENI || "");
               if (n && n !== "1 A") names[cid] = n;
+              // priezvisko zvlášť (výpravca zoraďuje a zobrazuje „Priezvisko Meno“)
+              var pz = String(r.RIDIC_PRIJMENI || "").trim(), jm = String(r.RIDIC_JMENO || "").trim();
+              if (pz) { window.DpbMenaDvojica = window.DpbMenaDvojica || {}; if (!window.DpbMenaDvojica[cid]) window.DpbMenaDvojica[cid] = { priezvisko: pz, meno: jm }; }
             }
             // stredisko a pracovný pomer vodiča (pre PRAVA.csv), ak ich export obsahuje
             if (cid) {

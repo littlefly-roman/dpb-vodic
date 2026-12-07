@@ -165,6 +165,9 @@
     if (/^\d+\s*[A-Za-z]$/.test(d.meno.trim())) return null; // zástupné záznamy („10 A“, „2 A“…), nie skutoční vodiči
     var tr = D.getTrakciaKod ? D.getTrakciaKod(d.rid) : null;
     if (tr && s.trakcia && tr !== s.trakcia) return null;
+    // neprítomnosť v ten deň (dovolenka, PN…) = nevhodný; „voľno“ nie je neprítomnosť
+    var dni = (models && models[d.rid]) || [];
+    for (var i = 0; i < dni.length; i++) if (dni[i] && dni[i].datum === s.dateKey && (dni[i].karty || []).some(function (k) { return k.vzor === "NEPRÍTOMNOSŤ"; })) return null;
     var r = O.skontroluj(O.praceVodica(models, d.rid), { od: O.abs(s.dateKey, s.odMin), do: O.abs(s.dateKey, s.doMin) });
     if (!r.ok) return null;
     var pozn = "";
@@ -173,7 +176,8 @@
       var pred = r.skrateny.pred !== Infinity && r.skrateny.pred < O.DEN_OK ? "pred službou " + f(r.skrateny.pred) : "", po = r.skrateny.po !== Infinity && r.skrateny.po < O.DEN_OK ? "po službe " + f(r.skrateny.po) : "";
       pozn = "skrátený odpočinok: " + [pred, po].filter(Boolean).join(", ");
     }
-    return { rid: d.rid, meno: d.meno, tr: tr || "", pozn: pozn };
+    var dv = (window.DpbMenaDvojica || {})[d.rid], tk = d.meno.trim().split(/\s+/), pz = dv ? dv.priezvisko : tk[tk.length - 1], jm = dv ? dv.meno : tk.slice(0, -1).join(" ");
+    return { rid: d.rid, meno: (pz + " " + jm).trim(), priez: pz, tr: tr || "", pozn: pozn };
   }
   /* vodiči, ktorým by dashboard túto službu ponúkol: rovnaká trakcia + povinný odpočinok (rovnaké kritérium ako v Burze vodiča) */
   function vhodniVodici(s) {
@@ -188,8 +192,8 @@
     var v = vhodniVodici(s);
     if (!v) return '<div class="vpr-muted">Vhodných vodičov vieme určiť len zo skutočných dát (hodinový export). Vo vzorových službách nie sú skutoční vodiči – prepni zdroj dát v paneli dole.</div>';
     var h = '<div class="vpr-muted" style="margin-bottom:8px">Tí, ktorým by sa služba v ich Burze ponúkla (rovnaká trakcia, povinný odpočinok). Spolu: <b>' + v.length + "</b></div>";
-    h += '<table class="vpr-table"><tr><th>Vodič</th><th>Č.</th><th></th></tr>' + v.map(function (x) {
-      return "<tr><td>" + esc(x.meno) + "</td><td>" + esc(x.rid) + '</td><td class="vpr-muted">' + esc(x.pozn) + "</td></tr>";
+    h += '<table class="vpr-table"><tr><th>Č.</th><th>Vodič</th><th></th></tr>' + v.map(function (x) {
+      return "<tr><td>" + esc(x.rid) + "</td><td>" + esc(x.meno) + '</td><td class="vpr-muted">' + esc(x.pozn) + "</td></tr>";
     }).join("") + "</table>";
     return h;
   }
