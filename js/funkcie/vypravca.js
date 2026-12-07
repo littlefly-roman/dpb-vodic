@@ -201,8 +201,9 @@
       pozn = "skrátený odpočinok: " + [pred, po].filter(Boolean).join(", ");
     }
     var dv = (window.DpbMenaDvojica || {})[d.rid], tk = d.meno.trim().split(/\s+/), pz = dv ? dv.priezvisko : tk[tk.length - 1], jm = dv ? dv.meno : tk.slice(0, -1).join(" ");
-    var uv = (window.DpbUvazok || {})[d.rid] || null;
-    return { rid: d.rid, meno: (pz + " " + jm).trim(), priez: pz, tr: tr || "", typ: pp ? pp.typ : "", uv: uv, bil: uv ? bilancia(models, d.rid, s.dateKey, uv) : null, pozn: pozn };
+    var uv = (window.DpbUvazok || {})[d.rid] || null, typ = pp ? pp.typ : "", odhad = false;
+    if (!uv && /^HPP/i.test(typ)) { uv = 37.5; odhad = true; } // export úväzok nedal: HPP = plný týždenný úväzok (ako vo výkaze)
+    return { rid: d.rid, meno: (pz + " " + jm).trim(), priez: pz, tr: tr || "", typ: typ, uv: uv, uvOdhad: odhad, bil: uv ? bilancia(models, d.rid, s.dateKey, uv) : null, pozn: pozn };
   }
   /* vodiči, ktorým by dashboard túto službu ponúkol: rovnaká trakcia + povinný odpočinok (rovnaké kritérium ako v Burze vodiča) */
   function vhodniVodici(s) {
@@ -235,14 +236,14 @@
     var f = st.vs, l = vhodniRadene(v), typy = {};
     v.forEach(function (x) { if (x.typ) typy[x.typ] = 1; });
     var sip = function (k) { return f.k === k ? (f.d > 0 ? " ▲" : " ▼") : ""; };
-    var h = '<div class="vpr-muted" style="margin-bottom:8px">Tí, ktorým by sa služba v ich Burze ponúkla (rovnaká trakcia, povinný odpočinok, aktívny pracovný pomer). Spolu: <b>' + l.length + "</b>" + (l.length !== v.length ? " z " + v.length : "") + "</div>";
-    h += '<table class="vpr-table"><tr><th class="vpr-zs vpr-r" data-vsort="rid">Č.' + sip("rid") + '</th><th class="vpr-zs" data-vsort="meno">Vodič' + sip("meno") + '</th><th class="vpr-zs" data-vpp="1">PP' + sip("pp") + (f.typ || f.bil ? " ●" : "") + '</th><th></th></tr>';
+    var h = '<div class="vpr-muted" style="margin-bottom:8px">Tí, ktorým by sa služba v ich Burze ponúkla (rovnaká trakcia, povinný odpočinok, aktívny pracovný pomer). Spolu: <b>' + l.length + "</b>" + (l.length !== v.length ? " z " + v.length : "") + ' · <span title="Export neobsahuje úväzok, berie sa plný týždenný (37,5 h)">* úväzok odhadnutý</span></div>';
+    h += '<table class="vpr-table"><tr><th class="vpr-zs" data-vpp="1">PP' + sip("pp") + (f.typ || f.bil ? " ●" : "") + '</th><th class="vpr-zs vpr-r" data-vsort="rid">Č.' + sip("rid") + '</th><th class="vpr-zs" data-vsort="meno">Vodič' + sip("meno") + '</th><th></th></tr>';
     if (st.vsOtvor) {
       h += '<tr><td colspan="4" class="vpr-minif">Zoradiť: <button class="vpr-btn" data-vsort="pp">podľa ± hodín</button> · Druh: <select id="vsTyp"><option value="">všetky</option>' + Object.keys(typy).sort().map(function (t2) { return '<option' + (f.typ === t2 ? " selected" : "") + ">" + esc(t2) + "</option>"; }).join("") + '</select> · Hodiny: <select id="vsBil"><option value="">všetci</option><option value="chyba"' + (f.bil === "chyba" ? " selected" : "") + '>chýbajú</option><option value="nadcas"' + (f.bil === "nadcas" ? " selected" : "") + '>nadčas</option></select> <button class="vpr-btn" data-vreset="1">Reset</button></td></tr>';
     }
     h += l.map(function (x) {
-      var pp = [x.typ, x.uv ? ("%g".replace("%g", x.uv) + " h") : ""].filter(Boolean).map(esc).join(" · ");
-      return '<tr><td class="vpr-r">' + esc(x.rid) + "</td><td>" + esc(x.meno) + "</td><td>" + pp + (x.bil != null ? " · " + bilText(x) : "") + '</td><td class="vpr-muted">' + esc(x.pozn) + "</td></tr>";
+      var pp = [x.typ, x.uv ? (String(x.uv).replace(".", ",") + " h" + (x.uvOdhad ? "*" : "")) : ""].filter(Boolean).map(esc).join(" · ");
+      return '<tr><td class="vpr-pp">' + pp + (x.bil != null ? " · " + bilText(x) : "") + '</td><td class="vpr-r">' + esc(x.rid) + "</td><td>" + esc(x.meno) + '</td><td class="vpr-muted">' + esc(x.pozn) + "</td></tr>";
     }).join("") + "</table>";
     return h;
   }

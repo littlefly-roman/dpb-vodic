@@ -90,3 +90,5 @@ input.vpr-sel { min-width: 11em; }
 .vpr-nadcas { color: var(--green, #2e7d32); font-weight: 600; }
 .vpr-minif { background: var(--surface-2); font-size: 0.85rem; }
 .vpr-minif select { font: inherit; }
+
+.vpr-pp { white-space: nowrap; }
