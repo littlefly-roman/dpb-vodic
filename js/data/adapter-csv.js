@@ -94,8 +94,11 @@
             var a = (window.DpbPPInfo || {})[cid];
             if (!a || !a.length) return null;
             if (!den) { var n = new Date(); den = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
-            return a.filter(function (x) { return (!x.od || den >= x.od) && (!x.do || den <= x.do); })[0] || false;
+            var pov = window.DpbPovoleneStrediska;
+            return a.filter(function (x) { return (!x.od || den >= x.od) && (!x.do || den <= x.do) && (!pov || !x.str || pov.indexOf(x.str) >= 0); })[0] || false;
           };
+          // strediská, na ktorých sa vodiči ponúkajú (zatiaľ električky 5 a 6); pri ostrej verzii pre všetky strediská: null
+          window.DpbPovoleneStrediska = window.DpbPovoleneStrediska === undefined ? ["5", "6"] : window.DpbPovoleneStrediska;
           window.DpbAktivnyPP = function (cid, den) { return window.DpbPPVDen(cid, den) !== false; };
           var names = {};
           rows.forEach(function (r) {
@@ -115,9 +118,9 @@
               if (r.RIDIC_PP) window.DpbPracPomer[cid] = String(r.RIDIC_PP).trim();
               // druh pomeru (S_PRACPOM.TYPPRACPOMERUTX: HPP/KPČ…) a trvanie pomeru (ZACATEKPP, KONECPP) – ak ich export obsahuje
               window.DpbPPInfo = window.DpbPPInfo || {};
-              if (r.RIDIC_TYPPP || r.RIDIC_PPOD || r.RIDIC_PPDO) {
+              if (r.RIDIC_TYPPP || r.RIDIC_PPOD || r.RIDIC_PPDO || r.RIDIC_STREDISKO) {
                 var lst = window.DpbPPInfo[cid] = window.DpbPPInfo[cid] || [], ppk = String(r.RIDIC_PP || "").trim();
-                if (!lst.some(function (x) { return x.pp === ppk; })) lst.push({ pp: ppk, typ: String(r.RIDIC_TYPPP || "").trim(), od: String(r.RIDIC_PPOD || "").substring(0, 10), "do": String(r.RIDIC_PPDO || "").substring(0, 10) });
+                if (!lst.some(function (x) { return x.pp === ppk; })) lst.push({ pp: ppk, typ: String(r.RIDIC_TYPPP || "").trim(), od: String(r.RIDIC_PPOD || "").substring(0, 10), "do": String(r.RIDIC_PPDO || "").substring(0, 10), str: String(r.RIDIC_STREDISKO || "").trim() });
               }
             }
           });
