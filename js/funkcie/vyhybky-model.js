@@ -28,6 +28,8 @@
   }
   // miestne názvy (ulica), nie zastávky. Vetva "Štúrova" platí len ak jazda pokračuje na Jesenského / Šafárikovo nám. / Nám. Ľ. Štúra
   var LOKALNE = { "sturova": { "jesenskeho": 1, "safarikovo nam": 1, "nam l stura": 1 }, "florianske nam": { "stu": 1 } };
+  // Výhybka 56 (Krížna): obe vetvy idú cez Trnavské mýto, líšia sa zastávkou hneď za ním: Česká = smer Vajnorská, Saleziáni = smer Ružinov
+  var NASLEDUJE = { "trnavske myto>vajnorska": { "ceska": 1 }, "trnavske myto>ruzinov": { "saleziani": 1 } };
   // Neobsluhovaná "posledná zastávka" s miestnym názvom: výhybka platí len po týchto zastávkach (podľa Romana)
   function povolenePred(sw) {
     if (sw.zastN === "krasnany") return { "stn vinohrady": 1 };
@@ -97,6 +99,10 @@
       for (var j = i + 1; j < tn.length; j++) {
         var h = sw.vetvy.filter(function (b) { return hit(b, dr, j); });
         if (!h.length) continue;
+        if (h.length > 1) {   // vetvy s rovnakým "via": rozhodne zastávka za ním (NASLEDUJE)
+          var nz = h.filter(function (b) { var n = NASLEDUJE[b.via + ">" + b.ciel]; return n && n[tn[j + 1]]; });
+          if (nz.length === 1) h = nz;
+        }
         if (h.length > 1 && znam) {
           var iny = h.filter(function (b) { return !znam[b.ciel]; });
           if (iny.length === 1) h = iny;
