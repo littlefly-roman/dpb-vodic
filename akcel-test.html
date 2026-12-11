@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Test akcelerometra a GPS</title>
 <style>
-  :root { --bg:#f4f4f4; --card:#fff; --t1:#111; --t2:#666; --line:#d4d4d4; --dark:#111; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1c1c1c; --t1:#f2f2f2; --t2:#999; --line:#3a3a3a; --dark:#f2f2f2; } }
+  :root { --bg:#f4f4f4; --card:#fff; --t1:#111; --t2:#666; --line:#d4d4d4; --dark:#111; --cF:#2f7de1; --cL:#e8820c; --cV:#22a35a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1c1c1c; --t1:#f2f2f2; --t2:#999; --line:#3a3a3a; --dark:#f2f2f2; --cF:#5aa2ff; --cL:#ffa033; --cV:#3ccf7c; } }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--t1); font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif; padding:12px calc(12px + env(safe-area-inset-right)) 40px calc(12px + env(safe-area-inset-left)); }
   h1 { font-size:1.2rem; margin:4px 0 10px; }
@@ -44,9 +44,9 @@
 
 <div class="karta" id="kLive" hidden>
   <div class="cisla">
-    <div><span class="pop">Dopredu / dozadu</span><b id="vF">0.00</b></div>
-    <div><span class="pop">Do strany</span><b id="vL">0.00</b></div>
-    <div><span class="pop">Nahor / nadol</span><b id="vV">0.00</b></div>
+    <div><span class="pop">Dopredu / dozadu</span><b id="vF" style="color:var(--cF)">0.00</b></div>
+    <div><span class="pop">Do strany</span><b id="vL" style="color:var(--cL)">0.00</b></div>
+    <div><span class="pop">Nahor / nadol</span><b id="vV" style="color:var(--cV)">0.00</b></div>
   </div>
   <div class="cisla">
     <div><span class="pop">Rýchlosť (GPS)</span><b id="vS">–</b></div>
@@ -59,9 +59,9 @@
 
 <div class="karta" id="kVysl" hidden>
   <div class="legenda">
-    <span><b style="color:var(--t1)">━</b> dopredu / dozadu</span>
-    <span><b style="color:var(--t2)">━</b> do strany</span>
-    <span><b style="color:var(--t2)">┅</b> nahor / nadol</span>
+    <span><b style="color:var(--cF)">━</b> dopredu / dozadu</span>
+    <span><b style="color:var(--cL)">━</b> do strany</span>
+    <span><b style="color:var(--cV)">┅</b> nahor / nadol</span>
     <span>▬ rýchlosť</span>
   </div>
   <div class="pop" style="margin:6px 0 2px">Priblíženie</div>
@@ -126,7 +126,7 @@
     var cv = $("live"), w = cv.clientWidth * (window.devicePixelRatio || 1), hh = 150 * (window.devicePixelRatio || 1);
     cv.width = w; cv.height = hh; var x = cv.getContext("2d");
     var rozsah = 4, tEnd = A.length ? A[A.length - 1][0] : 0, tS = tEnd - 20;
-    var css = getComputedStyle(document.body), c1 = css.getPropertyValue("--t1"), c2 = css.getPropertyValue("--t2"), cl = css.getPropertyValue("--line");
+    var css = getComputedStyle(document.body), c1 = css.getPropertyValue("--t1"), c2 = css.getPropertyValue("--t2"), cl = css.getPropertyValue("--line"), cF = css.getPropertyValue("--cF"), cL = css.getPropertyValue("--cL"), cV = css.getPropertyValue("--cV");
     x.strokeStyle = cl; x.lineWidth = 1; x.beginPath(); x.moveTo(0, hh / 2); x.lineTo(w, hh / 2); x.stroke();
     function ry(val) { return hh / 2 - (val / rozsah) * (hh / 2); }
     function cara(idx, farba, dash) {
@@ -134,7 +134,7 @@
       for (var i = Math.max(0, A.length - 1300); i < A.length; i++) { var a = A[i]; if (a[0] < tS) continue; var px = (a[0] - tS) / 20 * w, py = ry(a[idx]); if (!za) { x.moveTo(px, py); za = true; } else x.lineTo(px, py); }
       x.stroke(); x.setLineDash([]);
     }
-    cara(6, c2, [4, 4]); cara(5, c2); cara(4, c1);
+    cara(6, cV, [4, 4]); cara(5, cL); cara(4, cF);
     M.forEach(function (m) { if (m[0] < tS) return; var px = (m[0] - tS) / 20 * w; x.strokeStyle = c2; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, hh); x.stroke(); });
   }
 
@@ -180,14 +180,14 @@
     var cssW = Math.max(cv.parentElement.clientWidth, Math.round(dlzka * pps)), cssH = 260;
     cv.style.width = cssW + "px"; cv.style.height = cssH + "px"; cv.width = cssW * dpr; cv.height = cssH * dpr;
     var x = cv.getContext("2d"); x.scale(dpr, dpr);
-    var css = getComputedStyle(document.body), c1 = css.getPropertyValue("--t1"), c2 = css.getPropertyValue("--t2"), cl = css.getPropertyValue("--line");
+    var css = getComputedStyle(document.body), c1 = css.getPropertyValue("--t1"), c2 = css.getPropertyValue("--t2"), cl = css.getPropertyValue("--line"), cF = css.getPropertyValue("--cF"), cL = css.getPropertyValue("--cL"), cV = css.getPropertyValue("--cV");
     var rozsah = 4, hh = cssH;
     function ry(v) { return hh / 2 - (v / rozsah) * (hh / 2 - 8); }
     x.strokeStyle = cl; x.lineWidth = 1; x.fillStyle = c2; x.font = "11px sans-serif";
     for (var s = 0; s <= dlzka; s += 10) { var px = s * pps; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, hh); x.stroke(); x.fillText(s + " s", px + 2, hh - 4); }
     x.beginPath(); x.moveTo(0, hh / 2); x.lineTo(cssW, hh / 2); x.stroke();
     function cara(idx, farba, dash) { x.beginPath(); x.strokeStyle = farba; x.lineWidth = 1.2; x.setLineDash(dash || []); A.forEach(function (a, i) { var px = a[0] * pps, py = ry(a[idx]); if (!i) x.moveTo(px, py); else x.lineTo(px, py); }); x.stroke(); x.setLineDash([]); }
-    cara(6, c2, [3, 3]); cara(5, c2); cara(4, c1);
+    cara(6, cV, [3, 3]); cara(5, cL); cara(4, cF);
     // rýchlosť (spodná časť, 0–60 km/h)
     x.beginPath(); x.strokeStyle = c1; x.lineWidth = 3; x.globalAlpha = 0.35;
     G.forEach(function (p, i) { var px = p[0] * pps, py = hh - 14 - Math.min(60, p[3] * 3.6) / 60 * (hh / 2 - 20); if (!i) x.moveTo(px, py); else x.lineTo(px, py); }); x.stroke(); x.globalAlpha = 1;
