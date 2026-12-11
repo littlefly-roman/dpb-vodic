@@ -306,8 +306,41 @@ window.KOLAJ_RULES = {
 // Parametre: linka, poradie, typDna, nazovKonecnej,
 //            casOdchodu ("HH:MM"), smerPovodu (názov 1. zastávky)
 // =============================================================
-window.getKolajInfo = function(linka, poradie, typDna, nazovKonecnej, casOdchodu, smerPovodu) {
+// Koľaje z dispečerských PDF (window.KOLAJE_CP, js/data/kolaje_cp.js): platia od dátumu PDF; pre skoršie dni ostávajú pravidlá nižšie.
+// dateKey = "YYYY-MM-DD" dňa jazdy. Vráti { pouzite: true, text } ak pre tento deň a linku dáta z PDF existujú (text môže byť null = bez koľaje).
+function _kolajCP(linka, poradie, typDna, nazovKonecnej, casOdchodu, dateKey, casy) {
+  var all = window.KOLAJE_CP;
+  if (!all || !dateKey) return null;
+  var dk = String(dateKey).replace(/-/g, ""), platne = null;
+  Object.keys(all).forEach(function (k) { if (k <= dk && (!platne || k > platne)) platne = k; });
+  if (!platne) return null;
+  var rez = typDna === 1 ? "PD" : (typDna === 2 || typDna === 3) ? "SN" : typDna === 4 ? "PDL" : null;
+  var lr = rez && all[platne][rez] && all[platne][rez][String(linka)];
+  if (!lr) return null;
+  var n = (nazovKonecnej || "").toLowerCase();
+  var kon = Object.keys(lr).find(function (k) { return n.indexOf(k.toLowerCase()) >= 0; });
+  if (!kon) return { pouzite: true, text: null };
+  var zoznam = lr[kon][String(poradie)] || [], sec = _casToSec(casOdchodu), najlepsi = null, d = 91;
+  for (var i = 0; i < zoznam.length; i++) {
+    var r = Math.abs(_casToSec(zoznam[i][0]) - sec);
+    if (r < d) { d = r; najlepsi = zoznam[i][1]; }
+  }
+  // spoj, ktorý začína mimo konečnej (vozovňa, napr. prvé ranné spoje): odchod z konečnej je jeho priebežný čas
+  if (najlepsi === null && casy && casy.length) {
+    d = 91;
+    for (var j = 0; j < casy.length; j++) for (var i2 = 0; i2 < zoznam.length; i2++) {
+      var r2 = Math.abs(_casToSec(zoznam[i2][0]) - _casToSec(casy[j]));
+      if (r2 < d) { d = r2; najlepsi = zoznam[i2][1]; }
+    }
+  }
+  var t = najlepsi === null ? null : najlepsi === "i" ? "vnútorná koľaj" : najlepsi === "o" ? "vonkajšia koľaj" : "koľaj č." + najlepsi;
+  return { pouzite: true, text: t };
+}
+
+window.getKolajInfo = function(linka, poradie, typDna, nazovKonecnej, casOdchodu, smerPovodu, dateKey, casy) {
   try {
+    var cp = _kolajCP(linka, poradie, typDna, nazovKonecnej, casOdchodu, dateKey, casy);
+    if (cp) return cp.text;
     // getDayType vracia: 1=PD, 2=Sobota, 3=Ned/Sviatok, 4=Prázdniny
     // KOLAJ_RULES používa: 1=PD, 2=PDL, 3=SN
     // Mapovanie: sobota(2) a nedeľa(3) → SN(3), prázdniny(4) → PDL(2)

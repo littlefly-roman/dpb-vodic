@@ -142,7 +142,7 @@ async function openGrafikonStriedac(kurzy, dateKey) {
 
         const isLast = relevantne.indexOf(z) === relevantne.length - 1;
         const kolajInfo = isLast
-          ? window.getKolajInfo(linka, parseInt(kurz), typDna, nazov, casOdchodu, smerPovodu)
+          ? window.getKolajInfo(linka, parseInt(kurz), typDna, nazov, casOdchodu, smerPovodu, dateKey, spoj.zastavky.slice(0, -1).map((q) => String(q.time).substring(0, 5)))
           : null;
 
         row.innerHTML = `
@@ -256,7 +256,7 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       if (t < odS && t + 86400 <= doS + 60) t += 86400;
       if (t < odS || t > doS) return;
       const nazov = stanice[last.kod] || last.kod;
-      const kolaj = window.getKolajInfo(linka, parseInt(kn), typDna, nazov, prva.time.substring(0, 5), stanice[prva.kod] || "");
+      const kolaj = window.getKolajInfo(linka, parseInt(kn), typDna, nazov, prva.time.substring(0, 5), stanice[prva.kod] || "", dateKey, spoj.zastavky.slice(0, -1).map((q) => String(q.time).substring(0, 5)));
       if (!kolaj) return;
       const tt = t % 86400;
             // Spúšťacia zastávka: štandardne samotná konečná (príchod na obratisko); výnimky = zastávka pred ňou:

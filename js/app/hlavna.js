@@ -1373,6 +1373,7 @@ function dpbDenJednaNepritomnost(arr) {
               linka,
               kurz,
               typ,
+              dateKey,
             );
             if (!appState.grafikonFollow) grafikonContent.scrollTop = ulozenaPozicia;
             // hlavička: vozidlo platné v danom čase (nie jedno číslo na celý kurz)
@@ -1433,6 +1434,7 @@ function dpbDenJednaNepritomnost(arr) {
           linka,
           kurz,
           obehTyp,
+          dateKey,
         ) {
           grafikonContent.innerHTML = "";
           const fragment = document.createDocumentFragment();
@@ -1521,7 +1523,7 @@ function dpbDenJednaNepritomnost(arr) {
 
               const _isLast = spoj.zastavky.indexOf(z) === spoj.zastavky.length - 1;
               const _kolajInfo = _isLast
-                ? window.getKolajInfo(linka, parseInt(kurz), obehTyp || Calendar.getDayType(appState.selectedDate), nazov, _casOdchodu, _smerPovodu)
+                ? window.getKolajInfo(linka, parseInt(kurz), obehTyp || Calendar.getDayType(appState.selectedDate), nazov, _casOdchodu, _smerPovodu, dateKey, spoj.zastavky.slice(0, -1).map((q) => String(q.time).substring(0, 5)))
                 : null;
               row.innerHTML = `
         <div class="g-time">${z.time}</div>
