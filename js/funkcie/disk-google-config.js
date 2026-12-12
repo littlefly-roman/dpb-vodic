@@ -6,5 +6,5 @@ window.DPB_GOOGLE = {
   nazovSuboru: "D_VYPR_POL.csv",
   // ID priečinka na Disku, v ktorom sú všetky súbory appky (D_VYPR_POL.csv, PRAVA.csv, SKUPINY.csv, SPRAVY.csv, OSOBY.csv a priečinky druhej práce).
   // Nájdeš ho v adrese priečinka v prehliadači: drive.google.com/drive/folders/<TOTO_JE_ID>. Kým je prázdne, hľadá sa v celom Disku (ako doteraz).
-  priecinokId: "",
+  priecinokId: "1PqCt53x0ufqrgfJ8xQFCxq6EfCAEVsff",
 };
