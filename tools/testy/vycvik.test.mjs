@@ -14,9 +14,10 @@ const v = {
   jazdy: [
     jazda(["Dp. Krasňany", 5, 45], ["Astronomická", 5, 55]),
     jazda(["Astronomická", 6, 0], ["Trnavské mýto", 6, 20], ["Hlavná stanica", 6, 40]),
+    jazda(["Hlavná stanica", 6, 50], ["Trnavské mýto", 7, 10], ["Astronomická", 7, 30]),
     jazda(["Hlavná stanica", 12, 50], ["Dp. Krasňany", 13, 15]),
   ],
-  obratiska: [{ t: S(6, 40), nazov: "Hlavná stanica", kolaj: "2" }, { t: S(8, 0), nazov: "Bez koľaje", kolaj: "" }],
+  obratiska: [{ cas: "6:40:00", nazov: "Hlavná stanica", kolaj: "2" }, { cas: "8:00:00", nazov: "Bez koľaje", kolaj: "" }, { cas: "6:10:00", nazov: "Trnavské mýto", kolaj: "", vyhybka: true, smer: "vľavo", cislo: "14" }],
   prestavky: [{ prebera: "9:00", odovzdava: "9:35", zastavka: "Trnavské mýto", striedac: "Jakub Smolec" }],
 };
 const k = K.zostav(v);
@@ -26,6 +27,9 @@ t("výjazd z depa je hneď po nástupe", k[1].druh === "vyjazd" && k[1].miesto =
 t("prvá zastávka je prvá jazda, ktorá nie je výjazd", k.find((x) => x.druh === "prva").miesto === "Astronomická");
 t("obratisko s koľajou je v krokoch", k.some((x) => x.druh === "obratisko" && /koľaj: 2/.test(x.veta)));
 t("obratisko bez koľaje sa vynechá", !k.some((x) => x.miesto === "Bez koľaje"));
+t("výhybka je v krokoch s číslom a smerom", k.some((x) => x.druh === "vyhybka" && /č\. 14/.test(x.veta) && /vľavo/.test(x.veta)));
+t("výhybka je medzi jazdou a obratiskom (podľa času)", k.findIndex((x) => x.druh === "vyhybka") > k.findIndex((x) => x.druh === "prva") && k.findIndex((x) => x.druh === "vyhybka") < k.findIndex((x) => x.druh === "obratisko"));
+t("všetky jazdy: prvá + ďalšia jazda (výjazd a príjazd majú vlastné kroky)", k.filter((x) => x.druh === "prva" || x.druh === "jazda").length === 2 && k.some((x) => x.druh === "jazda" && /Hlavná stanica/.test(x.veta) && /→ Astronomická, príchod 7:30/.test(x.veta)));
 const p = k.find((x) => x.druh === "prestavka");
 t("prestávka: miesto, dĺžka a striedač", p && /Trnavské mýto/.test(p.veta) && /35 min/.test(p.veta) && /Jakub Smolec/.test(p.veta));
 t("príjazd do depa pred koncom", k[k.length - 2].druh === "prijazd" && k[k.length - 1].druh === "koniec");

@@ -46,7 +46,7 @@
       (service._kurzy || k.kurzy || []).forEach(function (r) { v.striedania.push({ kurz: r.kurz, prebera: r.prebera, odovzdava: r.odovzdava, meno: r.meno || "" }); });
     } else if (k.kurz) {
       try { v.jazdy = await jazdyKurzu(k.kurz, service.date, k.od, k.do); } catch (e) {}
-      try { v.obratiska = window.obratiskaKurzu ? await window.obratiskaKurzu(k.kurz, service.date, k.od, k.do) : []; } catch (e) {}
+      try { v.obratiska = window.obratiskaKurzu ? await window.obratiskaKurzu(k.kurz, service.date, k.od, k.do) : []; } catch (e) {}   // obratiská s koľajou aj výhybky; čas je text "H:MM:SS"
       v.prestavky = (k["prestávka"] || []).map(function (p) { return { prebera: p.prebera, odovzdava: p.odovzdava, zastavka: p["zastávka"] || k["zastávka"] || "", striedac: p.str_meno || "" }; });
     }
     return v;
@@ -146,7 +146,7 @@
         : '<input type="text" id="vycKurz" placeholder="Kurz, napr. 9/4" value="' + esc(nast.kurz) + '" autocapitalize="off" autocomplete="off">') +
       '<div class="vyc-chyba" id="vycChyba"></div></div>' +
       '<button type="button" id="vycStart" class="profil-nacitat">Prejsť si službu</button>' +
-      '<div class="profil-pozn">Prehliadka služby krok za krokom podľa grafikonu: výjazd, obratiská s koľajou, prestávka, koniec. Nič sa nikam neodosiela.</div>';
+      '<div class="profil-pozn">Prehliadka služby krok za krokom podľa grafikonu: výjazd, všetky jazdy, obratiská s koľajou, výhybky, prestávka, koniec. Nič sa nikam neodosiela.</div>';
     kt.querySelectorAll("[data-r]").forEach(function (b) { b.addEventListener("click", function () { nast.rezim = b.getAttribute("data-r"); kresliNastavenia(); }); });
     var d = kt.querySelector("#vycDen"); d.addEventListener("change", function () { if (d.value) { nast.den = d.value; nast.idx = 0; kresliNastavenia(); } });
     var s = kt.querySelector("#vycSl"); if (s) s.addEventListener("change", function () { nast.idx = +s.value; });

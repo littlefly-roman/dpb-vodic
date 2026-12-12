@@ -1,6 +1,6 @@
 /* Výcvik – „Prejdi si službu vopred“: čistá logika (bez DOM a bez načítavania súborov).
    Zo vstupných údajov (jazdy kurzu z grafikonu, obratiská s koľajou, prestávky a striedania z karty) zostaví
-   zoznam krokov dňa služby: nástup, výjazd z depa, prvá zastávka, obratiská s koľajou, striedanie, prestávka, príjazd do depa, koniec.
+   zoznam krokov dňa služby: nástup, výjazd z depa, prvá zastávka, obratiská s koľajou, výhybky, všetky jazdy, striedanie, prestávka, príjazd do depa, koniec.
    Žiadne nové dáta: čo vo vstupe chýba (napr. koľaj), ten krok sa jednoducho vynechá – nikdy prázdny riadok ani chyba.
    Načítanie vstupu a okno sú v vycvik.js; tu je len výpočet, aby sa dal testovať v Node (tools/testy/vycvik.test.mjs).
 
@@ -8,7 +8,7 @@
    {
      od: "H:MM", do: "H:MM",                       // nástup a koniec služby (z karty)
      jazdy: [{ z: [{ nazov, t }, ...] }],          // jazdy kurzu v rozsahu služby; t = sekundy od polnoci (môže byť > 86400)
-     obratiska: [{ t, nazov, kolaj }],             // príchody na konečnú s koľajou (obratiskaKurzu)
+     obratiska: [{ t | cas, nazov, kolaj, vyhybka, smer, cislo, hl }],   // výstup obratiskaKurzu: obratiská s koľajou aj výhybky
      prestavky: [{ prebera, odovzdava, zastavka, striedac }],
      striedania: [{ kurz, prebera, odovzdava, meno }]   // len pri striedačovi: úseky, ktoré preberá
    }
@@ -59,14 +59,28 @@
 
     pridaj(odS, "nastup", "", "Nástup služby o " + hm(odS) + ".");
     if (vyjazd) pridaj(prva.t0, "vyjazd", prva.z[0].nazov, "Výjazd z depa (" + prva.z[0].nazov + ") o " + hm(prva.t0) + ".");
-    // prvá zastávka s cestujúcimi: prvá jazda, ktorá nie je výjazd z depa
-    var prvaJ = jazdy.filter(function (j) { return !(j.z.length <= 2 && jeDepo(j.z[0].nazov)); })[0];
-    if (prvaJ) pridaj(prvaJ.t0, "prva", prvaJ.z[0].nazov, "Prvý odchod zo zastávky " + prvaJ.z[0].nazov + " o " + hm(prvaJ.t0) + ".");
+    // všetky jazdy služby (okrem výjazdu a príjazdu z depa, tie majú vlastné kroky); prvá jazda s cestujúcimi je „prvý odchod“
+    var prvaJ = jazdy.filter(function (j) { return !(j.z.length <= 2 && (jeDepo(j.z[0].nazov) || jeDepo(j.z[j.z.length - 1].nazov))); })[0];
+    jazdy.forEach(function (j) {
+      var za = j.z[0], ko = j.z[j.z.length - 1];
+      if (j.z.length <= 2 && (jeDepo(za.nazov) || jeDepo(ko.nazov))) return;
+      var tk = ko.t != null ? relat(ko.t) : null;
+      var kam = " → " + ko.nazov + (tk != null ? ", príchod " + hm(tk) : "") + " (" + (j.z.length - 1) + " " + (j.z.length - 1 === 1 ? "úsek" : j.z.length - 1 < 5 ? "úseky" : "úsekov") + ")";
+      if (j === prvaJ) pridaj(j.t0, "prva", za.nazov, "Prvý odchod zo zastávky " + za.nazov + " o " + hm(j.t0) + kam + ".");
+      else pridaj(j.t0, "jazda", za.nazov, "Jazda zo zastávky " + za.nazov + " o " + hm(j.t0) + kam + ".");
+    });
 
-    // obratiská: len s koľajou (bez nej krok nemá čo povedať)
+    // obratiská (len s koľajou) a výhybky (smer); bez údaju sa krok vynechá
     (v.obratiska || []).forEach(function (o) {
-      if (!o || !o.nazov || !String(o.kolaj || "").trim()) return;
-      var t = o.t != null ? relat(o.t) : null;
+      if (!o || !o.nazov) return;
+      var t = o.t != null ? relat(o.t) : relat(sek(o.cas));
+      if (t == null || isNaN(t)) return;
+      if (o.vyhybka) {
+        var ci = String(o.cislo || "").trim(), sm = String(o.smer || "").trim(), op = String(o.hl || "").trim();
+        pridaj(t, "vyhybka", o.nazov, "Výhybka" + (ci ? " č. " + ci : "") + " pri zastávke " + o.nazov + " o " + hm(t) + (sm ? " – smer: " + sm : "") + (op && !sm ? " (" + op + ")" : "") + ".");
+        return;
+      }
+      if (!String(o.kolaj || "").trim()) return;
       pridaj(t, "obratisko", o.nazov, "Obratisko " + o.nazov + ", príchod o " + hm(t) + " – koľaj: " + String(o.kolaj).trim() + ".");
     });
 
