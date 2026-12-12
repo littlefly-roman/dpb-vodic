@@ -570,7 +570,21 @@
     <script src="js/data/grafikon-parsery.js?v=57"></script>
     <script src="js/data/vypravna-model.js?v=54"></script>
     <script src="js/funkcie/kalendar-znacky.js?v=1"></script>
-    <script src="js/app/hlavna.js?v=132"></script>
+    <!-- Moduly aplikácie (rozdelený pôvodný hlavna.js). Poradie je dôležité len takto:
+         stav.js ide PRVÝ (vytvorí window.DpbApp a spoločný stav), hlavna.js POSLEDNÝ
+         (sprístupní window._render atď.) a až po ňom render-hook.js.
+         Ostatné moduly si funkcie volajú cez window.DpbApp až pri použití.
+         Závisia od: core/pomocne.js, core/cas.js, core/kalendar.js, data/grafikon-parsery.js. -->
+    <script src="js/app/stav.js?v=1"></script>
+    <script src="js/app/burza-most.js?v=1"></script>
+    <script src="js/app/zamestnavatel.js?v=1"></script>
+    <script src="js/app/karty.js?v=1"></script>
+    <script src="js/app/zoznam.js?v=1"></script>
+    <script src="js/app/swipe.js?v=1"></script>
+    <script src="js/app/kalendar-panel.js?v=1"></script>
+    <script src="js/app/grafikon-modal.js?v=1"></script>
+    <script src="js/app/navigacia.js?v=1"></script>
+    <script src="js/app/hlavna.js?v=133"></script>
     <script src="js/funkcie/karty-bodky.js?v=3"></script>
 
     <!-- Card builder + overrides -->
