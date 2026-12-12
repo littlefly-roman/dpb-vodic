@@ -14,6 +14,7 @@ assert.match(P.dnes(), /^\d{4}-\d{2}-\d{2}$/);
 
 // ošetrenie HTML
 assert.equal(P.esc('<a href="x">&</a>'), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;");
+assert.equal(P.esc("a'b"), "a&#39;b");
 assert.equal(P.esc(null), "");
 assert.equal(P.esc(undefined), "");
 assert.equal(P.esc(5), "5");

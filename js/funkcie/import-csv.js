@@ -61,6 +61,7 @@
 
         // Posledne načítaný CSV sa ukladá v prehliadači (IndexedDB), aby po obnovení
         // stránky (napr. automatické obnovenie Live Servera, F5) nebolo treba súbor načítať znova.
+        var EXPIRACIA_DNI = 30;
         var Ulozisko = {
           otvor: function () {
             return new Promise(function (ok, zle) {
@@ -88,12 +89,32 @@
               });
             });
           },
+          zmaz: function () {
+            return Ulozisko.otvor().then(function (db) {
+              return new Promise(function (ok, zle) {
+                var tx = db.transaction("kv", "readwrite");
+                tx.objectStore("kv").delete("csv");
+                tx.oncomplete = ok;
+                tx.onerror = function () {
+                  zle(tx.error);
+                };
+              });
+            });
+          },
+          // uložený export platí max. 30 dní od posledného importu; starší sa zmaže a vodič dostane výzvu na nový import
+          expirovane: false,
           nacitaj: function () {
             return Ulozisko.otvor().then(function (db) {
               return new Promise(function (ok, zle) {
                 var rq = db.transaction("kv").objectStore("kv").get("csv");
                 rq.onsuccess = function () {
-                  ok(rq.result || null);
+                  var z = rq.result || null;
+                  if (z && !(Date.now() - z.cas < EXPIRACIA_DNI * 86400000)) {
+                    Ulozisko.expirovane = true;
+                    Ulozisko.zmaz().catch(function () {});
+                    z = null;
+                  }
+                  ok(z);
                 };
                 rq.onerror = function () {
                   zle(rq.error);
@@ -223,6 +244,7 @@
             fr.readAsArrayBuffer(f);
           });
         };
+        window._zmazUlozeneData = function () { return Ulozisko.zmaz(); };
         window._infoODatach = function () {
           return Ulozisko.nacitaj().then(function (z) {
             return z && z.text ? { nazov: z.nazov, cas: z.cas } : null;
@@ -234,6 +256,10 @@
         try {
           Ulozisko.nacitaj()
             .then(function (z) {
+              if ((!z || !z.text) && Ulozisko.expirovane) {
+                progress.style.display = "block";
+                progress.textContent = "Uložené dáta boli staršie ako " + EXPIRACIA_DNI + " dní a zmazali sa. Načítaj prosím nový export.";
+              }
               if (!z || !z.text) return;
               var b = document.createElement("button");
               b.type = "button";

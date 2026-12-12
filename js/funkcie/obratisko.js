@@ -28,7 +28,7 @@
   var el = window.DpbPomocne.el;
   var dnesKey = window.DpbPomocne.dnes;
   function kluc(s) { var k = (s && s._karta) || {}; return (s.date || "") + "|" + (k.kurz || "") + "|" + (k.od || ""); }
-  function velke(kolaj) { return String(kolaj || "").toUpperCase().replace(/Č\.\s*(\d)/, "Č. $1").replace("VONKAJŠIA", "VONKAJŠIU").replace("VNÚTORNÁ", "VNÚTORNÚ"); }
+  function velke(kolaj) { return window.DpbPomocne.esc(String(kolaj || "").toUpperCase().replace(/Č\.\s*(\d)/, "Č. $1").replace("VONKAJŠIA", "VONKAJŠIU").replace("VNÚTORNÁ", "VNÚTORNÚ")); }
   function sekHms(t) { var q = String(t).split(":"); return (+q[0] || 0) * 3600 + (+q[1] || 0) * 60 + (+q[2] || 0); }
   function zostava(cas) {
     var n = new Date(), now = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(), d = sekHms(cas);
@@ -186,18 +186,18 @@
     var box = okno.box, v = okno.vyh, h = '<div style="font-size:1.0625rem;color:var(--text-2)">' + (v.length > 1 ? "Výhybky" : "Výhybka") + '</div>';
     v.forEach(function (r, i) {
       h += '<div style="' + (i ? 'border-top:0.5px solid var(--border);' : '') + 'padding:10px 0 ' + (i === v.length - 1 ? '2px' : '10px') + '">' +
-        '<div style="font-size:1rem;color:var(--text-2)">' + (r.cislo ? "Výhybka č. " + r.cislo + " · " : "") + "za zastávkou " + (r.nazov || "") + '</div>' +
-        '<div style="font-size:' + (v.length > 1 ? "1.5rem" : "1.75rem") + ';font-weight:800;line-height:1.15;margin:4px 0 0">Nastav cestu: smer ' + (r.smer || "") + '.</div></div>';
+        '<div style="font-size:1rem;color:var(--text-2)">' + (r.cislo ? "Výhybka č. " + window.DpbPomocne.esc(r.cislo) + " · " : "") + "za zastávkou " + window.DpbPomocne.esc(r.nazov || "") + '</div>' +
+        '<div style="font-size:' + (v.length > 1 ? "1.5rem" : "1.75rem") + ';font-weight:800;line-height:1.15;margin:4px 0 0">Nastav cestu: smer ' + window.DpbPomocne.esc(r.smer || "") + '.</div></div>';
     });
     box.innerHTML = h;
   }
   function naplnBox(box, p) {
     if (p.vyhybka) { kresliVyh(); return; }
     box.innerHTML =
-      '<div style="font-size:1.0625rem;color:var(--text-2)">' + (p.vyhybka ? (p.hl || "Výhybka za zastávkou") : "Nasledujúci prejazd obratiskom") + '</div>' +
-      '<div style="font-size:1.375rem;font-weight:700;margin:2px 0 0">' + (p.nazov || "") + '</div>' +
+      '<div style="font-size:1.0625rem;color:var(--text-2)">' + (p.vyhybka ? window.DpbPomocne.esc(p.hl || "Výhybka za zastávkou") : "Nasledujúci prejazd obratiskom") + '</div>' +
+      '<div style="font-size:1.375rem;font-weight:700;margin:2px 0 0">' + window.DpbPomocne.esc(p.nazov || "") + '</div>' +
       (p.vyhybka
-        ? '<div style="font-size:1.75rem;font-weight:800;line-height:1.15;margin:12px 0 16px">Nastav cestu: smer ' + (p.smer || "") + '.</div>'
+        ? '<div style="font-size:1.75rem;font-weight:800;line-height:1.15;margin:12px 0 16px">Nastav cestu: smer ' + window.DpbPomocne.esc(p.smer || "") + '.</div>'
         : '<div style="font-size:1.75rem;font-weight:800;line-height:1.15;margin:12px 0 16px">cez ' + velke(p.kolaj) + '.</div>');
     var b = el("button", "width:100%;min-height:52px;border-radius:14px;border:0;background:var(--text-1);color:var(--surface);font:inherit;font-size:1rem;font-weight:600;cursor:pointer", "Rozumiem");
     b.type = "button"; b.className = "obr-rozumiem";

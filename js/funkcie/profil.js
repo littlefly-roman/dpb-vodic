@@ -56,7 +56,26 @@
     }).catch(function () { i.textContent = "–"; });
   }
 
+  // Odhlásenie zmaže z tohto zariadenia všetko, čo sa tu uložilo z exportov a z Disku Google: CSV z IndexedDB,
+  // PRAVA/SKUPINY/SPRAVY/OSOBY, druhú prácu (vodič, ktorý sa prihlási po tebe na zdieľanom telefóne, tak nič z toho nenájde) a token Google.
+  var ODHLAS_KLUCE = ["dpb_prava_csv", "dpb_skupiny_csv", "dpb_spravy_csv", "dpb_spravy_precitane", "dpb_osoby_csv"];
+  function zmazUlozene() {
+    try {
+      ODHLAS_KLUCE.forEach(function (k) { localStorage.removeItem(k); });
+      // druhá práca: všetky kľúče vodičov (dpb_dp_<číslo>, dpb_dp_img_..., dpb_dp_on_..., dpb_dp_uv_...)
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf("dpb_dp_") === 0) localStorage.removeItem(k);
+      }
+    } catch (e) {}
+    try { if (window.DpbDisk && DpbDisk.zabudniToken) DpbDisk.zabudniToken(); } catch (e) {}
+    try { indexedDB.deleteDatabase("dpb_druha_praca"); } catch (e) {}
+    return window._zmazUlozeneData ? window._zmazUlozeneData().catch(function () {}) : Promise.resolve();
+  }
+
   function odhlas() {
+    if (!window.confirm("Naozaj sa odhlásiť? Z tohto zariadenia sa zmažú uložené dáta a pri ďalšom otvorení treba načítať export znova.")) return;
+    zmazUlozene();
     try { localStorage.removeItem("dpb_relacia"); } catch (e) {}
     // upozornenia (budíky, obratisko) patria vodičovi: po odhlásení sa vypnú
     try { if (window.DpbOdpocet && DpbOdpocet.zrusVsetko) DpbOdpocet.zrusVsetko(); if (window.DpbObratisko) DpbObratisko.zrusVsetko(); localStorage.removeItem("dpb_alarm_vodic"); } catch (e) {}

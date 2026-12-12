@@ -2,6 +2,9 @@
 <html lang="sk">
   <head>
     <meta charset="UTF-8" />
+    <!-- Content-Security-Policy: načítajú sa len vlastné skripty (js/…) a skript Prihlásenia cez Google (Disk Google); cudzie skripty, pluginy a cudzie formuláre sú zakázané.
+         style-src má 'unsafe-inline', lebo appka na mnohých miestach nastavuje štýly priamo na prvkoch (style="…"). Všetky skripty sú v súboroch, nič priamo v HTML. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -40,15 +43,7 @@
     <link rel="stylesheet" href="css/okna/prihlasenie.css?v=1">
     <link rel="stylesheet" href="css/okna/nastavenia.css?v=1">
     <link rel="stylesheet" href="css/90-prepisy.css?v=1">
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem("dpb_theme");
-          if (t === "dark" || t === "light")
-            document.documentElement.setAttribute("data-theme", t);
-        } catch (e) {}
-      })();
-    </script>
+    <script src="js/core/tema-start.js"></script>
     <script src="js/data/raw_data.js?v=2"></script>
   </head>
   <body>
@@ -569,13 +564,13 @@
     <script src="js/data/nazvy.js?v=53"></script>
     <script src="js/data/kontakty.js?v=52"></script>
 
-    <script src="js/funkcie/notifikacie-model.js?v=5"></script>
-    <script src="js/funkcie/burza.js?v=30"></script>
+    <script src="js/funkcie/notifikacie-model.js?v=6"></script>
+    <script src="js/funkcie/burza.js?v=31"></script>
     <script src="js/core/cas.js"></script>
     <script src="js/data/grafikon-parsery.js?v=57"></script>
     <script src="js/data/vypravna-model.js?v=54"></script>
     <script src="js/funkcie/kalendar-znacky.js?v=1"></script>
-    <script src="js/app/hlavna.js?v=131"></script>
+    <script src="js/app/hlavna.js?v=132"></script>
     <script src="js/funkcie/karty-bodky.js?v=3"></script>
 
     <!-- Card builder + overrides -->
@@ -586,14 +581,14 @@
     <script src="js/funkcie/vs.js?v=2"></script>
     <script src="js/funkcie/druha-praca.js?v=11"></script>
     <script src="js/funkcie/cisty-cas.js?v=5"></script>
-    <script src="js/funkcie/karta-sluzby.js?v=134"></script>
+    <script src="js/funkcie/karta-sluzby.js?v=135"></script>
     <script src="js/funkcie/zmeny.js?v=9"></script>
 
     <!-- Patch renderCards inside app's closure via prototype trick -->
     <script src="js/app/render-hook.js"></script>
 
     <!-- Login + Splash init -->
-    <script src="js/funkcie/vypravna-pas.js?v=61"></script>
+    <script src="js/funkcie/vypravna-pas.js?v=62"></script>
     <script src="js/funkcie/burza-pas.js?v=2"></script>
     <script src="js/funkcie/prihlasenie.js?v=6"></script>
 
@@ -767,11 +762,11 @@
     <script src="js/data/odpocinok.js?v=12"></script>
     <script src="js/data/adapter-csv.js?v=68"></script>
 
-    <script src="js/funkcie/profil.js?v=79"></script>
+    <script src="js/funkcie/profil.js?v=80"></script>
     <script src="js/funkcie/ikony-dopravy.js?v=3"></script>
-    <script src="js/funkcie/import-csv.js?v=2"></script>
-    <script src="js/funkcie/disk-google-config.js?v=2"></script>
-    <script src="js/funkcie/disk-google.js?v=13"></script>
+    <script src="js/funkcie/import-csv.js?v=3"></script>
+    <script src="js/funkcie/disk-google-config.js?v=3"></script>
+    <script src="js/funkcie/disk-google.js?v=14"></script>
 
     <script src="js/funkcie/cestovne-poriadky.js?v=15"></script>
 
@@ -779,11 +774,11 @@
     <script src="js/funkcie/prestavka.js?v=6"></script>
     <script src="js/funkcie/zmena-stavu.js?v=48"></script>
     <script src="js/funkcie/rozlozenie.js?v=2"></script>
-    <script src="js/funkcie/prava.js?v=101"></script>
+    <script src="js/funkcie/prava.js?v=102"></script>
     <script src="js/funkcie/spravy.js?v=7"></script>
     <script src="js/funkcie/spravy-ui.js?v=15"></script>
     <script src="js/funkcie/predpis.js?v=3"></script>
-    <script src="js/funkcie/uvod.js?v=9"></script>
+    <script src="js/funkcie/uvod.js?v=10"></script>
     <script src="js/funkcie/pomoc.js?v=10"></script>
     <script src="js/funkcie/kurz-obsadenie.js?v=1"></script>
     <script src="js/funkcie/stretnutia.js?v=24"></script>
@@ -797,30 +792,19 @@
 GRAFIKON SMART LAYER v7
 ========================= -->
 <script src="js/funkcie/vyhybky-model.js?v=4"></script>
-<script src="js/funkcie/grafikon-kurz.js?v=77"></script>
+<script src="js/funkcie/grafikon-kurz.js?v=78"></script>
 
 
 
 
 
-    <script src="js/funkcie/tema.js?v=3"></script>
-    <script>(function(){var b=document.getElementById("profilVzhladBtn");if(b)b.addEventListener("click",function(){if(window.DpbTema)DpbTema.otvor();});})();</script>
+    <script src="js/funkcie/tema.js?v=4"></script>
+    <script src="js/funkcie/profil-vzhlad-tlacidlo.js"></script>
     <script src="js/funkcie/vyber-vodica.js"></script>
-    <script src="js/funkcie/odpocet.js?v=25"></script>
-    <script src="js/funkcie/obratisko.js?v=24"></script>
+    <script src="js/funkcie/odpocet.js?v=26"></script>
+    <script src="js/funkcie/obratisko.js?v=25"></script>
     <script src="js/funkcie/spat.js?v=3"></script>
     <script src="js/funkcie/pwa.js"></script>
-      <script>
-      // Profil: rozbalená je naraz len jedna sekcia – otvorením inej sa predošlá zavrie
-      (function () {
-        var d = document.querySelectorAll("#profilView details.profil-sekcia");
-        d.forEach(function (x) {
-          x.addEventListener("toggle", function () {
-            if (!x.open) return;
-            d.forEach(function (y) { if (y !== x && y.open) y.open = false; });
-          });
-        });
-      })();
-    </script>
+    <script src="js/funkcie/profil-sekcie.js"></script>
 </body>
 </html>

@@ -131,7 +131,7 @@
     ov.innerHTML = '<div class="uvod-prog"><i style="animation-duration:' + (k.povinna ? k.povinna * 1000 : TRVANIE) + 'ms"></i></div>' +
       (k.povinna ? "" : '<button type="button" class="uvod-x" aria-label="Zavrieť">✕</button>') +
       '<div class="uvod-karta' + (k.mala ? " mala" : "") + '"><div class="uvod-logo">' + (document.querySelector(".login-logo svg") ? document.querySelector(".login-logo svg").outerHTML : "") + "</div>" +
-      '<div class="uvod-em">' + k.em + "</div>" + (k.cislo ? '<div class="uvod-cislo">' + esc(k.cislo) + "</div>" : '<div class="uvod-nadpis">' + esc(k.nadpis) + "</div>") +
+      '<div class="uvod-em">' + esc(k.em) + "</div>" + (k.cislo ? '<div class="uvod-cislo">' + esc(k.cislo) + "</div>" : '<div class="uvod-nadpis">' + esc(k.nadpis) + "</div>") +
       '<div class="uvod-text">' + esc(k.text).replace(/\n/g, "<br>") + '</div><div class="uvod-pod">Tvoj Dopravný podnik</div></div>' +
       '<div class="uvod-bodky">' + bodky + '</div>' +
       '<div class="uvod-tlac">' + (k.povinna ? "" : '<button type="button" class="uvod-pz">Pozastaviť</button>') + '<button type="button" class="uvod-dalej">' + (i + 1 < karty.length ? "Ďalej ›" : "Zavrieť") + "</button></div>";

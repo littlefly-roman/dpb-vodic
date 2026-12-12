@@ -146,10 +146,10 @@ async function openGrafikonStriedac(kurzy, dateKey) {
           : null;
 
         row.innerHTML = `
-          <div class="g-time">${z.time.substring(0,5)}</div>
-          <div class="g-stop">${nazov}</div>
+          <div class="g-time">${window.DpbPomocne.esc(z.time.substring(0,5))}</div>
+          <div class="g-stop">${window.DpbPomocne.esc(nazov)}</div>
           <div class="g-my">●</div>
-          ${kolajInfo ? `<div class="g-kolaj">${kolajInfo}</div>` : ""}
+          ${kolajInfo ? `<div class="g-kolaj">${window.DpbPomocne.esc(kolajInfo)}</div>` : ""}
         `;
         fragment.appendChild(row);
       });

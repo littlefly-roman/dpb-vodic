@@ -383,7 +383,7 @@
 
   /* ---- hra (simulácia vodičov a dát) ---- */
   function htmlHra() {
-    var op = VODICI.map(function (v) { return '<option value="' + v.cislo + '">' + v.meno + "</option>"; }).join("");
+    var op = VODICI.map(function (v) { return '<option value="' + esc(v.cislo) + '">' + esc(v.meno) + "</option>"; }).join("");
     var dat = '<b>Zdroj dát</b>: <select class="vpr-sel" id="hraZdroj"><option value="vzor"' + (zdroj === "vzor" ? " selected" : "") + '>Vzorové služby</option><option value="data"' + (zdroj === "data" ? " selected" : "") + '>Skutočné dáta (hodinový export)</option></select>' +
       (zdroj === "data" ? ' <button class="vpr-btn" id="datDisk">Načítať z Disku Google</button> <button class="vpr-btn" id="datSubor">Načítať súbor…</button><input type="file" id="datCsv" accept=".csv" hidden> <span class="vpr-muted">' + esc(st.info || "zatiaľ nič nenačítané") + "</span>" : "") +
       '<div class="vpr-muted" style="margin:6px 0 10px">Denník udalostí je pre vzorové a skutočné dáta oddelený. Simulácia (nižšie) beží nad oboma.</div>';

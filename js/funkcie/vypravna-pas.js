@@ -2,6 +2,7 @@
 // riadky KR a TR (kto je teraz a kto nasleduje). Je pripnutý mimo skrolovacej časti, takže sa neodroluje.
 // Mená sa menia podľa zvoleného dňa; čas dňa je vždy aktuálny. Ťuk na riadok ponúkne čísla na volanie.
 (function () {
+  var esc = window.DpbPomocne.esc; // mená z CSV idú do HTML len cez esc()
   // Čísla a názvy sú v js/data/kontakty.js
   var CISLA = {
     get dispecing() { return window.DpbKontakty.dispecing; },
@@ -41,7 +42,7 @@
     }
     var html = '<div class="vyp-sheet-box"><div class="vyp-sheet-title">' + d.nazov + "</div>";
     d.cisla.forEach(function (c) {
-      html += '<a class="vyp-sheet-cislo" href="' + tel(c) + '">' + TEL_SVG + "<span>" + c + "</span></a>";
+      html += '<a class="vyp-sheet-cislo" href="' + tel(c) + '">' + TEL_SVG + "<span>" + esc(c) + "</span></a>";
     });
     html += '<button type="button" class="vyp-sheet-zrus">Zrušiť</button></div>';
     sheet.innerHTML = html;
@@ -50,7 +51,7 @@
   }
 
   function blok(g, nazov, a, b) {
-    return '<button type="button" class="vm-blk vm-tel" data-vyp="' + g + '"><span class="vm-h">' + nazov + '</span><span class="vm-n">' + (a || "—") + '</span>' + (b ? '<span class="vm-s">' + b + '</span>' : "") + "</button>";
+    return '<button type="button" class="vm-blk vm-tel" data-vyp="' + g + '"><span class="vm-h">' + esc(nazov) + '</span><span class="vm-n">' + esc(a || "—") + '</span>' + (b ? '<span class="vm-s">' + esc(b) + '</span>' : "") + "</button>";
   }
   function riadokPevny(g, r) {
     var d = r.denna.length ? mena(r.denna) : "—", n = r.nocna.length ? mena(r.nocna) : "—";
@@ -81,10 +82,10 @@
       if (vyp.length) { od = vyp[0].od; do_ = vyp[0].do; }
       var sed = od != null && do_ > od ? window.DpbVypravna.sedava(window.RAW.models, window.RAW.drivers, kluc, g, od, do_) : [];
       h += '<div class="vyp-blk"><div class="vyp-blk-h">' + MIESTO[g] + (g === m.g ? " · moja výpravňa" : "") + "</div>";
-      if (g !== m.g) h += '<div class="vyp-det"><span class="vyp-det-r">' + (m.noc ? "Nočný" : "Denný") + " výpravca</span><span class=\"vyp-det-m\">" + (vyp.length ? vyp.map(function (x) { return x.meno + " (" + x.odTxt + "–" + x.doTxt + ")"; }).join(", ") : "—") + "</span></div>";
+      if (g !== m.g) h += '<div class="vyp-det"><span class="vyp-det-r">' + (m.noc ? "Nočný" : "Denný") + " výpravca</span><span class=\"vyp-det-m\">" + (vyp.length ? vyp.map(function (x) { return esc(x.meno) + " (" + x.odTxt + "–" + x.doTxt + ")"; }).join(", ") : "—") + "</span></div>";
       if (!sed.length) h += '<div class="vyp-det"><span class="vyp-det-r">Sedavá záloha</span><span class="vyp-det-m">—</span></div>';
       sed.forEach(function (x) {
-        h += '<div class="vyp-det"><span class="vyp-det-r">Sedavá záloha</span><span class="vyp-det-m">' + x.meno + " (" + x.odTxt + "–" + x.doTxt + ")</span></div>";
+        h += '<div class="vyp-det"><span class="vyp-det-r">Sedavá záloha</span><span class="vyp-det-m">' + esc(x.meno) + " ("+ x.odTxt + "–" + x.doTxt + ")</span></div>";
       });
       h += "</div>";
     });

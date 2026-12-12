@@ -13,7 +13,9 @@
   var FUNKCIE = ["hladat", "stretnutia", "zmena_sluzby", "vs", "vodic_cp", "statistika", "vsetky_volne", "vyhybky"];
   var KLUC_S = "dpb_skupiny_csv";
   var clenovia = {}; // názov skupiny (malé písmená) -> { osobné číslo: true }
-  var riadky = null; // null = súbor sa nenačítal -> všetko povolené (nič sa neskrýva)
+  var riadky = null; // null = súbor sa nenačítal -> citlivé funkcie (CITLIVE) sú skryté, bežné funkcie vodiča bežia ďalej
+  // fail-closed: bez načítaných práv sa tieto funkcie neukážu (ukazujú údaje o iných ľuďoch); ostatné stĺpce ostávajú ako doteraz
+  var CITLIVE = { hladat: 1, stretnutia: 1, vs: 1 };
 
   var ODD = ";";
   function rozdel(l) { return l.split(ODD).map(function (x) { return x.replace(/^"|"$/g, "").trim(); }); }
@@ -95,7 +97,7 @@
     return false;
   }
   function moze(f) {
-    if (riadky === null) return true;
+    if (riadky === null) return !CITLIVE[f];
     return moje().some(function (x) { return /^(1|ano|áno|x)$/i.test(x.r[f] || ""); });
   }
   // všetky voľné služby v Burze (bez filtra trakcie/odpočinku + linky z plánu) – len na výslovné povolenie
@@ -135,14 +137,14 @@
   function info() {
     var n = Object.keys(clenovia).reduce(function (a, g) { return a + Object.keys(clenovia[g]).length; }, 0);
     var v = vodic();
-    return (riadky === null ? "PRAVA.csv nenačítaný (všetko povolené)" : "PRAVA.csv " + riadky.length + " riadkov") +
+    return (riadky === null ? "PRAVA.csv nenačítaný (Hľadať, Koho stretávam a VS sú skryté)" : "PRAVA.csv " + riadky.length + " riadkov") +
       " · SKUPINY.csv " + n + " členov · vodič " + (v.rid || "–") + " má pravidiel " + (riadky === null ? 0 : moje().length);
   }
   function pouzi() {
     var b = document.querySelector('[data-nav="hladat"]');
     if (b) b.style.display = moze("hladat") ? "" : "none";
     // VS: zatiaľ viditeľné pre všetkých (VS_PRE_VSETKYCH = true). Na „len povolení“ (stĺpec vs v PRAVA.csv) stačí dať false.
-    // Štatistika v Profile: len pre povolených (stĺpec statistika); bez načítaného PRAVA.csv sa nič neskrýva
+    // Štatistika v Profile: len pre povolených (stĺpec statistika); bez načítaného PRAVA.csv sa neskrýva (nie je v CITLIVE)
     var st = document.getElementById("profilStatistika");
     if (st) st.style.display = moze("statistika") ? "" : "none";
     var v = document.querySelector('[data-nav="vs"]');

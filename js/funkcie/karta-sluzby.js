@@ -284,7 +284,7 @@
               }).catch(function () {});
             }
             det.innerHTML =
-              (k.trasa ? '<span class="str-detail-voz">' + k.trasa + "</span>" : "") +
+              (k.trasa ? '<span class="str-detail-voz">' + window.DpbPomocne.esc(k.trasa) + "</span>" : "") +
               '<span class="str-detail-meno"></span>';
             (function (sm) {
               if (window.DpbKartaNove) sm.appendChild(window.DpbKartaNove.meno(k.ridic, { tel: k.tel, rola: "Vodič kurzu " + k.kurz }));
@@ -647,7 +647,7 @@
             if (k.stan_od && k.stan_do) {
               const rw = document.createElement("div");
               rw.className = "card-route-wrap";
-              rw.innerHTML = `<span class="card-route-od">${k.stan_od}</span><span class="card-route-do">${k.stan_do}</span>`;
+              rw.innerHTML = `<span class="card-route-od">${window.DpbPomocne.esc(k.stan_od)}</span><span class="card-route-do">${window.DpbPomocne.esc(k.stan_do)}</span>`;
               pridajIkonu(rw, "poloha");
               center.appendChild(rw);
               zvyrazniZK(_tr944, rw);
@@ -988,7 +988,7 @@
             if (k.stan_od && k.stan_do) {
               const rw = document.createElement("div");
               rw.className = "card-route-wrap";
-              rw.innerHTML = `<span class="card-route-od">${k.stan_od}</span><span class="card-route-do">${k.stan_do}</span>`;
+              rw.innerHTML = `<span class="card-route-od">${window.DpbPomocne.esc(k.stan_od)}</span><span class="card-route-do">${window.DpbPomocne.esc(k.stan_do)}</span>`;
               pridajIkonu(rw, "poloha");
               center.appendChild(rw);
               zvyrazniZK(_trS, rw);

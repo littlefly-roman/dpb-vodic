@@ -148,10 +148,10 @@
             item.innerHTML = `
       <div class="notif-item-header">
         <span class="notif-kat notif-kat-${kat.color}">${kat.label}</span>
-        <span class="notif-titul">${n.titul}</span>
+        <span class="notif-titul">${window.DpbPomocne.esc(n.titul)}</span>
         ${!n.precitana ? '<span class="notif-dot-nova"></span>' : ""}
       </div>
-      <div class="notif-item-text">${n.text}</div>
+      <div class="notif-item-text">${window.DpbPomocne.esc(n.text)}</div>
       <div class="notif-item-cas">${formatCas(n.cas)}</div>
     `;
             item.addEventListener("click", () => {

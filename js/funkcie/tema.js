@@ -96,7 +96,7 @@
       if (m === "cas") {
         var riadok = function (l, ic, k) {
           return '<label style="display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 14px;border:1px solid var(--border-2);border-radius:16px;margin-top:8px"><span style="display:flex;gap:10px;align-items:center">' + ic + l +
-            '</span><input type="time" data-k="' + k + '" value="' + NAST[k] + '" style="font:inherit;font-size:1.375rem;font-weight:700;border:0;background:transparent;color:var(--text-1);text-align:right;width:6.5em"></label>';
+            '</span><input type="time" data-k="' + k + '" value="' + window.DpbPomocne.esc(NAST[k]) + '" style="font:inherit;font-size:1.375rem;font-weight:700;border:0;background:transparent;color:var(--text-1);text-align:right;width:6.5em"></label>';
         };
         h += riadok("Tmavý od", MES, "t") + riadok("Svetlý od", SLN, "s") +
           '<div style="font-size:.8125rem;color:var(--text-3);margin:10px 2px 0">Ručné prepnutie ikonou platí do najbližšieho nastaveného času.</div>';

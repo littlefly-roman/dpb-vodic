@@ -1,5 +1,6 @@
 
       (() => {
+        const esc = window.DpbPomocne.esc; // všetko, čo pochádza z CSV alebo od používateľa, ide do innerHTML cez esc()
         const {
           formatDateKey,
           formatDisplayDate,
@@ -248,7 +249,7 @@ function dpbDenJednaNepritomnost(arr) {
 
           const title =
             ops[activeOp]?.label + (activeWp ? " – " + activeWp : "");
-          content.innerHTML = `<div class="hier-section-title">${title}</div>`;
+          content.innerHTML = `<div class="hier-section-title">${esc(title)}</div>`;
           if (!contacts.length)
             content.insertAdjacentHTML(
               "beforeend",
@@ -259,12 +260,12 @@ function dpbDenJednaNepritomnost(arr) {
             const card = document.createElement("div");
             card.className = "person-card";
             card.innerHTML = `
-      <div class="person-role">${p.role}</div>
-      <div class="person-name">${p.name}</div>
+      <div class="person-role">${esc(p.role)}</div>
+      <div class="person-name">${esc(p.name)}</div>
       <div class="person-contacts">
-        ${p.mobil ? `<a href="tel:${p.mobil.replace(/\s/g, "")}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> ${p.mobil}</a>` : ""}
-        ${p.pevna ? `<a href="tel:${p.pevna.replace(/\s/g, "")}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 11.93 19.79 19.79 0 0 1 1.61 3.3 2 2 0 0 1 3.6 1.11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.7A16 16 0 0 0 14 15.76l.94-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 17z"/></svg> ${p.pevna}</a>` : ""}
-        ${p.email ? `<a href="mailto:${p.email}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> ${p.email}</a>` : ""}
+        ${p.mobil ? `<a href="tel:${esc(p.mobil.replace(/\s/g, ""))}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> ${esc(p.mobil)}</a>` : ""}
+        ${p.pevna ? `<a href="tel:${esc(p.pevna.replace(/\s/g, ""))}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 11.93 19.79 19.79 0 0 1 1.61 3.3 2 2 0 0 1 3.6 1.11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.7A16 16 0 0 0 14 15.76l.94-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 17z"/></svg> ${esc(p.pevna)}</a>` : ""}
+        ${p.email ? `<a href="mailto:${esc(p.email)}"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> ${esc(p.email)}</a>` : ""}
       </div>
     `;
             content.appendChild(card);
@@ -461,13 +462,13 @@ function dpbDenJednaNepritomnost(arr) {
               const nameEl = document.createElement("div");
               nameEl.className = "driver-name";
               const arrow = align === "left" ? "↑" : "↓";
-              nameEl.innerHTML = `<span class="drv-swap">${arrow}</span><span class="drv-text">${driver.name}</span>`;
+              nameEl.innerHTML = `<span class="drv-swap">${arrow}</span><span class="drv-text">${esc(driver.name)}</span>`;
 
               if (driver.phone) {
 
                 const contact = document.createElement("div");
                 contact.className = "driver-contact";
-                contact.innerHTML = `<a class="driver-phone" href="tel:${driver.phone.replace(/\s/g, "")}"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 11.93 19.79 19.79 0 0 1 1.61 3.3 2 2 0 0 1 3.6 1.11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.7A16 16 0 0 0 14 15.76l.94-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 17z"/></svg> ${driver.phone}</a>`;
+                contact.innerHTML = `<a class="driver-phone" href="tel:${esc(driver.phone.replace(/\s/g, ""))}"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 11.93 19.79 19.79 0 0 1 1.61 3.3 2 2 0 0 1 3.6 1.11h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.7A16 16 0 0 0 14 15.76l.94-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 17z"/></svg> ${esc(driver.phone)}</a>`;
                 sec.appendChild(nameEl);
                 sec.appendChild(contact);
 
@@ -495,21 +496,21 @@ function dpbDenJednaNepritomnost(arr) {
             main.className = "service-main";
             main.innerHTML = `
       <div class="service-head">
-        <span class="service-title clickable-line">${service.line}</span>
+        <span class="service-title clickable-line">${esc(service.line)}</span>
         <span class="service-menu-trigger"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
       </div>
       <div class="service-meta">
         <div class="service-meta-item">
           <span class="service-meta-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
-          <span class="service-meta-val">${service.time}</span>
+          <span class="service-meta-val">${esc(service.time)}</span>
         </div>
         <div class="service-meta-item">
           <span class="service-meta-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
-          <span class="service-meta-val">${service.route}</span>
+          <span class="service-meta-val">${esc(service.route)}</span>
         </div>
         <div class="service-meta-item">
           <span class="service-meta-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
-          <span class="service-meta-val">Vozidlo ${service.vehicleText || service.vehicle}</span>
+          <span class="service-meta-val">Vozidlo ${esc(service.vehicleText || service.vehicle)}</span>
         </div>
       </div>
     `;
@@ -824,10 +825,10 @@ function dpbDenJednaNepritomnost(arr) {
             (volno ? " volno" : "") +
             (sviatokSluzba ? " sviatok-sluzba" : "");
           row.innerHTML = `
-    <div class="list-date">${date}</div>
-    <div class="list-day-name">${dayName}</div>
-    <div class="${lineClass}">${line}</div>
-    <div class="list-time">${time}</div>${cisty ? `<div class="list-cisty">${cisty}</div>` : ""}
+    <div class="list-date">${esc(date)}</div>
+    <div class="list-day-name">${esc(dayName)}</div>
+    <div class="${lineClass}">${esc(line)}</div>
+    <div class="list-time">${esc(time)}</div>${cisty ? `<div class="list-cisty">${esc(cisty)}</div>` : ""}
   `;
           return row;
         }
@@ -1297,8 +1298,8 @@ function dpbDenJednaNepritomnost(arr) {
           grafikonLive.setAttribute("aria-pressed", appState.grafikonFollow ? "true" : "false");
           grafikonModal.classList.add("active");
           grafikonContent.innerHTML = `<div class="grafikon-loading">Načítavam grafikon…</div>`;
-          grafikonLeft.textContent = `Linka ${service.line}`;
-          grafikonRight.textContent = `Vozidlo ${service.vehicleText || service.vehicle}`;
+          grafikonLeft.textContent = `Linka ${esc(service.line)}`;
+          grafikonRight.textContent = `Vozidlo ${esc(service.vehicleText || service.vehicle)}`;
           grafikonLive.classList.add("hidden");
 
           const folder = Calendar.findDataFolder(dateKey, appState.dataFolders);
@@ -1335,7 +1336,7 @@ function dpbDenJednaNepritomnost(arr) {
           await doplnSM(base, smMapa, spoje);
 
           if (spoje.length === 0) {
-            grafikonContent.innerHTML = `<div class="grafikon-error">Grafikon nenájdený (${obehCode})</div>`;
+            grafikonContent.innerHTML = `<div class="grafikon-error">Grafikon nenájdený (${esc(obehCode)})</div>`;
             return;
           }
 
@@ -1526,10 +1527,10 @@ function dpbDenJednaNepritomnost(arr) {
                 ? window.getKolajInfo(linka, parseInt(kurz), obehTyp || Calendar.getDayType(appState.selectedDate), nazov, _casOdchodu, _smerPovodu, dateKey, spoj.zastavky.slice(0, -1).map((q) => String(q.time).substring(0, 5)))
                 : null;
               row.innerHTML = `
-        <div class="g-time">${z.time}</div>
-        <div class="g-stop">${nazov}</div>
+        <div class="g-time">${esc(z.time)}</div>
+        <div class="g-stop">${esc(nazov)}</div>
         ${inService ? '<div class="g-my">●</div>' : ""}
-        ${_kolajInfo ? `<div class="g-kolaj">${_kolajInfo}</div>` : ""}
+        ${_kolajInfo ? `<div class="g-kolaj">${esc(_kolajInfo)}</div>` : ""}
       `;
               fragment.appendChild(row);
             });

@@ -6,6 +6,7 @@
 ========================== */
 
       const Burza = (() => {
+        const esc = window.DpbPomocne.esc; // údaje z CSV a od používateľa idú do HTML len cez esc()
         /* --------------------------
    POMOCNÉ
 -------------------------- */
@@ -297,7 +298,7 @@
 
           const t = trasaText(od, kam, pohotovost);
 
-          return t ? `<div class="burza-trasa">${IK_POLOHA}<span class="burza-trasa-val">${t}</span></div>` : "";
+          return t ? `<div class="burza-trasa">${IK_POLOHA}<span class="burza-trasa-val">${esc(t)}</span></div>` : "";
 
         }
 
@@ -409,9 +410,9 @@
               row.innerHTML = `
         <div class="burza-row-main">
           <div class="burza-row-left">
-            <span class="burza-linka ${rezervovana ? "italic" : ""}">${s.nazov || s.line}${s.podnazov ? `<span class="burza-podnazov">${s.podnazov}</span>` : ""}</span>
-            <span class="burza-cas">${IK_CAS}${s.cas}</span>
-            ${s.upozornenie ? `<span class="burza-upoz">${s.upozornenie}</span>` : ""}
+            <span class="burza-linka ${rezervovana ? "italic" : ""}">${esc(s.nazov || s.line)}${s.podnazov ? `<span class="burza-podnazov">${esc(s.podnazov)}</span>` : ""}</span>
+            <span class="burza-cas">${IK_CAS}${esc(s.cas)}</span>
+            ${s.upozornenie ? `<span class="burza-upoz">${esc(s.upozornenie)}</span>` : ""}
           </div>
           <div class="burza-row-right burza-row-actions">
             ${
@@ -424,7 +425,7 @@
             }
           </div>
         </div>
-        <div class="burza-row-detail hidden" id="detail-${s.id}">
+        <div class="burza-row-detail hidden" id="detail-${esc(s.id)}">
           ${trasaHtml(s.od, s.kam, s.pohotovost)}
           <div class="burza-detail-btns">
             <button class="burza-btn-close">Zavrieť</button>
@@ -595,15 +596,15 @@
           state.rezervacie.forEach((rez) => {
             const stav = STAVY[rez.stav];
             const card = document.createElement("div");
-            card.className = `burza-rez-card stav-${rez.stav}`;
+            card.className = `burza-rez-card stav-${esc(rez.stav)}`;
 
             const isOpen = state.expandRez === rez.id;
 
             card.innerHTML = `
       <div class="burza-rez-main">
         <div class="burza-rez-left">
-          <span class="burza-linka">${rez.line}${rez.podnazov ? `<span class="burza-podnazov">${rez.podnazov}</span>` : ""}</span>
-          <span class="burza-cas">${IK_CAS}${rez.cas}</span>
+          <span class="burza-linka">${esc(rez.line)}${rez.podnazov ? `<span class="burza-podnazov">${esc(rez.podnazov)}</span>` : ""}</span>
+          <span class="burza-cas">${IK_CAS}${esc(rez.cas)}</span>
           <span class="burza-datum-small">${formatDatum(rez.datum)}</span>
         </div>
         <div class="burza-rez-right">
@@ -684,11 +685,11 @@
 
           state.notifikacie.forEach((n) => {
             const item = document.createElement("div");
-            item.className = `burza-notif typ-${n.typ} ${n.precitana ? "precitana" : ""}`;
+            item.className = `burza-notif typ-${esc(n.typ)} ${n.precitana ? "precitana" : ""}`;
             item.innerHTML = `
-      <span class="burza-notif-dot typ-${n.typ}"></span>
+      <span class="burza-notif-dot typ-${esc(n.typ)}"></span>
       <div class="burza-notif-body">
-        <div class="burza-notif-text">${n.text}</div>
+        <div class="burza-notif-text">${esc(n.text)}</div>
         <div class="burza-notif-cas">${formatRelative(n.cas)}</div>
       </div>
     `;
