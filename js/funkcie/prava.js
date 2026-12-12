@@ -15,7 +15,7 @@
   var clenovia = {}; // názov skupiny (malé písmená) -> { osobné číslo: true }
   var riadky = null; // null = súbor sa nenačítal -> citlivé funkcie (CITLIVE) sú skryté, bežné funkcie vodiča bežia ďalej
   // fail-closed: bez načítaných práv sa tieto funkcie neukážu (ukazujú údaje o iných ľuďoch); ostatné stĺpce ostávajú ako doteraz
-  var CITLIVE = { hladat: 1, stretnutia: 1, vs: 1 };
+  var CITLIVE = { hladat: 1, stretnutia: 1, vs: 1, vodic_cp: 1, statistika: 1 };
 
   var ODD = ";";
   function rozdel(l) { return l.split(ODD).map(function (x) { return x.replace(/^"|"$/g, "").trim(); }); }
@@ -137,7 +137,7 @@
   function info() {
     var n = Object.keys(clenovia).reduce(function (a, g) { return a + Object.keys(clenovia[g]).length; }, 0);
     var v = vodic();
-    return (riadky === null ? "PRAVA.csv nenačítaný (Hľadať, Koho stretávam a VS sú skryté)" : "PRAVA.csv " + riadky.length + " riadkov") +
+    return (riadky === null ? "PRAVA.csv nenačítaný (citlivé funkcie sú skryté)" : "PRAVA.csv " + riadky.length + " riadkov") +
       " · SKUPINY.csv " + n + " členov · vodič " + (v.rid || "–") + " má pravidiel " + (riadky === null ? 0 : moje().length);
   }
   function pouzi() {

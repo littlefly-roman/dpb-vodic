@@ -11,8 +11,8 @@ createRequire(import.meta.url)("../../js/funkcie/prava.js");
 const P = window.DpbPrava;
 
 // 1) PRAVA.csv sa nenačítal
-for (const f of ["hladat", "stretnutia", "vs"]) assert.equal(P.moze(f), false, f + " musí byť bez práv skryté");
-for (const f of ["zmena_sluzby", "vodic_cp", "statistika"]) assert.equal(P.moze(f), true, f + " ostáva ako doteraz");
+for (const f of ["hladat", "stretnutia", "vs", "vodic_cp", "statistika"]) assert.equal(P.moze(f), false, f + " musí byť bez práv skryté");
+for (const f of ["zmena_sluzby"]) assert.equal(P.moze(f), true, f + " ostáva ako doteraz");
 assert.equal(P.vsetkyVolne(), false);
 assert.equal(P.vyhybky(), false);
 
