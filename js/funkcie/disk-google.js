@@ -42,12 +42,19 @@
     token = null; tokenDo = 0; ls(K_TOK, null); ls(K_LINK, null); ls(K_MT, null);
     try { if (t && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(t, function () {}); } catch (e) {}
   }
-  // Hľadanie len v jednom priečinku (CFG.priecinokId = ID priečinka na Disku, z jeho adresy za /folders/). Bez neho sa hľadá v celom Disku ako doteraz.
-  function vPriecinku(q) { return CFG.priecinokId ? q + " and '" + String(CFG.priecinokId).replace(/[^\w-]/g, "") + "' in parents" : q; }
-  // súbory mimo nastaveného priečinka sa ignorujú aj keby ich API vrátilo
+  // Hľadanie LEN v jednom priečinku (CFG.priecinokId = ID priečinka na Disku, z jeho adresy za /folders/).
+  // Bez ID sa nehľadá nič (nikdy nie v celom Disku): vodič dostane zrozumiteľnú chybu.
+  var CHYBA_PRIECINOK = "Disk Google nie je nastavený: chýba ID priečinka (správca ho doplní v nastavení)";
+  function priecinokOk() { return !!(CFG.priecinokId && String(CFG.priecinokId).replace(/[^\w-]/g, "").length > 10); }
+  function vPriecinku(q) {
+    if (!priecinokOk()) throw new Error(CHYBA_PRIECINOK);
+    return q + " and '" + String(CFG.priecinokId).replace(/[^\w-]/g, "") + "' in parents";
+  }
+  // Fail-closed: súbor sa použije, len ak API potvrdí, že je v nastavenom priečinku.
+  // Súbor bez údaja o priečinku (parents) sa zahodí, aj keby ho API vrátilo.
   function lenZPriecinka(j) {
-    if (!CFG.priecinokId || !j || !j.files) return j;
-    j.files = j.files.filter(function (f) { return !f.parents || f.parents.indexOf(CFG.priecinokId) >= 0; });
+    if (!j || !j.files) return j;
+    j.files = j.files.filter(function (f) { return f.parents && f.parents.indexOf(CFG.priecinokId) >= 0; });
     return j;
   }
 
@@ -94,7 +101,8 @@
     });
   }
   function najdi() {
-    var q = vPriecinku("name='" + CFG.nazovSuboru + "' and trashed=false");
+    var q;
+    try { q = vPriecinku("name='" + CFG.nazovSuboru + "' and trashed=false"); } catch (e) { return Promise.reject(e); }
     return api("https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) +
       "&orderBy=modifiedTime%20desc&pageSize=5&fields=files(id,name,modifiedTime,size,parents)").then(function (j) {
       return (lenZPriecinka(j).files || [])[0] || null;
@@ -119,7 +127,8 @@
   function druhaPracaZDisku() {
     var r = window.appState && window.appState.currentDriver;
     if (!r || !window.DpbDruhaPraca || !token) return Promise.resolve("");
-    var q = vPriecinku("name='" + String(r).replace(/'/g, "") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    var q;
+    try { q = vPriecinku("name='" + String(r).replace(/'/g, "") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false"); } catch (e) { return Promise.resolve(""); }
     return api("https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&pageSize=1&fields=files(id,parents)").then(function (j) {
       var f = (lenZPriecinka(j).files || [])[0];
       if (!f) return "";
@@ -140,7 +149,8 @@
   }
 
   function stiahniText(nazov, hotovo) {
-    var q = vPriecinku("name='" + nazov + "' and trashed=false");
+    var q;
+    try { q = vPriecinku("name='" + nazov + "' and trashed=false"); } catch (e) { return Promise.resolve("chyba: " + e.message); }
     return api("https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,parents)").then(function (j) {
       var f = (lenZPriecinka(j).files || [])[0];
       if (!f) return "na Disku nenájdený";
@@ -174,6 +184,7 @@
   // hlavná funkcia: prvy = prvé pripojenie (okno s povolením); ticho = bez hlášok, ak sa nič nenašlo
   function skontroluj(prvy, ticho, start) {
     if (!nastavene() || bezi) return Promise.resolve(false);
+    if (!priecinokOk()) { stav(CHYBA_PRIECINOK); if (!ticho) toast(CHYBA_PRIECINOK, 5000); return Promise.resolve(false); }
     bezi = true; poslednyPokus = Date.now();
     var b = el("profilDiskBtn"); if (b) { b.disabled = true; }
     stav("Kontrolujem…");

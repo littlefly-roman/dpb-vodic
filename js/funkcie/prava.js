@@ -143,8 +143,8 @@
   function pouzi() {
     var b = document.querySelector('[data-nav="hladat"]');
     if (b) b.style.display = moze("hladat") ? "" : "none";
-    // VS: zatiaľ viditeľné pre všetkých (VS_PRE_VSETKYCH = true). Na „len povolení“ (stĺpec vs v PRAVA.csv) stačí dať false.
-    // Štatistika v Profile: len pre povolených (stĺpec statistika); bez načítaného PRAVA.csv sa neskrýva (nie je v CITLIVE)
+    // VS: viditeľné len pre povolených (stĺpec vs v PRAVA.csv); VS_PRE_VSETKYCH = true by ho ukázalo všetkým.
+    // Štatistika v Profile: len pre povolených (stĺpec statistika); bez načítaného PRAVA.csv je skrytá (je v CITLIVE, fail-closed).
     var st = document.getElementById("profilStatistika");
     if (st) st.style.display = moze("statistika") ? "" : "none";
     var v = document.querySelector('[data-nav="vs"]');

@@ -59,9 +59,9 @@
     if (!vyr) { vyr = el("pr-ov pr-rd", ""); vlozPredPrvy(vyr, home); naSpat(vyr, zavriCitanie); }
     var h = '<div class="pr-hl"><button type="button" class="pr-b" aria-label="Späť">‹</button><b>' + esc(pn(p)) + " " + esc(p.t) + '</b><button type="button" class="pr-x" aria-label="Zavrieť všetko">✕</button></div><div class="pr-rdb"><div class="pr-cs">' + esc(cn(f.c)) + '</div><h1>' + esc(pn(p)) + " · " + esc(p.t) + '</h1><div class="pr-art">';
     p.items.forEach(function (it, j) {
-      if (it.t) h += '<div class="pr-it pr-l' + it.l + '" id="pri' + j + '"><b>' + esc(it.m) + (it.l === 1 ? "." : it.l === 2 ? ")" : "") + "</b> " + mark(it.t, hi != null && j === hi ? k : "") + "</div>";
+      if (it.t) h += '<div class="pr-it pr-l' + esc(it.l) + '" id="pri' + j + '"><b>' + esc(it.m) + (it.l === 1 ? "." : it.l === 2 ? ")" : "") + "</b> " + mark(it.t, hi != null && j === hi ? k : "") + "</div>";
       else h += '<div id="pri' + j + '" class="pr-pg">' + (it.lab ? esc(it.lab) : "") + "</div>";
-      (it.img || []).forEach(function (n) { h += '<span class="pr-im" data-k="' + n + '"><img alt="Obrázok v predpise" src="' + D.img[n] + '"><small>🔍 ťukni pre zväčšenie</small></span>'; });
+      (it.img || []).forEach(function (n) { h += '<span class="pr-im" data-k="' + esc(n) + '"><img alt="Obrázok v predpise" src="' + esc(D.img[n]) + '"><small>🔍 ťukni pre zväčšenie</small></span>'; });
     });
     h += '</div></div><div class="pr-nv"><button type="button" class="pr-pv"' + (i ? "" : " disabled") + ">‹ " + (i ? esc(pn(flat[i - 1].p).replace('Príloha č. ', 'Pr. ')) : "") + '</button><button type="button" class="pr-nx"' + (i < flat.length - 1 ? "" : " disabled") + ">" + (i < flat.length - 1 ? esc(pn(flat[i + 1].p).replace('Príloha č. ', 'Pr. ')) : "") + " ›</button></div>";
     vyr.innerHTML = h;

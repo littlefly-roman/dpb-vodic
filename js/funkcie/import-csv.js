@@ -203,8 +203,11 @@
                 });
                 if (stale) {
                   if (window._render) window._render();
-                } else if (window.Profil && Profil.odhlas) {
-                  Profil.odhlas();
+                } else if (window.Profil && Profil.zrusRelaciu) {
+                  // vodič v nových dátach nie je: zruš len reláciu a vyzvi na nové prihlásenie.
+                  // Čerstvo importované dáta sa nemažú a dialóg o odhlásení sa neukazuje.
+                  Profil.zrusRelaciu();
+                  if (window._showToast) window._showToast("V nových dátach si nenájdený. Prihlás sa znova.", 5000);
                 }
               } else setTimeout(goToLogin, 600);
               return true;

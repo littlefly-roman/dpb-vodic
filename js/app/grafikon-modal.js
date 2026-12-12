@@ -40,8 +40,8 @@
           grafikonLive.setAttribute("aria-pressed", appState.grafikonFollow ? "true" : "false");
           grafikonModal.classList.add("active");
           grafikonContent.innerHTML = `<div class="grafikon-loading">Načítavam grafikon…</div>`;
-          grafikonLeft.textContent = `Linka ${esc(service.line)}`;
-          grafikonRight.textContent = `Vozidlo ${esc(service.vehicleText || service.vehicle)}`;
+          grafikonLeft.textContent = `Linka ${service.line}`; // textContent je bezpečný sám, esc() by zobrazil napr. &amp;
+          grafikonRight.textContent = `Vozidlo ${service.vehicleText || service.vehicle}`;
           grafikonLive.classList.add("hidden");
 
           const folder = Calendar.findDataFolder(dateKey, appState.dataFolders);

@@ -58,24 +58,41 @@
 
   // Odhlásenie zmaže z tohto zariadenia všetko, čo sa tu uložilo z exportov a z Disku Google: CSV z IndexedDB,
   // PRAVA/SKUPINY/SPRAVY/OSOBY, druhú prácu (vodič, ktorý sa prihlási po tebe na zdieľanom telefóne, tak nič z toho nenájde) a token Google.
-  var ODHLAS_KLUCE = ["dpb_prava_csv", "dpb_skupiny_csv", "dpb_spravy_csv", "dpb_spravy_precitane", "dpb_osoby_csv"];
+  var ODHLAS_KLUCE = ["dpb_prava_csv", "dpb_skupiny_csv", "dpb_spravy_csv", "dpb_spravy_precitane", "dpb_osoby_csv",
+    "dpb_upozornenia", "zastObl", "zastNaposledy"];
+  // kľúče patriace konkrétnemu vodičovi alebo výpravcovi (za predponou je osobné číslo alebo zdroj):
+  // druhá práca (dpb_dp_<číslo>, dpb_dp_img_…, dpb_dp_on_…, dpb_dp_uv_…), notifikácie, snapshoty rozpisu (dpb-snap-),
+  // dôvody prestávok (dpb-prest-), stav burzy a zmien (dpb-burza-, dpb-zmeny-), nastavenia VS, denníky výpravcu (localStorage)
+  var ODHLAS_PREDPONY = ["dpb_dp_", "dpb-notif-", "dpb-snap-", "dpb-prest-", "dpb-burza-", "dpb-zmeny-", "dpb_vs_vodici_", "dpb_vypravca_"];
+  // databázy IndexedDB: druhá práca a denníky výpravcu (dpb_vyprava = vzor, dpb_vyprava_data = reálne dáta)
+  var ODHLAS_DB = ["dpb_druha_praca", "dpb_vyprava", "dpb_vyprava_data"];
   function zmazUlozene() {
     try {
       ODHLAS_KLUCE.forEach(function (k) { localStorage.removeItem(k); });
-      // druhá práca: všetky kľúče vodičov (dpb_dp_<číslo>, dpb_dp_img_..., dpb_dp_on_..., dpb_dp_uv_...)
       for (var i = localStorage.length - 1; i >= 0; i--) {
         var k = localStorage.key(i);
-        if (k && k.indexOf("dpb_dp_") === 0) localStorage.removeItem(k);
+        if (k && ODHLAS_PREDPONY.some(function (p) { return k.indexOf(p) === 0; })) localStorage.removeItem(k);
       }
     } catch (e) {}
     try { if (window.DpbDisk && DpbDisk.zabudniToken) DpbDisk.zabudniToken(); } catch (e) {}
-    try { indexedDB.deleteDatabase("dpb_druha_praca"); } catch (e) {}
-    return window._zmazUlozeneData ? window._zmazUlozeneData().catch(function () {}) : Promise.resolve();
+    var cakaj = [];
+    ODHLAS_DB.forEach(function (n) {
+      cakaj.push(new Promise(function (ok) {
+        try {
+          var rq = indexedDB.deleteDatabase(n);
+          rq.onsuccess = rq.onerror = rq.onblocked = function () { ok(); }; // blocked: zmaže sa po reloade stránky
+        } catch (e) { ok(); }
+      }));
+    });
+    // obrázky dopravných príkazov stiahnuté z Disku (vyrovnávacia pamäť prehliadača)
+    try { if (window.caches) cakaj.push(caches.delete("dpb-prikaz-img").catch(function () {})); } catch (e) {}
+    cakaj.push(window._zmazUlozeneData ? window._zmazUlozeneData().catch(function () {}) : Promise.resolve());
+    return Promise.all(cakaj);
   }
 
-  function odhlas() {
-    if (!window.confirm("Naozaj sa odhlásiť? Z tohto zariadenia sa zmažú uložené dáta a pri ďalšom otvorení treba načítať export znova.")) return;
-    zmazUlozene();
+  // Zruší reláciu vodiča a ukáže prihlasovaciu obrazovku, uložené dáta (export, práva…) nechá tak.
+  // Používa sa aj pri importe, keď prihlásený vodič v nových dátach nie je (vtedy sa čerstvý CSV nesmie zmazať).
+  function zrusRelaciu() {
     try { localStorage.removeItem("dpb_relacia"); } catch (e) {}
     // upozornenia (budíky, obratisko) patria vodičovi: po odhlásení sa vypnú
     try { if (window.DpbOdpocet && DpbOdpocet.zrusVsetko) DpbOdpocet.zrusVsetko(); if (window.DpbObratisko) DpbObratisko.zrusVsetko(); localStorage.removeItem("dpb_alarm_vodic"); } catch (e) {}
@@ -118,6 +135,16 @@
     if (lb) lb.disabled = true;
     el("loginScreen").classList.remove("hidden");
     if (window.DpbIkony) DpbIkony.prehraj();
+  }
+
+  // Úplné odhlásenie: po potvrdení zmaže uložené dáta zo zariadenia a stránku načíta odznova. Reload je dôležitý:
+  // v pamäti inak zostane zoznam vodičov a načítané dáta a ďalší človek na zdieľanom telefóne by ich videl.
+  function odhlas() {
+    if (!window.confirm("Naozaj sa odhlásiť? Z tohto zariadenia sa zmažú uložené dáta a pri ďalšom otvorení treba načítať export znova.")) return;
+    var hotovo = zmazUlozene();
+    zrusRelaciu();
+    // počkaj na zmazanie (najviac 2 s) a stránku načítaj odznova
+    Promise.race([hotovo, new Promise(function (ok) { setTimeout(ok, 2000); })]).catch(function () {}).then(function () { location.reload(); });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -169,7 +196,7 @@
     d.textContent = "Zobrazenie: okno " + innerWidth + "×" + innerHeight + " · obrazovka " + screen.width + "×" + screen.height +
       " · okraje hore/dole " + st + "/" + sb + " · " + (sa ? "appka na ploche" : "prehliadač") + " · " + m2;
   }
-  window.Profil = { otvor: otvor, otvorNastavenia: otvorNastavenia, odhlas: odhlas, obnovInfo: obnovInfoODatach };
+  window.Profil = { otvor: otvor, otvorNastavenia: otvorNastavenia, odhlas: odhlas, zrusRelaciu: zrusRelaciu, obnovInfo: obnovInfoODatach };
 })();
 
 // Profil: výber obdobia štatistiky – ťuk na rok, štvrťrok (I–IV) alebo mesiac (1–12); polia sa naplnia neskôr z FS DB alebo METISu
