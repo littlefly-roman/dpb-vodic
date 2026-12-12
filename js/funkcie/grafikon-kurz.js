@@ -226,7 +226,7 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
     const sek = (t) => { if (typeof t === "number") return t; const q = String(t || "").split(":"); return q.length > 1 ? (+q[0]) * 3600 + (+q[1]) * 60 + (+q[2] || 0) : null; };
     let odS = sek(od), doS = sek(do_);
     if (odS == null || doS == null) return [];
-    if (doS <= odS) doS += 86400;
+    doS = window.DpbCas.koniecPoPolnoci(odS, doS, 86400);
     const kod = String(linka).padStart(3, "0") + kn + typDna;
     const [staniceText, jr, sm] = await Promise.all([
       window._loadText(base + "STANICE.ZS"),

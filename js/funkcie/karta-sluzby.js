@@ -378,7 +378,7 @@
             };
             var _od = _m(k.od), _do = _m(k.do), _n = new Date();
             var _now = _n.getHours() * 60 + _n.getMinutes();
-            if (_do <= _od) _do += 1440;
+            _do = window.DpbCas.koniecPoPolnoci(_od, _do);
             // Po skončení služby sa menu správa ako pre minulý deň
             if (_now >= _do && _do > _od && _do <= 1440) { isPast = true; isToday = false; }
           }
@@ -688,7 +688,7 @@
               var _mm = function (t) { var q = String(t || "").split(":"); return parseInt(q[0] || 0, 10) * 60 + parseInt(q[1] || 0, 10); };
               var _kto = function (h) {
                 var a = _mm(h.od), b = _mm(h.do);
-                if (b <= a) b += 1440;
+                b = window.DpbCas.koniecPoPolnoci(a, b);
                 var me = window.appState && window.appState.currentDriver, out = [];
                 if (!window.RAW || !window.RAW.models) return "";
                 Object.keys(window.RAW.models).forEach(function (rid) {
@@ -698,7 +698,7 @@
                     (d.karty || []).forEach(function (kk) {
                       if ((kk.vzor !== "SLUŽBA" && kk.vzor !== "STRIEDAČ") || kk.kurz !== h.kurz) return;
                       var x = _mm(kk.od), y = _mm(kk.do);
-                      if (y <= x) y += 1440;
+                      y = window.DpbCas.koniecPoPolnoci(x, y);
                       if (x < b && y > a) { var n = window.RAW.drivers[rid] || ""; if (n && out.indexOf(n) < 0) out.push(n); }
                     });
                   });
@@ -853,10 +853,10 @@
                     // Len hradenia v rozsahu služby tohto vodiča (ak robil len časť striedača); ak by nezostalo nič, celý zoznam
                     var _mm = function (t) { var p = (t || "").split(":"); return parseInt(p[0] || 0) * 60 + parseInt(p[1] || 0); };
                     var _kOd = _mm(k.od), _kDo = _mm(k.do);
-                    if (_kDo <= _kOd) _kDo += 1440;
+                    _kDo = window.DpbCas.koniecPoPolnoci(_kOd, _kDo);
                     var _vRozsahu = (_slot.k || []).filter(function (kz) {
                       var a = _mm(kz.prebera), b = _mm(kz.odovzdava);
-                      if (b <= a) b += 1440;
+                      b = window.DpbCas.koniecPoPolnoci(a, b);
                       return a < _kDo && b > _kOd;
                     });
                     return (_vRozsahu.length ? _vRozsahu : _slot.k || []).map(function (kz) {

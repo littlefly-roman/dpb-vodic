@@ -1,5 +1,7 @@
 // Spustenie: node tools/testy/odpocinok.test.mjs
-import "../../js/data/odpocinok.js";
+globalThis.window = globalThis;
+await import("../../js/core/cas.js"); // odpocinok.js berie výpočet cez polnoc z DpbCas
+await import("../../js/data/odpocinok.js");
 const O = globalThis.DpbOdpocinok;
 let zle = 0;
 function t(nazov, ok, vysl) { const dobre = vysl.ok === ok; if (!dobre) zle++; console.log((dobre ? "OK   " : "CHYBA") + "  " + nazov + (vysl.dovod ? "  → " + vysl.dovod : "")); }

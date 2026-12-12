@@ -9,7 +9,7 @@
     var m = /(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/.exec(t || "");
     if (!m) return null;
     var a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
-    return [a, b <= a ? b + 1440 : b];
+    return [a, window.DpbCas.koniecPoPolnoci(a, b)];
   }
 
   // všetky služby daného dňa všetkých vodičov

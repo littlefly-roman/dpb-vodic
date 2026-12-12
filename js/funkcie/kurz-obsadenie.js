@@ -6,7 +6,7 @@
   "use strict";
   var _cache = {};
   function min(t) { var m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : null; }
-  function dlzka(o, d) { return d < o ? d + 1440 : d; }
+  function dlzka(o, d) { return window.DpbCas.casPoCase(o, d); }
 
   function segmenty(kurz, dateKey) {
     var ck = dateKey + "|" + kurz;

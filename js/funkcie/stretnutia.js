@@ -112,7 +112,7 @@
           var add = function (kurzId, od, do_, typ, voz) {
             if (!kurzId) return;
             var o = sek(od), dd = sek(do_);
-            if (o != null && dd != null && dd <= o) dd += 86400; // služba cez polnoc
+            if (o != null && dd != null) dd = window.DpbCas.koniecPoPolnoci(o, dd, 86400); // služba cez polnoc
             (c[kurzId] = c[kurzId] || []).push({ rid: d.rid, meno: d.meno, od: o, do: dd, typ: typ, voz: voz || "" });
           };
           if (s._vzor === "SLUŽBA") {
@@ -329,7 +329,7 @@
       return best && bd <= 150 ? nazovStanice(d.stanice, best.st) : "";
     }
     var odS = typeof od === "number" ? od : sek(od), doS = typeof do_ === "number" ? do_ : sek(do_);
-    if (odS != null && doS != null && doS <= odS) doS += 86400;
+    if (odS != null && doS != null) doS = window.DpbCas.koniecPoPolnoci(odS, doS, 86400);
     var fmt = function (n) { return String(n).replace(/^Dp /, "Dp. "); };
     return { od: fmt(kde(odS)), do: fmt(kde(doS)) };
   }
@@ -345,7 +345,7 @@
     if (!obeh) return [];
     var odS = typeof od === "number" ? od : sek(od), doS = typeof do_ === "number" ? do_ : sek(do_);
     if (odS == null || doS == null) return [];
-    if (doS <= odS) doS += 86400;
+    doS = window.DpbCas.koniecPoPolnoci(odS, doS, 86400);
     var out = [];
     var _sorted = obeh.filter(function (sp) { return sp.stops.length >= 2 && cas(sp.stops[0]) != null; }).sort(function (a, b) { return cas(a.stops[0]) - cas(b.stops[0]); });
     obeh.forEach(function (sp) {
@@ -376,7 +376,7 @@
     if (!obeh) return [];
     var odS = typeof od === "number" ? od : sek(od), doS = typeof do_ === "number" ? do_ : sek(do_);
     if (odS == null || doS == null) return [];
-    if (doS <= odS) doS += 86400;
+    doS = window.DpbCas.koniecPoPolnoci(odS, doS, 86400);
     var out = [];
     obeh.forEach(function (sp) {
       // výjazd a príjazd = jazda len s dvoma zastávkami, ktorá začína alebo končí v depe (Dp.)
@@ -384,7 +384,7 @@
       var t0 = cas(sp.stops[0]), t1 = prich(sp.stops[sp.stops.length - 1]);
       if (t0 == null || t1 == null) return;
       var sh = t0 < odS && t0 + 86400 >= odS ? 86400 : 0, a = t0 + sh, b = t1 + sh;
-      if (b < a) b += 86400;
+      b = window.DpbCas.casPoCase(a, b, 86400);
       if (a < odS || a >= doS) return;
       out.push({ a: a, b: b });
     });
@@ -402,7 +402,7 @@
     if (!obeh) return null;
     var odS = typeof od === "number" ? od : sek(od), doS = typeof do_ === "number" ? do_ : sek(do_);
     if (odS == null || doS == null) return null;
-    if (doS <= odS) doS += 86400;
+    doS = window.DpbCas.koniecPoPolnoci(odS, doS, 86400);
     var best = null;
     obeh.forEach(function (sp) {
       if (sp.stops.length < 2) return;
@@ -429,13 +429,13 @@
     if (odM != null) slot = sloty.reduce(function (b, x) { return Math.abs(mm(x.od) - odM) < Math.abs(mm(b.od) - odM) ? x : b; }, sloty[0]);
     var k = slot.k || [];
     if (odM != null && doM != null) {
-      if (doM <= odM) doM += 1440;
-      var v = k.filter(function (x) { var a = mm(x.prebera), b = mm(x.odovzdava); if (b <= a) b += 1440; return a < doM && b > odM; });
+      doM = window.DpbCas.koniecPoPolnoci(odM, doM);
+      var v = k.filter(function (x) { var a = mm(x.prebera), b = mm(x.odovzdava); b = window.DpbCas.koniecPoPolnoci(a, b); return a < doM && b > odM; });
       if (v.length) k = v;
     }
     return k.map(function (x) {
       var a = mm(x.prebera) * 60, b = mm(x.odovzdava) * 60;
-      if (b <= a) b += 86400;
+      b = window.DpbCas.koniecPoPolnoci(a, b, 86400);
       return { kurz: x.kurz, prebera: x.prebera, odovzdava: x.odovzdava, a: a, b: b };
     }).sort(function (x, y) { return x.a - y.a; });
   }

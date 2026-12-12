@@ -32,7 +32,7 @@
   function sekHms(t) { var q = String(t).split(":"); return (+q[0] || 0) * 3600 + (+q[1] || 0) * 60 + (+q[2] || 0); }
   function zostava(cas) {
     var n = new Date(), now = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(), d = sekHms(cas);
-    if (d < 4 * 3600 && now > 12 * 3600) d += 86400;
+    d = window.DpbCas.skoreRanoDnes(d, now);
     return d - now;
   }
 

@@ -403,7 +403,7 @@
     var seg = ctx.segmenty || [];
     if (!seg.length) return null;
     var n = new Date(), sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
-    var rozsah = function (x) { var a = sekOd(x.prebera), b = sekOd(x.odovzdava); if (b <= a) b += 86400; return [a, b]; };
+    var rozsah = function (x) { var a = sekOd(x.prebera), b = sekOd(x.odovzdava); b = window.DpbCas.koniecPoPolnoci(a, b, 86400); return [a, b]; };
     var v = seg.filter(function (x) { var r = rozsah(x); return sec >= r[0] && sec <= r[1]; })[0];
     if (!v) v = seg.filter(function (x) { return rozsah(x)[0] > sec; })[0];
     return v || seg[seg.length - 1];
@@ -422,7 +422,7 @@
     var n = new Date(), dnes = window.DpbPomocne.kluc(n);
     var t = ctx.segmenty ? terazUsek(ctx) : null;
     if (t) ctx = { kurz: t.kurz, od: t.prebera, do: t.odovzdava, date: ctx.date };
-    var od = sekOd(ctx.od), do_ = sekOd(ctx.do); if (do_ <= od) do_ += 86400;
+    var od = sekOd(ctx.od), do_ = sekOd(ctx.do); do_ = window.DpbCas.koniecPoPolnoci(od, do_, 86400);
     var sec = od, po = false;
     if (ctx.date === dnes) {
       sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
@@ -457,7 +457,7 @@
     var k = (service && service._karta) || {}, vz = service && service._vzor;
     if (!card || (vz !== "SLUŽBA" && vz !== "STRIEDAČ")) return;
     var DS = window.DpbStretnutia, zdroj;
-    function kon(t, a) { var b = sekOd(t); return b <= a ? b + 86400 : b; }
+    function kon(t, a) { var b = sekOd(t); return window.DpbCas.koniecPoPolnoci(a, b, 86400); }
     if (vz === "STRIEDAČ") {
       zdroj = Promise.resolve((service._kurzy || k.kurzy || []).map(function (r, idx) { var a = sekOd(r.prebera); return /\d/.test(String(r.prebera || "")) && /\d/.test(String(r.odovzdava || "")) ? { a: a, b: kon(r.odovzdava, a), i: idx } : null; }).filter(Boolean).sort(function (x, y) { return x.a - y.a; }));
     } else if (k.kurz && DS && DS.odchodyPruh) {

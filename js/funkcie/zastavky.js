@@ -469,7 +469,7 @@
                   if (!v.cislo) return;
                   var o = minut(v.od),
                     dd = minut(v.do);
-                  if (dd < o) dd += 1440; // vozidlo cez polnoc
+                  dd = window.DpbCas.casPoCase(o, dd); // vozidlo cez polnoc
                   (idx[k.kurz] = idx[k.kurz] || []).push({ o: o, d: dd, cislo: v.cislo });
                 });
               });
@@ -507,7 +507,7 @@
                 var pridaj = function (kurz, od, do_, typ) {
                   if (!kurz || !od || !do_) return;
                   var o = minut(od), dd = minut(do_);
-                  if (dd < o) dd += 1440;
+                  dd = window.DpbCas.casPoCase(o, dd);
                   (idx[kurz] = idx[kurz] || []).push({ o: o, d: dd, meno: drv[String(rid)] || String(rid), typ: typ });
                 };
                 if (k.vzor === "SLUŽBA") pridaj(k.kurz, k.od, k.do, "sluzba");
@@ -529,7 +529,7 @@
               (kt["prestávka"] || []).forEach(function (p) {
                 if (!p.str_meno || !p.prebera || !p.odovzdava) return;
                 var o = minut(p.prebera), dd = minut(p.odovzdava);
-                if (dd < o) dd += 1440;
+                dd = window.DpbCas.casPoCase(o, dd);
                 (idx[kt.kurz] = idx[kt.kurz] || []).push({ o: o, d: dd, meno: p.str_meno, typ: "striedac" });
               });
             });

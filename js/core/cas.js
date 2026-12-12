@@ -43,10 +43,23 @@ function timeToSeconds(t) {
   );
 }
 
-// Koniec úseku v minútach od polnoci; ak končí „skôr“ než začal (alebo v rovnakej minúte),
-// ide o prechod cez polnoc a pripočíta sa 24 hodín. Rovnaké pravidlo „<=“ bolo v export.js na 2 miestach.
-function koniecPoPolnoci(odMin, doMin) {
-  return doMin <= odMin ? doMin + 1440 : doMin;
+// JEDINÉ miesto pre výpočet „cez polnoc“ (predtým ~40 kópií po súboroch).
+// Dve pravidlá, ktoré sa líšia len pri rovnakých časoch:
+//  1) koniecPoPolnoci(od, do): úsek od–do; ak do <= od, končí až nasledujúci deň (rovnaký čas = 24 h).
+//  2) casPoCase(ref, t):       čas t, ktorý nasleduje po ref; ak t < ref, je už po polnoci (rovnaký čas = 0).
+// Parameter den: 1440 (minúty, predvolené), 86400 (sekundy), 86400000 (ms).
+function koniecPoPolnoci(od, doo, den = 1440) {
+  return doo <= od ? doo + den : doo;
+}
+
+function casPoCase(ref, t, den = 1440) {
+  return t < ref ? t + den : t;
+}
+
+// Odchod v skorých ranných hodinách (do 4:00) pri „teraz“ po 12:00 je už zajtra (sekundy od polnoci).
+// Používa odpocet.js aj obratisko.js (predtým dve rovnaké kópie).
+function skoreRanoDnes(t, teraz) {
+  return t < 4 * 3600 && teraz > 12 * 3600 ? t + 86400 : t;
 }
 
 // Dĺžka úseku v minútach aj cez polnoc (22:00–06:00 = 480).
@@ -62,6 +75,8 @@ function dlzkaMin(odMin, doMin) {
     isSameDay,
     timeToSeconds,
     koniecPoPolnoci,
+    casPoCase,
+    skoreRanoDnes,
     dlzkaMin,
   };
 })();

@@ -50,7 +50,7 @@
 
   // Rozpis karty na časti podľa času: vnorené služby/hradenia ako vlastné riadky, zvyšok (pohotovosť / 944) rozrezaný podľa vozidiel.
   function rozpisCasti(a, b, subs, ownVoz, diery, cisty, tm) {
-    function al(o, e) { if (o == null || e == null) return null; if (e <= o) e += 1440; while (o < a) { o += 1440; e += 1440; } return [o, e]; }
+    function al(o, e) { if (o == null || e == null) return null; e = window.DpbCas.koniecPoPolnoci(o, e); while (o < a) { o += 1440; e += 1440; } return [o, e]; }
     var parts = [], holes = (diery || []).map(function (x) { return [x[0], x[1]]; });
     subs.forEach(function (s) {
       var iv = al(tm(s.od), tm(s.do)); if (!iv) return;
@@ -107,7 +107,7 @@
         var a = k.od_min != null ? k.od_min : tmin((s.time || "").split(/[–-]/)[0]);
         var b = k.do_min != null ? k.do_min : tmin((s.time || "").split(/[–-]/)[1]);
         if (a == null || b == null) return null;
-        if (b <= a) b += 1440;
+        b = window.DpbCas.koniecPoPolnoci(a, b);
         return [a, b];
       };
       var pohI = null, vnoreneI = [];
@@ -137,7 +137,7 @@
             var pa = k.od_min, pb = k.do_min;
             if (pa == null || pb == null) { pa = tmin(k.od); pb = tmin(k.do); }
             if (pa == null || pb == null) return;
-            if (pb <= pa) pb += 1440;
+            pb = window.DpbCas.koniecPoPolnoci(pa, pb);
             mal = true; den += pb - pa; T.cisty += pb - pa; T.noc += ov(pa, pb, 0, NOC_DO) + ov(pa, pb, NOC_OD, 1440 + NOC_DO);
             pushS.call(rows, s, { dat: prvy ? d + "." + (m + 1) + ". " + DNI[dt.getDay()] : "", prvy: prvy, znacka: "", sl: nm, cas: ft(pa % 1440) + " – " + ft(pb % 1440), cisty: pb - pa, voz: [], noc: 0, oddych: null });
             prvy = false; return;
@@ -155,7 +155,7 @@
         var a = k.od_min != null ? k.od_min : tmin((s.time || "").split(/[–-]/)[0]);
         var b = k.do_min != null ? k.do_min : tmin((s.time || "").split(/[–-]/)[1]);
         if (a == null || b == null) return;
-        if (b <= a) b += 1440;
+        b = window.DpbCas.koniecPoPolnoci(a, b);
         var abs0 = Date.UTC(y, m, d) / 60000 + a, oddych = prevEnd == null ? null : abs0 - prevEnd;
         prevEnd = abs0 + (b - a);
         if (d < 1) return;
@@ -199,7 +199,7 @@
         else voz = vs.map(function (x) {
           var o = tmin(x.od), e = tmin(x.do);
           if (o == null || e == null) return { c: x.cislo, min: 0 };
-          if (e <= o) e += 1440;
+          e = window.DpbCas.koniecPoPolnoci(o, e);
           return { c: x.cislo, min: e - o };
         });
         if (vz === "STRIEDAČ") voz = [{ c: vs.length ? vs[0].cislo : "", min: cisty }]; // striedač má voz vždy po celý čas v práci
@@ -211,7 +211,7 @@
             (h.vozidla || []).forEach(function (x) {
               var o = tmin(x.od), e = tmin(x.do);
               if (o == null || e == null) return;
-              if (e <= o) e += 1440;
+              e = window.DpbCas.koniecPoPolnoci(o, e);
               voz.push({ c: x.cislo, min: e - o });
             });
           });
@@ -222,7 +222,7 @@
             (sg.vozidla || []).forEach(function (x) {
               var o = tmin(x.od), e = tmin(x.do);
               if (o == null || e == null) return;
-              if (e <= o) e += 1440;
+              e = window.DpbCas.koniecPoPolnoci(o, e);
               voz.push({ c: x.cislo, min: e - o });
             });
           });

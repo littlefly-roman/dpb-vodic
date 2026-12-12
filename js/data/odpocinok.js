@@ -92,7 +92,7 @@
     function hm(t) { var m = /^(\d{1,2}):(\d{2})/.exec(String(t == null ? "" : t)); return m ? (+m[1]) * 60 + (+m[2]) : null; }
     var a = k.od_min != null ? k.od_min : hm(k.od), b = k.do_min != null ? k.do_min : hm(k.do);
     if (a == null || b == null) return null;
-    if (b <= a && k.do_min == null) b += 1440;
+    if (k.do_min == null) b = window.DpbCas.koniecPoPolnoci(a, b);
     return b > a ? { od: a, do: b } : null;
   }
   function praceVodica(models, rid) {

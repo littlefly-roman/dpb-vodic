@@ -71,7 +71,7 @@
         var q = t && t.textContent.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
         if (!q) return;
         var od = +q[1] * 60 + +q[2], dod = +q[3] * 60 + +q[4];
-        if (dod <= od) dod += 1440;
+        dod = window.DpbCas.koniecPoPolnoci(od, dod);
         if (bezi < 0 && m >= od && m < dod) bezi = i;
         var d = Math.abs(od - m);
         if (d < bd) { bd = d; best = i; }

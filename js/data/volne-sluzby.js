@@ -63,7 +63,7 @@
       var odM = u.od ? u.odMin : minuty(u.nastup);
       var doM = u.od ? u.doMin : minuty(u.konec);
       if (odM == null || doM == null) return;
-      if (doM < odM) doM += 1440;
+      doM = window.DpbCas.casPoCase(odM, doM);
       var p = u.datum.split("-").map(Number);
       // Striedač: v stanici je len slovo „striedač“ – miesto výmeny doplníme z cestovného poriadku striedača
       var stOd = u.stanicaOd || "", stDo = u.stanicaDo || "";

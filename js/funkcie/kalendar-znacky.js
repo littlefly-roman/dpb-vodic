@@ -21,7 +21,7 @@
       if (!k || !VZORY[s._vzor]) return;
       var od = min(k.od), do_ = min(k.do);
       if (od == null || do_ == null) return;
-      if (do_ < od) do_ += 1440;
+      do_ = window.DpbCas.casPoCase(od, do_);
       casy.push((od + do_) / 2);
     });
     if (!casy.length) return null;

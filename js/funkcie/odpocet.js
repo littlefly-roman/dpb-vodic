@@ -36,7 +36,7 @@
   // zostáva sekúnd do odchodu (odchod krátko po polnoci počas večera = zajtra)
   function zostava(dep) {
     var n = teraz(), d = dep;
-    if (d < 4 * 3600 && n > 12 * 3600) d += 86400;
+    d = window.DpbCas.skoreRanoDnes(d, n);
     return d - n;
   }
   function fmt(s) {
