@@ -45,7 +45,7 @@
     var m = /(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/.exec(t || "");
     if (!m) return 0;
     var a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
-    return b <= a ? b + 1440 - a : b - a;
+    return window.DpbCas.dlzkaMin(a, b);
   }
   function sumar(datum) {
     var v = vodic(), y = datum.getFullYear(), m = datum.getMonth(), n = new Date(y, m + 1, 0).getDate();
@@ -180,7 +180,7 @@
     var m = /(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/.exec(s.time || "");
     if (!m || !s.date) return null;
     var od = +m[1] * 60 + +m[2], do_ = +m[3] * 60 + +m[4];
-    if (do_ <= od) do_ += 1440;
+    do_ = window.DpbCas.koniecPoPolnoci(od, do_);
     var v = s._vzor || (s._karta && s._karta.vzor) || "";
     var nazov = ["SLUŽBA", "944", "STRIEDAČ"].indexOf(v) >= 0 ? "Služba " + (s.line || "") : s.line || "Služba";
     var k = s._karta || {};

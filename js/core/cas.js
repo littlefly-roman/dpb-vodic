@@ -43,6 +43,17 @@ function timeToSeconds(t) {
   );
 }
 
+// Koniec úseku v minútach od polnoci; ak končí „skôr“ než začal (alebo v rovnakej minúte),
+// ide o prechod cez polnoc a pripočíta sa 24 hodín. Rovnaké pravidlo „<=“ bolo v export.js na 2 miestach.
+function koniecPoPolnoci(odMin, doMin) {
+  return doMin <= odMin ? doMin + 1440 : doMin;
+}
+
+// Dĺžka úseku v minútach aj cez polnoc (22:00–06:00 = 480).
+function dlzkaMin(odMin, doMin) {
+  return koniecPoPolnoci(odMin, doMin) - odMin;
+}
+
   return {
     formatDateKey,
     formatDisplayDate,
@@ -50,5 +61,7 @@ function timeToSeconds(t) {
     isToday,
     isSameDay,
     timeToSeconds,
+    koniecPoPolnoci,
+    dlzkaMin,
   };
 })();
