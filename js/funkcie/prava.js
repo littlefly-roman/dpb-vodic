@@ -1,5 +1,6 @@
 /* Viditeľnosť funkcií podľa PRAVA.csv (z Disku Google, vedľa D_VYPR_POL.csv).
-   Stĺpce: SUBJEKT;POPIS;hladat;stretnutia;zmena_sluzby;vs;vodic_cp;statistika;vsetky_volne;vyhybky;vozidlo_min
+   Stĺpce: SUBJEKT;POPIS;hladat;stretnutia;zmena_sluzby;vs;vodic_cp;statistika;vsetky_volne;vyhybky;vycvik;vozidlo_min
+   (vycvik = Výcvik „Prejsť si službu“ v Nastaveniach a dlhé podržanie pruhu na karte; bez 1 je skrytý, aj keď PRAVA.csv nie je načítaný; starý súbor bez stĺpca nedá právo nikomu)
    (vyhybky = upozornenia na výhybky v okne Upozornenia; voliteľná funkcia, bez 1 je vypnutá)
    (vodic_cp = meno vodiča v zastávkovom CP a v hlavičke detailu poriadku; statistika = Štatistika v Profile)
    SUBJEKT: os:<osobné číslo> | stredisko:<číslo> | pp:<pracovný pomer> | skupina:<názov> (členovia sú v súbore SKUPINY.csv: SKUPINA;OSOBNE_CISLO;MENO – jeden vodič na riadok) | *
@@ -10,12 +11,12 @@
 (function () {
   var KLUC = "dpb_prava_csv";
   var VS_PRE_VSETKYCH = false;
-  var FUNKCIE = ["hladat", "stretnutia", "zmena_sluzby", "vs", "vodic_cp", "statistika", "vsetky_volne", "vyhybky"];
+  var FUNKCIE = ["hladat", "stretnutia", "zmena_sluzby", "vs", "vodic_cp", "statistika", "vsetky_volne", "vyhybky", "vycvik"];
   var KLUC_S = "dpb_skupiny_csv";
   var clenovia = {}; // názov skupiny (malé písmená) -> { osobné číslo: true }
   var riadky = null; // null = súbor sa nenačítal -> citlivé funkcie (CITLIVE) sú skryté, bežné funkcie vodiča bežia ďalej
   // fail-closed: bez načítaných práv sa tieto funkcie neukážu (ukazujú údaje o iných ľuďoch); ostatné stĺpce ostávajú ako doteraz
-  var CITLIVE = { hladat: 1, stretnutia: 1, vs: 1, vodic_cp: 1, statistika: 1 };
+  var CITLIVE = { hladat: 1, stretnutia: 1, vs: 1, vodic_cp: 1, statistika: 1, vycvik: 1 };
 
   var ODD = ";";
   function rozdel(l) { return l.split(ODD).map(function (x) { return x.replace(/^"|"$/g, "").trim(); }); }
@@ -147,6 +148,8 @@
     // Štatistika v Profile: len pre povolených (stĺpec statistika); bez načítaného PRAVA.csv je skrytá (je v CITLIVE, fail-closed).
     var st = document.getElementById("profilStatistika");
     if (st) st.style.display = moze("statistika") ? "" : "none";
+    var vy = document.getElementById("profilVycvikKarta");   // obsah kreslí vycvik.js na signál dpb-prava
+    if (vy && !moze("vycvik")) { vy.style.display = "none"; vy.innerHTML = ""; }
     var v = document.querySelector('[data-nav="vs"]');
     if (v) v.style.display = VS_PRE_VSETKYCH || (riadky !== null && moze("vs")) ? "" : "none";
   }

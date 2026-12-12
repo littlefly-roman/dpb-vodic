@@ -1,0 +1,107 @@
+/* Výcvik – „Prejdi si službu vopred“: čistá logika (bez DOM a bez načítavania súborov).
+   Zo vstupných údajov (jazdy kurzu z grafikonu, obratiská s koľajou, prestávky a striedania z karty) zostaví
+   zoznam krokov dňa služby: nástup, výjazd z depa, prvá zastávka, obratiská s koľajou, striedanie, prestávka, príjazd do depa, koniec.
+   Žiadne nové dáta: čo vo vstupe chýba (napr. koľaj), ten krok sa jednoducho vynechá – nikdy prázdny riadok ani chyba.
+   Načítanie vstupu a okno sú v vycvik.js; tu je len výpočet, aby sa dal testovať v Node (tools/testy/vycvik.test.mjs).
+
+   Vstup:
+   {
+     od: "H:MM", do: "H:MM",                       // nástup a koniec služby (z karty)
+     jazdy: [{ z: [{ nazov, t }, ...] }],          // jazdy kurzu v rozsahu služby; t = sekundy od polnoci (môže byť > 86400)
+     obratiska: [{ t, nazov, kolaj }],             // príchody na konečnú s koľajou (obratiskaKurzu)
+     prestavky: [{ prebera, odovzdava, zastavka, striedac }],
+     striedania: [{ kurz, prebera, odovzdava, meno }]   // len pri striedačovi: úseky, ktoré preberá
+   }
+   Výstup: [{ t (sekundy), cas "H:MM", druh, miesto, veta }] zoradené podľa času. */
+(function () {
+  function sek(t) {
+    if (t == null || t === "") return null;
+    var q = String(t).trim().split(":");
+    if (!/^\d+$/.test(q[0]) || (q.length > 1 && !/^\d+$/.test(q[1]))) return null;
+    return (+q[0]) * 3600 + (+q[1] || 0) * 60 + (+q[2] || 0);
+  }
+  // čas cez polnoc: vždy cez jediné miesto – DpbCas (ak nie je načítaný, rovnaké pravidlo)
+  function poCase(ref, t) {
+    var C = (typeof window !== "undefined" && window.DpbCas) || (typeof globalThis !== "undefined" && globalThis.DpbCas);
+    if (C && C.casPoCase) return C.casPoCase(ref, t, 86400);
+    return t < ref ? t + 86400 : t;
+  }
+  function hm(s) {
+    var m = Math.floor((s % 86400) / 60);
+    return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
+  }
+  var jeDepo = function (n) { return /^(Dp|Depo)[.\s]/i.test(String(n || "")); };
+  function dlzka(min) {
+    if (min < 60) return min + " min";
+    return Math.floor(min / 60) + " h" + (min % 60 ? " " + (min % 60) + " min" : "");
+  }
+
+  function zostav(v) {
+    v = v || {};
+    var out = [];
+    var odS = sek(v.od), doS = sek(v.do);
+    if (odS == null) return out;
+    if (doS != null) doS = poCase(odS, doS);
+    function pridaj(t, druh, miesto, veta) {
+      if (t == null || isNaN(t) || !veta) return;
+      out.push({ t: t, cas: hm(t), druh: druh, miesto: miesto || "", veta: veta });
+    }
+    function relat(t) { return t == null ? null : poCase(odS, t); }   // čas po nástupe, aj cez polnoc
+
+    // jazdy zoradené podľa prvého času
+    var jazdy = (v.jazdy || []).filter(function (j) { return j && j.z && j.z.length > 1 && j.z[0].t != null; })
+      .map(function (j) { return { z: j.z, t0: relat(j.z[0].t) }; })
+      .sort(function (a, b) { return a.t0 - b.t0; });
+    var prva = jazdy[0] || null;
+    var vyjazd = !!(prva && prva.z.length <= 2 && jeDepo(prva.z[0].nazov));
+    var posl = jazdy.length ? jazdy[jazdy.length - 1] : null;
+    var prijazd = !!(posl && posl.z.length <= 2 && jeDepo(posl.z[posl.z.length - 1].nazov));
+
+    pridaj(odS, "nastup", "", "Nástup služby o " + hm(odS) + ".");
+    if (vyjazd) pridaj(prva.t0, "vyjazd", prva.z[0].nazov, "Výjazd z depa (" + prva.z[0].nazov + ") o " + hm(prva.t0) + ".");
+    // prvá zastávka s cestujúcimi: prvá jazda, ktorá nie je výjazd z depa
+    var prvaJ = jazdy.filter(function (j) { return !(j.z.length <= 2 && jeDepo(j.z[0].nazov)); })[0];
+    if (prvaJ) pridaj(prvaJ.t0, "prva", prvaJ.z[0].nazov, "Prvý odchod zo zastávky " + prvaJ.z[0].nazov + " o " + hm(prvaJ.t0) + ".");
+
+    // obratiská: len s koľajou (bez nej krok nemá čo povedať)
+    (v.obratiska || []).forEach(function (o) {
+      if (!o || !o.nazov || !String(o.kolaj || "").trim()) return;
+      var t = o.t != null ? relat(o.t) : null;
+      pridaj(t, "obratisko", o.nazov, "Obratisko " + o.nazov + ", príchod o " + hm(t) + " – koľaj: " + String(o.kolaj).trim() + ".");
+    });
+
+    // prestávky (v rozsahu služby) – kde, ako dlho a kto ťa strieda
+    (v.prestavky || []).forEach(function (p) {
+      var a = sek(p && p.prebera), b = sek(p && p.odovzdava);
+      if (a == null || b == null) return;
+      a = relat(a); b = poCase(a, b);
+      if (doS != null && (a < odS || a > doS)) return;
+      var min = Math.round((b - a) / 60);
+      var kde = String(p.zastavka || "").trim();
+      var kto = String(p.striedac || "").trim();
+      pridaj(a, "prestavka", kde, "Prestávka " + (kde ? "na zastávke " + kde + " " : "") + hm(a) + "–" + hm(b) + " (" + dlzka(min) + ")." + (kto ? " Strieda ťa " + kto + "." : ""));
+    });
+
+    // striedačova služba: každé prevzatie a odovzdanie kurzu
+    (v.striedania || []).forEach(function (s) {
+      var a = sek(s && s.prebera), b = sek(s && s.odovzdava);
+      if (a == null || !s.kurz) return;
+      a = relat(a);
+      pridaj(a, "striedanie", s.kurz, "Preberáš kurz " + s.kurz + " o " + hm(a) + "." );
+      if (b != null) { b = poCase(a, b); pridaj(b, "odovzdanie", s.kurz, "Odovzdávaš kurz " + s.kurz + " o " + hm(b) + "." + (s.meno ? " Preberá " + s.meno + "." : "")); }
+    });
+
+    if (prijazd) pridaj(posl.z[posl.z.length - 1].t != null ? relat(posl.z[posl.z.length - 1].t) : null, "prijazd", posl.z[posl.z.length - 1].nazov, "Príjazd do depa (" + posl.z[posl.z.length - 1].nazov + ").");
+    if (doS != null) pridaj(doS, "koniec", "", "Koniec služby o " + hm(doS) + ".");
+
+    // poradie podľa času; pri rovnakom čase drží poradie vzniku (nástup pred výjazdom a pod.)
+    return out.map(function (x, i) { x.i = i; return x; })
+      .sort(function (a, b) { return a.t - b.t || a.i - b.i; })
+      .map(function (x) { delete x.i; return x; });
+  }
+
+  var API = { zostav: zostav, _hm: hm, _sek: sek };
+  if (typeof window !== "undefined") window.DpbVycvikKroky = API;
+  else if (typeof globalThis !== "undefined") globalThis.DpbVycvikKroky = API;
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
+})();

@@ -1,0 +1,23 @@
+/* Výcvik – „Prejdi si službu vopred“ (len pre tých, ktorým to povolí PRAVA.csv, stĺpec vycvik) */
+.vyc-okno{position:fixed;inset:0;z-index:100003;background:var(--surface);color:var(--text-1);display:flex;flex-direction:column;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+.vyc-hl{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.vyc-hl-t{flex:1;font-size:1.125rem;font-weight:700}
+.vyc-hl-t small{display:block;font-size:.8125rem;font-weight:400;color:var(--text-3)}
+.vyc-zavri{border:0;border-radius:14px;min-width:44px;height:44px;font-size:1.25rem;background:var(--surface-2);color:var(--text-1);cursor:pointer}
+.vyc-pocet{font-size:.875rem;color:var(--text-3);margin:10px 0 0}
+.vyc-telo{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center}
+.vyc-cas{font-size:3.5rem;font-weight:800;line-height:1}
+.vyc-miesto{font-size:1.25rem;font-weight:700}
+.vyc-veta{font-size:1.125rem;line-height:1.5;color:var(--text-2)}
+.vyc-pas{width:100%;margin:6px 0 14px;accent-color:var(--red,#d62828);height:32px}
+.vyc-tl{display:flex;gap:10px}
+.vyc-tl button{flex:1;border:0;border-radius:16px;padding:16px;font-size:1.0625rem;font-weight:700;cursor:pointer;background:var(--surface-2);color:var(--text-1)}
+.vyc-tl button.hl{background:var(--red,#d62828);color:#fff}
+.vyc-tl button:disabled{opacity:.35}
+.vyc-pozn{font-size:.8125rem;color:var(--text-3);margin-top:10px;text-align:center}
+.vyc-nast select,.vyc-nast input[type=date],.vyc-nast input[type=text]{width:100%;box-sizing:border-box;font-size:1.0625rem;padding:10px;margin:6px 0;border-radius:12px;border:1px solid var(--border,#ccc);background:var(--surface);color:var(--text-1)}
+.vyc-chyba{font-size:.875rem;color:var(--red,#d62828);margin-top:6px;min-height:1.2em}
+/* pruh odchodov: neviditeľná plocha 44 px na podržanie + malá bodka vpravo (ako pri ostatných ikonách, ktoré sa dajú podržať) */
+.dep-strip.vyc{position:relative}
+.dep-strip.vyc::before{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-14px}
+.dep-strip.vyc::after{right:8px;bottom:-8px}

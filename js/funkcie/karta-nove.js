@@ -476,6 +476,7 @@
       var cs = t.map(function () { var i = document.createElement("i"); box.appendChild(i); return i; });
       var men = card.querySelector(":scope > .driver-section.before");   // meno striedaného je nad pásom
       card.insertBefore(box, men ? men.nextSibling : card.firstChild);
+      if (window.DpbVycvik) window.DpbVycvik.pripoj(box, service);   // Výcvik: dlhé podržanie pruhu (len s právom vycvik)
       var dnes = jeDnes(service), minulost = !dnes && String(service.date || "") < dnesKluc(), tm = null;
       function obnov() {
         clearTimeout(tm);

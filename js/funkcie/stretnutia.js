@@ -440,5 +440,5 @@
     }).sort(function (x, y) { return x.a - y.a; });
   }
 
-  window.DpbStretnutia = { vyjazdZDepa: vyjazdZDepa, segmentyStriedaca: segmentyStriedaca, odchodyZKonecnej: odchodyZKonecnej, odchodyPruh: odchodyPruh, najdi: najdi, poloha: poloha, miesto: miesto, _t: { nacitajObehy: nacitajObehy, spojeObehu: spojeObehu, stretnutiaSpojov: stretnutiaSpojov, cas: cas, prich: prich } };
+  window.DpbStretnutia = { vyjazdZDepa: vyjazdZDepa, segmentyStriedaca: segmentyStriedaca, odchodyZKonecnej: odchodyZKonecnej, odchodyPruh: odchodyPruh, najdi: najdi, poloha: poloha, miesto: miesto, _t: { nazovStanice: nazovStanice, nacitajObehy: nacitajObehy, spojeObehu: spojeObehu, stretnutiaSpojov: stretnutiaSpojov, cas: cas, prich: prich } };
 })();
