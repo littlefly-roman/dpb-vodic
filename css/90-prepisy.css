@@ -99,7 +99,7 @@ input,textarea,select,[contenteditable="true"],.selectable{-webkit-user-select:t
 .it-bar button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--border-2);background:var(--surface);color:var(--text-2);font:inherit;font-size:.8125rem;cursor:pointer}
 .it-bar button.on{background:var(--red);border-color:var(--red);color:#fff}
 .it-bar button i{font-style:normal;font-size:.75rem;opacity:.75}
-.it-sub{display:block;text-align:left;padding:3px 16px 5px 66px;font-size:.8125rem;color:var(--text-2);background:var(--surface-2)}
+.it-sub{display:block;text-align:left;margin:0 10px;padding:3px 16px 5px 56px;font-size:.8125rem;color:var(--text-2);background:var(--surface-2)}
 .it-sub.ob{color:var(--text-1);font-weight:600}
 .it-x{display:flex;align-items:center;gap:10px;padding:7px 16px;background:rgba(120,120,128,.08);font-size:.875rem;color:var(--text-1);border-left:4px solid var(--border-2)}
 .it-x .t{flex:0 0 66px;color:var(--text-2);font-variant-numeric:tabular-nums}

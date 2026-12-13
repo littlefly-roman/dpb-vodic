@@ -21,8 +21,12 @@
     return /koľaj/i.test(k) ? k : "koľaj " + k;
   }
   function vyhText(x) {
-    var m = String(x.veta || "").match(/č\.\s*(\d+).*?smer:\s*(.*?)\.?$/);
-    return "Výhybka" + (m ? " " + m[1] : "") + (m && m[2] ? " → " + m[2] : "");
+    var v = String(x.veta || "");
+    var m = v.match(/č\.\s*(\d+).*?smer:\s*(.*?)\.?$/);
+    if (m) return "Výhybka " + m[1] + (m[2] ? " → " + m[2] : "");
+    // údaje chýbajú (bez čísla alebo smeru): ukáže sa aspoň to, čo grafikon o výhybke vie
+    var z = v.replace(/\s+o\s+\d+:\d+/, "").replace(/\.$/, "");
+    return z || "Výhybka";
   }
 
   function pripoj(service, gm, tabs, obsah) {
