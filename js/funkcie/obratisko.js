@@ -184,11 +184,11 @@
   function kresliVyh() {
     if (!okno || !okno.vyh) return;
     if (!okno.vyh.length) { zavriOkno(); return; }
-    var box = okno.box, v = okno.vyh, h = '<div style="font-size:1.0625rem;color:var(--text-2)">' + (v.length > 1 ? "Výhybky" : "Výhybka") + '</div>';
+    var box = okno.box, v = okno.vyh, h = "";
     v.forEach(function (r, i) {
-      h += '<div style="' + (i ? 'border-top:0.5px solid var(--border);' : '') + 'padding:10px 0 ' + (i === v.length - 1 ? '2px' : '10px') + '">' +
-        '<div style="font-size:1rem;color:var(--text-2)">' + (r.cislo ? "Výhybka č. " + window.DpbPomocne.esc(r.cislo) + " · " : "") + "za zastávkou " + window.DpbPomocne.esc(r.nazov || "") + '</div>' +
-        '<div style="font-size:' + (v.length > 1 ? "1.5rem" : "1.75rem") + ';font-weight:800;line-height:1.15;margin:4px 0 0">Nastav cestu: smer ' + window.DpbPomocne.esc(r.smer || "") + '.</div></div>';
+      h += '<div style="' + (i ? 'border-top:0.5px solid var(--border);' : '') + 'padding:' + (i ? '10px' : '0') + ' 0 ' + (i === v.length - 1 ? '2px' : '10px') + '">' +
+        '<div style="font-size:1rem;color:var(--text-2)">' + (r.cislo ? "Výhybka č. " + window.DpbPomocne.esc(r.cislo) : "Výhybka") + '</div>' +
+        '<div style="font-size:' + (v.length > 1 ? "1.5rem" : "1.75rem") + ';font-weight:800;line-height:1.15;margin:4px 0 0">Smer ' + window.DpbPomocne.esc(r.smer || "") + '</div></div>';
     });
     box.innerHTML = h;
   }
