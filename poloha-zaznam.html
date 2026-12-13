@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Záznam polohy a státia</title>
+<style>
+  :root { --bg:#f4f4f4; --card:#fff; --t1:#111; --t2:#666; --line:#d4d4d4; --dark:#111; --ok:#22a35a; --st:#e8820c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1c1c1c; --t1:#f2f2f2; --t2:#999; --line:#3a3a3a; --dark:#f2f2f2; --ok:#3ccf7c; --st:#ffa033; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--t1); font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif; padding:12px calc(12px + env(safe-area-inset-right)) 40px calc(12px + env(safe-area-inset-left)); }
+  h1 { font-size:1.2rem; margin:4px 0 10px; }
+  .karta { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:12px; }
+  .pop { color:var(--t2); font-size:.85rem; }
+  button { font:inherit; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--t1); min-height:52px; padding:0 14px; cursor:pointer; }
+  button.hl { background:var(--dark); color:var(--bg); border-color:var(--dark); font-weight:600; }
+  button:disabled { opacity:.4; }
+  .riadok { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .riadok > button { flex:1 1 40%; }
+  #bZast { min-height:96px; font-size:1.3rem; font-weight:700; width:100%; flex:1 1 100%; }
+  .cisla { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+  .cisla b { display:block; font-size:1.3rem; font-variant-numeric:tabular-nums; }
+  input { font:inherit; min-height:44px; border-radius:10px; border:1px solid var(--line); padding:0 10px; background:var(--card); color:var(--t1); width:100%; }
+  .stoj { color:var(--st); } .jazda { color:var(--ok); }
+  #log { max-height:180px; overflow:auto; font-size:.85rem; color:var(--t2); margin-top:8px; }
+</style>
+</head>
+<body>
+<h1>Záznam polohy a státia</h1>
+
+<div class="karta">
+  <div class="pop">Meranie na jazdu: aplikácia zapisuje polohu, rýchlosť a to, či električka stojí. Každú zastávku si označ veľkým tlačidlom. Na konci súbor pošli. Nič sa nikam neodosiela samo.</div>
+  <div class="riadok">
+    <input id="kurz" placeholder="Kurz, napr. 3/19" autocomplete="off" autocapitalize="off">
+  </div>
+  <div class="riadok">
+    <button id="bStart" class="hl">Štart</button>
+    <button id="bStop" disabled>Stop a uložiť</button>
+  </div>
+  <div class="pop" id="stav" style="margin-top:8px">Nezačaté.</div>
+</div>
+
+<div class="karta" id="kLive" hidden>
+  <div class="cisla">
+    <div><span class="pop">Stav</span><b id="vSt">–</b></div>
+    <div><span class="pop">Rýchlosť</span><b id="vS">–</b></div>
+    <div><span class="pop">Presnosť GPS</span><b id="vP">–</b></div>
+  </div>
+  <div class="riadok"><button id="bZast" disabled>ZASTÁVKA</button></div>
+  <div class="pop" style="margin-top:8px">Ťukni, keď električka stojí na zastávke (aj keď nenastupuje nikto). Stačí raz pri každej.</div>
+  <div id="log"></div>
+</div>
+
+<div class="karta" id="kVysl" hidden>
+  <div class="pop" id="sumar"></div>
+  <div class="riadok">
+    <button id="bJson" class="hl">Uložiť súbor (JSON)</button>
+    <button id="bCsv">Uložiť body (CSV)</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var bezi = false, t0 = 0, tZac = null, wake = null, gpsId = null, tm = null;
+  var G = [];   // GPS: [t, lat, lon, rýchlosť m/s, kurz, presnosť m]
+  var S = [];   // pohyb po sekundách: [t, výkyv m/s²] – z akcelerometra (bez GPS)
+  var E = [];   // udalosti: [t, druh, poznámka]  (stoj / jazda / zastavka)
+  var stav = "jazda", pokoj = 0, pohyb = 0, akc = [], poslednaSek = -1;
+  var POKOJ_S = 3, POHYB_S = 2, PRAH = 0.12;
+
+  function r1(x) { return Math.round(x * 10) / 10; }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function cas() { return (performance.now() - t0) / 1000; }
+  function log(t) { var d = $("log"); d.insertAdjacentHTML("afterbegin", t + "<br>"); }
+
+  function udalost(druh, pozn) {
+    var t = r1(cas()), g = G.length ? G[G.length - 1] : null;
+    E.push([t, druh, pozn || "", g ? g[1] : null, g ? g[2] : null]);
+    log(t + " s · " + druh + (pozn ? " · " + pozn : ""));
+  }
+
+  function naPohyb(e) {
+    var a = e.acceleration, ag = e.accelerationIncludingGravity, v;
+    if (a && a.x != null) v = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    else if (ag && ag.x != null) v = Math.abs(Math.sqrt(ag.x * ag.x + ag.y * ag.y + ag.z * ag.z) - 9.81);
+    else return;
+    akc.push(v);
+  }
+  function sekunda() {
+    if (!bezi) return;
+    var t = Math.floor(cas());
+    // výkyv za poslednú sekundu = priemerná odchýlka od 0 (pri státí je blízko nule, aj pri zapnutom motore)
+    var vyk = 0; if (akc.length) { for (var i = 0; i < akc.length; i++) vyk += akc[i]; vyk /= akc.length; }
+    akc = [];
+    S.push([t, r2(vyk)]);
+    var g = G.length ? G[G.length - 1] : null, gv = g ? g[3] : null;
+    var mierny = vyk < PRAH && (gv == null || gv < 0.8);
+    if (mierny) { pokoj++; pohyb = 0; } else { pohyb++; pokoj = 0; }
+    if (stav === "jazda" && pokoj >= POKOJ_S) { stav = "stoj"; udalost("stoj"); }
+    else if (stav === "stoj" && pohyb >= POHYB_S) { stav = "jazda"; udalost("jazda"); }
+    $("vSt").textContent = stav === "stoj" ? "STOJÍ" : "JAZDA"; $("vSt").className = stav;
+    $("vS").textContent = gv == null ? "–" : Math.round(gv * 3.6) + " km/h";
+    $("vP").textContent = g ? "±" + g[5] + " m" : "–";
+  }
+  function naGps(p) {
+    var c = p.coords;
+    if (tZac == null) tZac = r1(cas());
+    G.push([r2(cas()), c.latitude, c.longitude, c.speed == null ? null : r2(c.speed), c.heading == null ? null : Math.round(c.heading), Math.round(c.accuracy)]);
+  }
+
+  async function start() {
+    try {
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        var r = await DeviceMotionEvent.requestPermission();
+        if (r !== "granted") { $("stav").textContent = "Pohyb nie je povolený. Povoľ ho v nastaveniach prehliadača."; return; }
+      }
+    } catch (e) { $("stav").textContent = "Povolenie pohybu zlyhalo: " + e.message; return; }
+    G = []; S = []; E = []; stav = "jazda"; pokoj = 0; pohyb = 0; akc = []; tZac = null; $("log").innerHTML = "";
+    t0 = performance.now(); bezi = true; window._start = new Date();
+    window.addEventListener("devicemotion", naPohyb);
+    if (navigator.geolocation) gpsId = navigator.geolocation.watchPosition(naGps, function (e) { $("stav").textContent = "GPS: " + e.message; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    else { $("stav").textContent = "GPS tento prehliadač nedáva."; return; }
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+    tm = setInterval(sekunda, 1000);
+    $("bStart").disabled = true; $("bStop").disabled = false; $("bZast").disabled = false; $("kLive").hidden = false; $("kVysl").hidden = true;
+    $("stav").textContent = "Zapisujem. Nechaj obrazovku zapnutú a telefón v stojane.";
+  }
+  function stop() {
+    bezi = false; clearInterval(tm); window.removeEventListener("devicemotion", naPohyb);
+    if (gpsId != null) navigator.geolocation.clearWatch(gpsId); gpsId = null;
+    try { if (wake) wake.release(); } catch (e) {} wake = null;
+    $("bStart").disabled = false; $("bStop").disabled = true; $("bZast").disabled = true; $("kLive").hidden = true; $("kVysl").hidden = false;
+    var nz = E.filter(function (e) { return e[1] === "zastavka"; }).length, ns = E.filter(function (e) { return e[1] === "stoj"; }).length;
+    $("sumar").textContent = Math.round(cas() / 60) + " min, " + G.length + " bodov GPS, " + ns + " státí, " + nz + " zastávok označených ručne.";
+  }
+  function zastavka() { if (!bezi) return; udalost("zastavka"); if (navigator.vibrate) navigator.vibrate(40); }
+
+  function stiahni(nazov, text, typ) {
+    var b = new Blob([text], { type: typ }), a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = nazov; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  function nazov(pripona) { var d = window._start || new Date(), k = ($("kurz").value || "").replace(/[^0-9A-Za-z]+/g, "-"); return "poloha-" + d.toISOString().slice(0, 16).replace(/[:T]/g, "-") + (k ? "-" + k : "") + "." + pripona; }
+  function json() {
+    return JSON.stringify({ verzia: 1, start: (window._start || new Date()).toISOString(), kurz: $("kurz").value || "", zariadenie: navigator.userAgent,
+      gps: { stlpce: ["t", "lat", "lon", "rychlost_ms", "kurz", "presnost_m"], riadky: G },
+      pohyb: { stlpce: ["t", "vykyv"], riadky: S },
+      udalosti: { stlpce: ["t", "druh", "pozn", "lat", "lon"], riadky: E } });
+  }
+  function csv() {
+    var h = "t;lat;lon;rychlost_ms;kurz;presnost_m\n";
+    return h + G.map(function (g) { return g.join(";"); }).join("\n") + "\n\n#udalosti\nt;druh;pozn;lat;lon\n" + E.map(function (e) { return e.join(";"); }).join("\n");
+  }
+  $("bStart").addEventListener("click", start);
+  $("bStop").addEventListener("click", stop);
+  $("bZast").addEventListener("click", zastavka);
+  $("bJson").addEventListener("click", function () { stiahni(nazov("json"), json(), "application/json"); });
+  $("bCsv").addEventListener("click", function () { stiahni(nazov("csv"), csv(), "text/csv"); });
+})();
+</script>
+</body>
+</html>
