@@ -102,6 +102,10 @@
     if (!akt) return;
     var z = zostava(akt.dep);
     var set = NAST.predstih[akt.typ] || [];
+    if (window.DpbNatUpozornenia && document.visibilityState === "visible") {
+      akt.potl = akt.potl || {};
+      [180, 120, 90, 60, 30, 0].forEach(function (st) { if (z <= st + 2 && z > st - 5 && !akt.potl[st]) { akt.potl[st] = 1; window.DpbNatUpozornenia.potlac(akt.dep, st); } });
+    }
     [180, 120, 90, 60, 30].forEach(function (st) {
       if (z <= st && !akt.spustene[st]) { akt.spustene[st] = 1; if (z > st - 5 && set.indexOf(st) >= 0) { spusti(st); if (akt.plan) otvorOkno(); } }
     });
@@ -172,11 +176,13 @@
     if (tik) clearInterval(tik);
     tik = setInterval(tikni, 250);
     zapniObrazovku();
+    natSync();
     tikni();
   }
   function vypni() {
     if (akt && akt.plan && plan) { plan.skip[akt.planCas + "|" + akt.plan + "|" + akt.typ] = 1; planUloz(); }
     akt = null;
+    natSync();
     if (tik) { clearInterval(tik); tik = null; }
     if (!plan) vypniObrazovku();
     zavriOkno();
@@ -358,7 +364,20 @@
 
   // ── plán dňa (zvonček na karte): viac časov, appka vždy hlási najbližší ──
   var dnesKey = window.DpbPomocne.dnes;
-  function planUloz() { try { if (plan) localStorage.setItem("dpb-odpocet-plan", JSON.stringify(plan)); else localStorage.removeItem("dpb-odpocet-plan"); } catch (e) {} }
+  // Android obal: naplánuje natívne upozornenia (zvuk aj pri zamknutej obrazovke); inde nerobí nič
+  function natSync() {
+    var N = window.DpbNatUpozornenia; if (!N || !N.dostupne()) return;
+    var pol = [], videne = {};
+    function pridaj(cas, nazov, typ) {
+      var dep = sekHms(cas), k = cas + "|" + typ; if (videne[k]) return; videne[k] = 1;
+      var pc = String(cas).split(":");
+      pol.push({ dep: dep, cas: pc[0] + ":" + (pc[1] || "00"), nazov: nazov, kroky: (NAST.predstih[typ] || []).slice() });
+    }
+    if (plan && plan.d === dnesKey()) plan.items.forEach(function (i) { if (!plan.skip[i.cas + "|" + i.kind + "|" + i.typ]) pridaj(i.cas, i.nazov, i.typ); });
+    if (akt && !akt.plan) pridaj(akt.cas, akt.nazov, akt.typ);
+    N.synchronizuj(pol, !!NAST.zvuk);
+  }
+  function planUloz() { natSync(); try { if (plan) localStorage.setItem("dpb-odpocet-plan", JSON.stringify(plan)); else localStorage.removeItem("dpb-odpocet-plan"); } catch (e) {} }
   function planDalsi(kind) {
     if (!plan) return null;
     var best = null, bz = Infinity;
