@@ -158,14 +158,27 @@
     "stu>obchodna": "STU",
     "centrum(nam snp)": "Centrum (Nám. SNP)"
   };
-  function medzery(s) { return String(s || "").replace(/\s*>\s*/g, " > ").replace(/(\S)\(/g, "$1 (").replace(/\s+/g, " ").trim(); }
-  function smerText(v) { return medzery(SMER_TEXT[norm(v)] || v); }
+  // Jednotný zápis názvov: "nám." vždy s bodkou, medzera po bodke (Stn. Vinohrady, Dp. Krasňany), medzery okolo ">" a pred zátvorkou
+  function medzery(s) {
+    return String(s || "")
+      .replace(/(^|[\s(>])([Nn])ám(?=$|[\s>)\/,])/g, "$1$2ám.")
+      .replace(/(^|\s)Dp(?=\s)/g, "$1Dp.")
+      .replace(/\.(?=[^\s\d.)>,;\/])/g, ". ")
+      .replace(/\(nám\. SNP\)/g, "(Nám. SNP)")
+      .replace(/\s*>\s*/g, " > ").replace(/(\S)\(/g, "$1 (").replace(/\s+/g, " ").trim();
+  }
+  function nazovText(v) { return medzery(v); }
+  // smer "Depo Krasňany" sa ukazuje ako "Rača" (podľa Romana: vodič ide smerom na Rača, aj keď ďalšia zastávka je Depo Krasňany)
+  function smerText(v) {
+    var t = medzery(SMER_TEXT[norm(v)] || v);
+    return t.split(" > ").map(function (c) { return norm(c) === "depo krasnany" ? "Rača" : c; }).join(" > ");
+  }
   // záznam zmizne, keď je električka ≥30 m za výhybkou (najprv sa jej priblížila, potom sa vzďaľuje)
   function prejdena(st, sw, lat, lon) {
     var d = dm(lat, lon, sw.lat, sw.lon);
     if (st.min == null || d < st.min) st.min = d;
     return st.min <= R_VYH && d >= R_PO && d > st.min + 3;
   }
-  root.VYHYBKY_MODEL = { smerText: smerText, prejdena: prejdena, R_PO: R_PO, vloz: vloz, norm: norm, parsuj: parsuj, zhoda: zhoda, krok: krok, dm: dm, R_VYH: R_VYH, R_ZAST: R_ZAST };
+  root.VYHYBKY_MODEL = { smerText: smerText, nazovText: nazovText, prejdena: prejdena, R_PO: R_PO, vloz: vloz, norm: norm, parsuj: parsuj, zhoda: zhoda, krok: krok, dm: dm, R_VYH: R_VYH, R_ZAST: R_ZAST };
   if (typeof module !== "undefined") module.exports = root.VYHYBKY_MODEL;
 })(typeof window !== "undefined" ? window : globalThis);

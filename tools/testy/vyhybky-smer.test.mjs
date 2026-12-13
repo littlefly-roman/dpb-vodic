@@ -9,8 +9,14 @@ t("Trnavské Mýto>Vajnorská má medzery okolo >", S("Trnavské Mýto>Vajnorsk�
 t("STU>Hlavná stanica má medzery okolo >", S("STU>Hlavná stanica") === "STU > Hlavná stanica");
 t("Centrum(nám. SNP) má Nám. SNP a medzeru pred zátvorkou", S("Centrum(nám. SNP)") === "Centrum (Nám. SNP)");
 t("Centrum(nám SNP) (bez bodky) je rovnaké", S("Centrum(nám SNP)") === "Centrum (Nám. SNP)");
-t("Centrum(Kamenné nám) dostane medzeru pred zátvorkou", S("Centrum(Kamenné nám)") === "Centrum (Kamenné nám)");
+t("Centrum(Kamenné nám) dostane medzeru pred zátvorkou", S("Centrum(Kamenné nám)") === "Centrum (Kamenné nám.)");
 t("bežný smer ostáva", S("Blumentál") === "Blumentál");
 t("už oddelené sa nezdvojí", S("A > B") === "A > B");
 t("staré prepisy ostávajú", S("nám.L.Stúra>Šafarikovo") === "Šafárikovo nám.");
+t("nám bez bodky dostane bodku", S("Americké nám>Blumentál") === "Americké nám. > Blumentál");
+t("Stn.Vinohrady dostane medzeru", S("Stn.Vinohrady") === "Stn. Vinohrady");
+t("Dp.Krasňany a Dp Krasňany sa zjednotia", S("Dp.Krasňany") === "Dp. Krasňany" && S("Dp Krasňany") === "Dp. Krasňany");
+t("Depo Krasňany sa v smere ukáže ako Rača", S("Depo Krasňany") === "Rača");
+t("názov zastávky: Dp.Krasňany a Stn.Vinohrady", VM.nazovText("Dp.Krasňany") === "Dp. Krasňany" && VM.nazovText("Depo Krasňany") === "Depo Krasňany");
+t("(nám. SNP) v názve zastávky", VM.nazovText("Centrum(nám. SNP)") === "Centrum (Nám. SNP)");
 console.log(zle ? zle + " CHÝB" : "Všetko v poriadku."); process.exit(zle ? 1 : 0);
