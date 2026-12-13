@@ -32,6 +32,11 @@ t("smer obratisko Stn. Nové Mesto je Stn. Nové Mesto", S("obratisko Stn. Nové
   const sj = VM.parsuj({ popis: "Jurajov Dvor;Depo Jurajov Dvor/Magnetová", lat: 48.1822, lon: 17.1615 });
   const rj = VM.zhoda(sj, ["Zlaté piesky", "Dp Trnávka"], {}, null);
   t("výhybka Jurajov dvor: dojazd Zlaté piesky > Dp Trnávka ide do Depo Jurajov dvor", rj.i === 0 && /Depo Jurajov/i.test(rj.vetva));
+  const s8 = VM.parsuj({ popis: "dojazd Depo Krasňany; Stn. Vinohrady/Dp. Krasňany", lat: 48.18804, lon: 17.13512 });
+  t("708: zastávka bez slova dojazd", s8.zast === "Depo Krasňany" && s8.dojazd === true);
+  const r8 = VM.zhoda(s8, ["Komisárky", "Dp Krasňany"], {}, null);
+  t("708: dojazd Komisárky > Dp Krasňany ide do Dp. Krasňany", r8.i === 0 && /Dp\. Krasňany/.test(r8.vetva));
+  t("708: bežná jazda popri Depo Krasňany ju nevyberie", VM.zhoda(s8, ["Komisárky", "Depo Krasňany", "Stn. Vinohrady"], {}, null).i == null);
   t("výhybka Stn. Nové Mesto: bežná jazda ide na Kuchajda", VM.zhoda(sw, ["Stn. Nové Mesto", "Kuchajda", "MiÚ Nové Mesto"], {}, null).vetva === "Kuchajda");
 }
 console.log(zle ? zle + " CHÝB" : "Všetko v poriadku."); process.exit(zle ? 1 : 0);

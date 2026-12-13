@@ -266,6 +266,11 @@
    "popis": "vjazd do tunela",
    "lat": 48.1442303,
    "lon": 17.1026605
+  },
+  {
+   "popis": "dojazd Depo Krasňany; Stn. Vinohrady/Dp. Krasňany",
+   "lat": 48.18804,
+   "lon": 17.13512
   }
  ]
 }

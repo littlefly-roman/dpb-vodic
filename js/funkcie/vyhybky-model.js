@@ -12,7 +12,9 @@
   }
   // "Dp. Krasňany; Depo Krasňany/Stn. Vinohrady" -> {zast, vetvy:[{text,cielNorm}], obratisko}
   function parsuj(v) {
-    var p = String(v.popis || ""), i = p.indexOf(";");
+    var p = String(v.popis || ""), dojazd = /^dojazd\s+/i.test(p);   // "dojazd ..." = výhybka len pre dojazd do vozovne (jazda bez medzizastávky)
+    if (dojazd) p = p.replace(/^dojazd\s+/i, "");
+    var i = p.indexOf(";");
     if (i < 0) return null;
     var zast = p.slice(0, i).trim(), zv = p.slice(i + 1).trim();
     var kusy = zv.indexOf("/") >= 0 ? zv.split("/") : zv.split(",");
@@ -24,7 +26,7 @@
     }).filter(function (b) { return b.text; });
     var ob = /ko[ľl]aj/i.test(p);   // výber koľaje rieši okno obratiska
     var zn = norm(zast.replace(/^obratisko\s+/i, "")), zcv = /^centrum\s*\(/.test(zn) ? (/snp/.test(zn) ? 0 : 1) : -1;
-    return { zast: zast, zastN: zcv >= 0 ? "centrum" : zn, zastCv: zcv, vetvy: vetvy, obratisko: ob, lat: v.lat, lon: v.lon, popis: p };
+    return { dojazd: dojazd, zast: zast, zastN: zcv >= 0 ? "centrum" : zn, zastCv: zcv, vetvy: vetvy, obratisko: ob, lat: v.lat, lon: v.lon, popis: p };
   }
   // miestne názvy (ulica), nie zastávky. Vetva "Štúrova" platí len ak jazda pokračuje na Jesenského / Šafárikovo nám. / Nám. Ľ. Štúra
   var LOKALNE = { "sturova": { "jesenskeho": 1, "safarikovo nam": 1, "nam l stura": 1 }, "florianske nam": { "stu": 1 } };
@@ -73,6 +75,15 @@
   // pred prvou zhodnou zastávkou vetvy (nepriamy = true).
   function zhoda(sw, trasa, znam, polohy) {
     if (sw.obratisko) return zhodaKolaj(sw, trasa) || { chyba: "obratisko/koľaje" };
+    // Výhybka č. 708 pri Depo Krasňany: len dojazd Komisárky > Dp Krasňany (po obratisku), smer Dp. Krasňany
+    if (sw.dojazd) {
+      var tk = trasa.map(norm);
+      if (tk.length === 2 && tk[0] === "komisarky" && tk[1] === "dp krasnany") {
+        var vk = sw.vetvy.filter(function (b) { return b.ciel === "dp krasnany"; })[0];
+        if (vk) return { i: 0, j: 1, vetva: vk.text, nepriamy: false };
+      }
+      return { chyba: "výhybka len pre dojazd do vozovne" };
+    }
     // Dojazd do vozovne (Stn. Nové Mesto > Dp Trnávka) ide aj cez výhybku pri Magnetovej do Depo Jurajov dvor (nie je medzizastávka)
     if (sw.zastN === "magnetova") {
       var td = trasa.map(norm);
