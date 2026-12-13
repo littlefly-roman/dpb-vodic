@@ -151,8 +151,15 @@
     return d <= R_VYH && blizi;                                // odišla zo zastávky, približuje sa a je 90 m pred výhybkou
   }
   var R_PO = 30;
-  var SMER_TEXT = { "nam l stura>safarikovo": "Šafárikovo nám.", "nam l stura>most snp": "Most SNP" };
-  function smerText(v) { return SMER_TEXT[norm(v)] || v; }
+  // Smer výhybky v oknách a itinerári: vlastné názvy (kľúč = normalizovaný text z popisu) a jednotné medzery
+  // (pred „(“ je medzera, okolo „>“ sú medzery), aby text nebol nalepený na seba. Platí pre všetky smery, aj budúce.
+  var SMER_TEXT = {
+    "nam l stura>safarikovo": "Šafárikovo nám.", "nam l stura>most snp": "Most SNP",
+    "stu>obchodna": "STU",
+    "centrum(nam snp)": "Centrum (Nám. SNP)"
+  };
+  function medzery(s) { return String(s || "").replace(/\s*>\s*/g, " > ").replace(/(\S)\(/g, "$1 (").replace(/\s+/g, " ").trim(); }
+  function smerText(v) { return medzery(SMER_TEXT[norm(v)] || v); }
   // záznam zmizne, keď je električka ≥30 m za výhybkou (najprv sa jej priblížila, potom sa vzďaľuje)
   function prejdena(st, sw, lat, lon) {
     var d = dm(lat, lon, sw.lat, sw.lon);
