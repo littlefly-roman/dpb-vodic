@@ -106,3 +106,4 @@ input,textarea,select,[contenteditable="true"],.selectable{-webkit-user-select:t
 .it-x b{font-weight:600}
 .it-x small{display:block;color:var(--text-2);font-size:.75rem}
 .it-x.pr{border-left-color:#d98a1c}.it-x.st{border-left-color:#2a7fbf}
+.it-bez-kolaje .g-kolaj{display:none}

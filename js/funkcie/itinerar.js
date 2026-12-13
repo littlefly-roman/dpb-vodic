@@ -58,6 +58,7 @@
       if (o.mo) o.mo.disconnect();
       [].slice.call(obsah.querySelectorAll(".it-x,.it-sub")).forEach(function (e) { e.remove(); });
       var st = stav();
+      obsah.classList.toggle("it-bez-kolaje", !!st.obratisko);   // koľaj má vlastný riadok, odznak pri zastávke netreba
       var riadky = [].slice.call(obsah.querySelectorAll(".grafikon-row")).map(function (r) { var c = r.querySelector(".g-time"); return { r: r, t: c ? sek(c.textContent) : null }; }).filter(function (x) { return x.t != null; });
       o.kroky.forEach(function (x) {
         var druh = x.druh === "odovzdanie" ? "striedanie" : x.druh;
@@ -101,7 +102,7 @@
     document.addEventListener("dpb-obratisko-zmena", onZmena);
     o.mo = new MutationObserver(function () { clearTimeout(o._t); o._t = setTimeout(function () { if (!o.mrtvy) vloz(); }, 80); });
     o.mo.observe(obsah, { childList: true });
-    o.zrus = function () { o.mrtvy = true; document.removeEventListener("dpb-obratisko-zmena", onZmena); try { o.mo.disconnect(); } catch (e) {} bar.remove(); [].slice.call(obsah.querySelectorAll(".it-x,.it-sub")).forEach(function (e) { e.remove(); }); if (akt === o) akt = null; };
+    o.zrus = function () { o.mrtvy = true; document.removeEventListener("dpb-obratisko-zmena", onZmena); try { o.mo.disconnect(); } catch (e) {} bar.remove(); obsah.classList.remove("it-bez-kolaje"); [].slice.call(obsah.querySelectorAll(".it-x,.it-sub")).forEach(function (e) { e.remove(); }); if (akt === o) akt = null; };
     o.ukaz = function (cp) { o.viditelny = !!cp; bar.hidden = !cp || !bar.innerHTML; };
 
     window.DpbVycvik._vstup(service).then(function (v) {
