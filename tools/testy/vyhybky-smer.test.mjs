@@ -4,7 +4,7 @@ const VM = (await import("../../js/funkcie/vyhybky-model.js")).default || global
 let zle = 0;
 function t(n, ok) { if (!ok) zle++; console.log((ok ? "OK   " : "CHYBA") + "  " + n); }
 const S = VM.smerText;
-t("STU>Obchodná sa skráti na STU", S("STU>Obchodná") === "STU");
+t("STU>Obchodná ostáva celé (STU sú dve zastávky na rôznych radiálach)", S("STU>Obchodná") === "STU > Obchodná");
 t("Trnavské Mýto>Vajnorská má medzery okolo >", S("Trnavské Mýto>Vajnorská") === "Trnavské mýto > Vajnorská");
 t("STU>Hlavná stanica má medzery okolo >", S("STU>Hlavná stanica") === "STU > Hlavná stanica");
 t("Centrum(nám. SNP) má Nám. SNP a medzeru pred zátvorkou", S("Centrum(nám. SNP)") === "Centrum (Nám. SNP)");

@@ -171,7 +171,6 @@
   // (pred „(“ je medzera, okolo „>“ sú medzery), aby text nebol nalepený na seba. Platí pre všetky smery, aj budúce.
   var SMER_TEXT = {
     "nam l stura>safarikovo": "Šafárikovo nám.", "nam l stura>most snp": "Most SNP",
-    "stu>obchodna": "STU",
     "centrum(nam snp)": "Centrum (Nám. SNP)"
   };
   // Jednotný zápis názvov: "nám." vždy s bodkou, medzera po bodke (Stn. Vinohrady, Dp. Krasňany), medzery okolo ">" a pred zátvorkou
