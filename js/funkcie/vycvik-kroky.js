@@ -42,9 +42,12 @@
     var odS = sek(v.od), doS = sek(v.do);
     if (odS == null) return out;
     if (doS != null) doS = poCase(odS, doS);
-    function pridaj(t, druh, miesto, veta) {
+    // polia = samostatné údaje kroku (koľaj, číslo a smer výhybky, časy prestávky…); veta sa skladá z nich, nikdy sa nerozoberá späť
+    function pridaj(t, druh, miesto, veta, polia) {
       if (t == null || isNaN(t) || !veta) return;
-      out.push({ t: t, cas: hm(t), druh: druh, miesto: miesto || "", veta: veta });
+      var k = { t: t, cas: hm(t), druh: druh, miesto: miesto || "", veta: veta };
+      if (polia) Object.keys(polia).forEach(function (n) { k[n] = polia[n]; });
+      out.push(k);
     }
     function relat(t) { return t == null ? null : poCase(odS, t); }   // čas po nástupe, aj cez polnoc
 
@@ -77,11 +80,11 @@
       if (t == null || isNaN(t)) return;
       if (o.vyhybka) {
         var ci = String(o.cislo || "").trim(), sm = String(o.smer || "").trim(), op = String(o.hl || "").trim();
-        pridaj(t, "vyhybka", o.nazov, "Výhybka" + (ci ? " č. " + ci : "") + " pri zastávke " + o.nazov + " o " + hm(t) + (sm ? " – smer: " + sm : "") + (op && !sm ? " (" + op + ")" : "") + ".");
+        pridaj(t, "vyhybka", o.nazov, "Výhybka" + (ci ? " č. " + ci : "") + " pri zastávke " + o.nazov + " o " + hm(t) + (sm ? " – smer: " + sm : "") + (op && !sm ? " (" + op + ")" : "") + ".", { cislo: ci, smer: sm, popis: op });
         return;
       }
       if (!String(o.kolaj || "").trim()) return;
-      pridaj(t, "obratisko", o.nazov, "Obratisko " + o.nazov + ", príchod o " + hm(t) + " – koľaj: " + String(o.kolaj).trim() + ".");
+      pridaj(t, "obratisko", o.nazov, "Obratisko " + o.nazov + ", príchod o " + hm(t) + " – koľaj: " + String(o.kolaj).trim() + ".", { kolaj: String(o.kolaj).trim() });
     });
 
     // prestávky (v rozsahu služby) – kde, ako dlho a kto ťa strieda
@@ -93,7 +96,7 @@
       var min = Math.round((b - a) / 60);
       var kde = String(p.zastavka || "").trim();
       var kto = String(p.striedac || "").trim();
-      pridaj(a, "prestavka", kde, "Prestávka " + (kde ? "na zastávke " + kde + " " : "") + hm(a) + "–" + hm(b) + " (" + dlzka(min) + ")." + (kto ? " Strieda ťa " + kto + "." : ""));
+      pridaj(a, "prestavka", kde, "Prestávka " + (kde ? "na zastávke " + kde + " " : "") + hm(a) + "–" + hm(b) + " (" + dlzka(min) + ")." + (kto ? " Strieda ťa " + kto + "." : ""), { od: hm(a), do: hm(b), dlzka: dlzka(min), striedac: kto });
     });
 
     // striedačova služba: každé prevzatie a odovzdanie kurzu
@@ -114,7 +117,29 @@
       .map(function (x) { delete x.i; return x; });
   }
 
-  var API = { zostav: zostav, _hm: hm, _sek: sek };
+  // Text riadkov itinerára: skladá sa len z údajov kroku (koľaj, číslo, smer, časy), nie z vety – zmena formulácie vety ho nezmení.
+  // Výstup { hlavny, pod }; prázdny hlavny = krok sa nezobrazí.
+  function itText(x) {
+    x = x || {};
+    var d = x.druh === "odovzdanie" ? "striedanie" : x.druh;
+    if (d === "obratisko") {
+      var k = String(x.kolaj || "").trim();
+      return { hlavny: "Obratisko" + (k ? " · " + (/koľaj/i.test(k) ? k : "koľaj " + k) : ""), pod: "" };
+    }
+    if (d === "vyhybka") {
+      var ci = String(x.cislo || "").trim(), sm = String(x.smer || "").trim(), op = String(x.popis || "").trim(), mi = String(x.miesto || "").trim();
+      if (ci && sm) return { hlavny: "Výhybka " + ci + " → " + sm, pod: "" };
+      // údaje chýbajú (bez čísla alebo smeru): ukáže sa aspoň to, čo grafikon o výhybke vie
+      return { hlavny: "Výhybka" + (ci ? " č. " + ci : "") + (mi ? " pri zastávke " + mi : "") + (sm ? " – smer: " + sm : "") + (op && !sm ? " (" + op + ")" : ""), pod: "" };
+    }
+    if (d === "prestavka") {
+      var kto = String(x.striedac || "").trim();
+      return { hlavny: "Prestávka" + (x.miesto ? " · " + x.miesto : ""), pod: x.od && x.do ? x.od + "–" + x.do + (x.dlzka ? " (" + x.dlzka + ")." : "") + (kto ? " Strieda ťa " + kto + "." : "") : "" };
+    }
+    return { hlavny: String(x.veta || ""), pod: "" };
+  }
+
+  var API = { zostav: zostav, itText: itText, _hm: hm, _sek: sek };
   if (typeof window !== "undefined") window.DpbVycvikKroky = API;
   else if (typeof globalThis !== "undefined") globalThis.DpbVycvikKroky = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

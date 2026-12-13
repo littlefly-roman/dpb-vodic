@@ -14,21 +14,6 @@
   var akt = null;   // { el, gm, obsah, viditelny }
 
   function sek(s) { var q = String(s || "").split(":"); return (+q[0]) * 3600 + (+q[1] || 0) * 60 + (+q[2] || 0); }
-  function kolajText(veta) {
-    var m = String(veta || "").match(/koľaj:\s*(.*?)\.?$/i);
-    var k = m ? m[1].trim() : "";
-    if (!k) return "";
-    return /koľaj/i.test(k) ? k : "koľaj " + k;
-  }
-  function vyhText(x) {
-    var v = String(x.veta || "");
-    var m = v.match(/č\.\s*(\d+).*?smer:\s*(.*?)\.?$/);
-    if (m) return "Výhybka " + m[1] + (m[2] ? " → " + m[2] : "");
-    // údaje chýbajú (bez čísla alebo smeru): ukáže sa aspoň to, čo grafikon o výhybke vie
-    var z = v.replace(/\s+o\s+\d+:\d+/, "").replace(/\.$/, "");
-    return z || "Výhybka";
-  }
-
   function pripoj(service, gm, tabs, obsah) {
     if (!service || !window.DpbVycvik || !window.DpbVycvik._vstup || !window.DpbVycvikKroky) return null;
     var bar = document.createElement("div"); bar.className = "it-bar"; bar.hidden = true;
@@ -75,14 +60,13 @@
         if (druh === "vyhybka" || druh === "obratisko") {
           if (!pred) return;
           d.className = "it-sub" + (druh === "obratisko" ? " ob" : "");
-          d.textContent = druh === "vyhybka" ? "⤳ " + vyhText(x) : "⟲ Obratisko" + (kolajText(x.veta) ? " · " + kolajText(x.veta) : "");
+          d.textContent = (druh === "vyhybka" ? "⤳ " : "⟲ ") + window.DpbVycvikKroky.itText(x).hlavny;
           var kam = pred.nextSibling; while (kam && kam.classList && kam.classList.contains("it-sub")) kam = kam.nextSibling;
           pred.parentNode.insertBefore(d, kam);
           return;
         }
         d.className = "it-x " + (druh === "prestavka" ? "pr" : "st");
-        var hlav = druh === "prestavka" ? "Prestávka" + (x.miesto ? " · " + esc(x.miesto) : "") : esc(x.veta);
-        var pod = druh === "prestavka" ? esc(x.veta.replace(/^Prestávka (na zastávke .*? )?(?=\d)/, "")) : "";
+        var tx = window.DpbVycvikKroky.itText(x), hlav = esc(tx.hlavny), pod = esc(tx.pod);
         d.innerHTML = '<span class="t">' + esc(x.cas) + "</span><span>" + hlav + (pod ? "<small>" + pod + "</small>" : "") + "</span>";
         if (po) po.parentNode.insertBefore(d, po); else obsah.appendChild(d);
       });
