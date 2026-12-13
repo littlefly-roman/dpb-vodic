@@ -22,4 +22,13 @@ t("(nám. SNP) v názve zastávky", VM.nazovText("Centrum(nám. SNP)") === "Cent
 t("Račianske mýto s malým m", S("Račianske Mýto") === "Račianske mýto");
 t("miestopisné názvy: Trnavské mýto, Chatam Sófer, Jurajov dvor", S("Trnavské Mýto>Vajnorská") === "Trnavské mýto > Vajnorská" && S("Chatám Sófer") === "Chatam Sófer" && S("Depo Jurajov Dvor") === "Depo Jurajov dvor");
 t("smer obratisko Stn. Nové Mesto je Stn. Nové Mesto", S("obratisko Stn. Nové Mesto") === "Stn. Nové Mesto");
+{
+  const sw = VM.parsuj({ popis: "obratisko Stn. Nové Mesto; Kuchajda/Odborárska", lat: 48.1721, lon: 17.1420 });
+  const r = VM.zhoda(sw, ["Stn. Nové Mesto", "Dp Trnávka"], {}, null);
+  t("výhybka Stn. Nové Mesto: dojazd do vozovne ide cez Odborárska", r.i === 0 && r.vetva === "Odborárska");
+  const sm = VM.parsuj({ popis: "Magnetová; Jurajov Dvor/Depo Jurajov Dvor", lat: 48.1818, lon: 17.1604 });
+  const rm = VM.zhoda(sm, ["Stn. Nové Mesto", "Dp Trnávka"], {}, null);
+  t("výhybka Magnetová: dojazd do vozovne ide do Depo Jurajov dvor", rm.i === 0 && /Depo Jurajov/i.test(rm.vetva));
+  t("výhybka Stn. Nové Mesto: bežná jazda ju nevyberie", VM.zhoda(sw, ["Stn. Nové Mesto", "Kuchajda", "MiÚ Nové Mesto"], {}, null).i == null);
+}
 console.log(zle ? zle + " CHÝB" : "Všetko v poriadku."); process.exit(zle ? 1 : 0);

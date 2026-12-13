@@ -73,6 +73,23 @@
   // pred prvou zhodnou zastávkou vetvy (nepriamy = true).
   function zhoda(sw, trasa, znam, polohy) {
     if (sw.obratisko) return zhodaKolaj(sw, trasa) || { chyba: "obratisko/koľaje" };
+    // Dojazd do vozovne (Stn. Nové Mesto > Dp Trnávka) ide aj cez výhybku pri Magnetovej do Depo Jurajov dvor (nie je medzizastávka)
+    if (sw.zastN === "magnetova") {
+      var td = trasa.map(norm);
+      if (td.length === 2 && td[0] === "stn nove mesto" && td[1] === "dp trnavka") {
+        var vd = sw.vetvy.filter(function (b) { return b.ciel === "depo jurajov dvor"; })[0];
+        if (vd) return { i: 0, j: 1, vetva: vd.text, nepriamy: false };
+      }
+    }
+    // Výhybka pri Stn. Nové Mesto (Kuchajda / Odborárska) sa používa len pri dojazde do vozovne: jazda Stn. Nové Mesto > Dp Trnávka (bez medzizastávky)
+    if (sw.zastN === "stn nove mesto" && sw.vetvy.length === 2) {
+      var tz = trasa.map(norm);
+      if (tz.length === 2 && tz[0] === "stn nove mesto" && tz[1] === "dp trnavka") {
+        var vo = sw.vetvy.filter(function (b) { return b.ciel === "odborarska"; })[0];
+        if (vo) return { i: 0, j: 1, vetva: vo.text, nepriamy: false };
+      }
+      return { chyba: "výhybka sa používa len pri dojazde do vozovne" };
+    }
     if (sw.vetvy.length < 2) return { chyba: "menej ako 2 vetvy" };
     var tn = trasa.map(norm), L = tn.length - 1, i = -1;
     function varCentrum(j) {
