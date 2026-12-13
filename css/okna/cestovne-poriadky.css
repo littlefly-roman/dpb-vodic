@@ -629,7 +629,6 @@
 
 .grafikon-row.nepreprava{background:var(--surface-2) !important}
 
-.grafikon-footer #closeGrafikon{background:var(--surface) !important;color:var(--red-text) !important;border:1px solid var(--border-2) !important;font-size:.9375rem !important;font-weight:400 !important;box-shadow:none !important}
 
 #grafikonContent .grafikon-row.my-service{background:rgba(120,120,128,.10) !important;box-shadow:none !important}
 
@@ -653,11 +652,9 @@
 
 :root[data-theme=dark] .gm-ouska button.on{color:#fff !important;border-bottom-color:#fff !important}
 
-:root[data-theme=dark] #closeGrafikon{color:#fff !important}
 
 :root[data-theme=dark] #grafikonContent .grafikon-row.teraz *{color:#fff !important}
 
-:root[data-theme=dark] #grafikonModal #closeGrafikon,:root[data-theme=dark] #grafikonModal .grafikon-footer *{color:#fff !important}
 
 #grafikonContent .grafikon-row.my-service{background:rgba(120,120,128,.10) !important;box-shadow:none !important}
 
@@ -677,7 +674,6 @@
 /*Cestovné poriadky: tlačidlo Zavrieť je vidieť tesne nad spodným menu (menu už pokrýva spodný okraj displeja)*/
 #cpModal .grafikon-footer { padding-bottom: 10px; padding-top: 10px; }
 
-#cpModal .grafikon-footer button { padding: 11px; }
 
 /*Grafikon / cestovný poriadok služby: tlačidlo Zavrieť ostáva nad spodným menu (menu je nad oknom)*/
 #grafikonModal, .grafikon-modal.gm-sheet { bottom: var(--nav-h, calc(64px + env(safe-area-inset-bottom, 0px))); }

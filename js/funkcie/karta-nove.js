@@ -393,6 +393,7 @@
     var s = stav; stav = null;
     try { s.obs.disconnect(); } catch (e) {}
     try { if (s.sled) s.sled.disconnect(); } catch (e) {}
+    try { if (s.it) s.it.zrus(); } catch (e) {}
     if (s.panelZ && s.domov && s.panelZ.parentNode !== s.domov) s.domov.insertBefore(s.panelZ, s.domov.firstChild);
     [s.tabs, s.paneZ, s.paneK, s.pozadie].forEach(function (x) { if (x && x.parentNode) x.parentNode.removeChild(x); });
     s.gm.classList.remove("gm-sheet");
@@ -476,7 +477,6 @@
       var cs = t.map(function () { var i = document.createElement("i"); box.appendChild(i); return i; });
       var men = card.querySelector(":scope > .driver-section.before");   // meno striedaného je nad pásom
       card.insertBefore(box, men ? men.nextSibling : card.firstChild);
-      if (window.DpbVycvik) window.DpbVycvik.pripoj(box, service);   // Výcvik: dlhé podržanie pruhu (len s právom vycvik)
       var dnes = jeDnes(service), minulost = !dnes && String(service.date || "") < dnesKluc(), tm = null;
       function obnov() {
         clearTimeout(tm);
@@ -523,9 +523,11 @@
     s.tabs = el("div", ""); s.tabs.className = "gm-ouska";
     var hl = gm.querySelector(".grafikon-header");
     hl.parentNode.insertBefore(s.tabs, hl.nextSibling);
+    s.it = (window.DpbItinerar && ctx.service && ctx.vzor === "SLUŽBA") ? window.DpbItinerar.pripoj(ctx.service, gm, s.tabs, obsah) : null;
     var aktivne = null;
     function ukaz(id) {
       aktivne = id;
+      if (s.it) s.it.ukaz(id === "cp");
       Array.prototype.forEach.call(s.tabs.children, function (b) { b.classList.toggle("on", b.dataset.id === id); });
       obsah.style.display = id === "cp" ? "" : "none";
       s.paneZ.style.display = id === "zast" ? "flex" : "none";

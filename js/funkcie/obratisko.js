@@ -24,7 +24,7 @@
   function vyhybkyPovolene() { return !!(window.DpbPrava && window.DpbPrava.vyhybky && window.DpbPrava.vyhybky()); }
   function co() { return vyhybkyPovolene() ? NAST.co : "obratiska"; }
   function hlasi(a) { return a.vyhybka ? co() !== "obratiska" : co() !== "vyhybky"; }
-  function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} }
+  function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} try { document.dispatchEvent(new Event("dpb-obratisko-zmena")); } catch (e) {} }
   var el = window.DpbPomocne.el;
   var dnesKey = window.DpbPomocne.dnes;
   function kluc(s) { var k = (s && s._karta) || {}; return (s.date || "") + "|" + (k.kurz || "") + "|" + (k.od || ""); }
@@ -141,6 +141,7 @@
             if (vz > POLOHA_R || !daleko[kc]) return;
           }
         }
+        if (window.DpbItinerar && window.DpbItinerar.zobrazeny()) return;   // itinerár je na očiach: informácie sú v zozname, okno netreba
         ukazane[kc] = 1;
         signal(NAST.predstih[0] || 120);
         if (a.vyhybka) { ukazOkno({ vyhybka: true, polozky: skupina(key, a) }); return; }
@@ -378,6 +379,7 @@
             var id = kc + "|" + p;
             if (odpal[id] || zo > p || zo <= p - 20) return;
             if (NAST.spust === "poloha") return;               // len poloha, čas sa nepoužije
+            if (window.DpbItinerar && window.DpbItinerar.zobrazeny()) return;   // itinerár je na očiach: informácie sú v zozname, okno netreba
             odpal[id] = 1;
             if (ukazane[kc]) return;                           // okno už ukázala poloha
             ukazane[kc] = 1;
@@ -397,5 +399,20 @@
     zavriOkno(); obnovBtn();
   }
 
-  window.DpbObratisko = { zrusVsetko: zrusVsetko, tlacidlo: tlacidlo, sekcia: sekcia, pripoj: pripoj, odpoj: odpoj, nastavenia: nastavenia, _ukaz: ukazOkno };
+  // ── prepínače z itineráru: obratiská / výhybky ──
+  function stavPrep() { var on = !!NAST.on; return { obr: on && co() !== "vyhybky", vyh: on && vyhybkyPovolene() && co() !== "obratiska", vyhPovolene: vyhybkyPovolene() }; }
+  function nastavPrep(obr, vyh) {
+    if (!vyhybkyPovolene()) vyh = false;
+    if (!obr && !vyh) { prepni(false); return; }
+    NAST.co = obr && vyh ? "oboje" : obr ? "obratiska" : "vyhybky";
+    prepni(true);
+  }
+  // služba sa zaregistruje (bez ikony na karte), aby modaly fungovali aj keď itinerár nie je otvorený
+  function priprav(s) {
+    var k = (s && s._karta) || {};
+    if (!s || s.date !== dnesKey() || !k.kurz) return;
+    priechody(s).then(function (arr) { if (arr && arr.length) registruj(s); });
+  }
+
+  window.DpbObratisko = { zrusVsetko: zrusVsetko, stav: stavPrep, nastav: nastavPrep, priprav: priprav, tlacidlo: tlacidlo, sekcia: sekcia, pripoj: pripoj, odpoj: odpoj, nastavenia: nastavenia, _ukaz: ukazOkno };
 })();

@@ -83,3 +83,26 @@ input,textarea,select,[contenteditable="true"],.selectable{-webkit-user-select:t
 .service-card .card-prs-blk{padding-left:12px!important}
 
 .service-card .card-prs-hdr .prs-z-ik{width:18px;display:inline-flex;justify-content:center}
+
+/*jedno tlačidlo „Zavrieť“ pre grafikon, cestovné poriadky aj okná (rovnaké ako tlačidlo v oknách DpbOkna)*/
+.grafikon-footer #closeGrafikon, .grafikon-footer #cpClose {
+  width: 100%; height: 46px; padding: 0 14px; border: 0 !important; border-radius: 14px;
+  background: var(--red) !important; color: #fff !important; font-size: .9375rem; font-weight: 600 !important; box-shadow: none !important;
+}
+.grafikon-footer #closeGrafikon:active, .grafikon-footer #cpClose:active { background: var(--red-dark) !important; transform: scale(.98); }
+/*prekryté tlačidlo Zavrieť (pod oknom alebo stránkou, ktorá je navrchu) sa neukazuje – vidno vždy len aktívne*/
+.zavri-pod { visibility: hidden !important; }
+
+/*itinerár služby: prepínače pod ušami a doplnené riadky v grafikone*/
+.it-bar{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--surface-2);background:var(--surface)}
+.it-bar[hidden]{display:none}
+.it-bar button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--border-2);background:var(--surface);color:var(--text-2);font:inherit;font-size:.8125rem;cursor:pointer}
+.it-bar button.on{background:var(--red);border-color:var(--red);color:#fff}
+.it-bar button i{font-style:normal;font-size:.75rem;opacity:.75}
+.it-sub{display:block;text-align:left;padding:3px 16px 5px 66px;font-size:.8125rem;color:var(--text-2);background:var(--surface-2)}
+.it-sub.ob{color:var(--text-1);font-weight:600}
+.it-x{display:flex;align-items:center;gap:10px;padding:7px 16px;background:rgba(120,120,128,.08);font-size:.875rem;color:var(--text-1);border-left:4px solid var(--border-2)}
+.it-x .t{flex:0 0 66px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.it-x b{font-weight:600}
+.it-x small{display:block;color:var(--text-2);font-size:.75rem}
+.it-x.pr{border-left-color:#d98a1c}.it-x.st{border-left-color:#2a7fbf}

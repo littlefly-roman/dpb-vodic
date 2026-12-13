@@ -1,0 +1,117 @@
+/* Itinerár služby = grafikon služby (CP služby) + prepínače pod hlavičkou: Obratiská, Výhybky, Prestávky, Striedanie.
+   Zapnutý prepínač pridá riadky do zoznamu na správne miesto v čase (zdroj: vycvik-kroky.js, rovnaké dáta ako Výcvik).
+   Obratiská a Výhybky sú zároveň zapnutie okien (modalov) z obratisko.js: kým je itinerár na očiach, okná nevyskakujú
+   (informácia je priamo v zozname), inak vyskakujú ako doteraz. Prestávky a Striedanie sú len riadky v zozname.
+   Výhybka a koľaj nemajú čas: sú to drobné riadky pod poslednou zastávkou pred nimi. Prestávka a striedanie majú čas.
+   Cestovné poriadky (Poriadky) itinerár nemajú. */
+(function () {
+  "use strict";
+  var KL = "dpb-itinerar";
+  var NAST = { prest: true, strieda: true };
+  try { var u = JSON.parse(localStorage.getItem(KL) || "{}"); if (typeof u.prest === "boolean") NAST.prest = u.prest; if (typeof u.strieda === "boolean") NAST.strieda = u.strieda; } catch (e) {}
+  function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} }
+  var esc = function (s) { return window.DpbPomocne.esc(s); };
+  var akt = null;   // { el, gm, obsah, viditelny }
+
+  function sek(s) { var q = String(s || "").split(":"); return (+q[0]) * 3600 + (+q[1] || 0) * 60 + (+q[2] || 0); }
+  function kolajText(veta) {
+    var m = String(veta || "").match(/koľaj:\s*(.*?)\.?$/i);
+    var k = m ? m[1].trim() : "";
+    if (!k) return "";
+    return /koľaj/i.test(k) ? k : "koľaj " + k;
+  }
+  function vyhText(x) {
+    var m = String(x.veta || "").match(/č\.\s*(\d+).*?smer:\s*(.*?)\.?$/);
+    return "Výhybka" + (m ? " " + m[1] : "") + (m && m[2] ? " → " + m[2] : "");
+  }
+
+  function pripoj(service, gm, tabs, obsah) {
+    if (!service || !window.DpbVycvik || !window.DpbVycvik._vstup || !window.DpbVycvikKroky) return null;
+    var bar = document.createElement("div"); bar.className = "it-bar"; bar.hidden = true;
+    tabs.parentNode.insertBefore(bar, tabs.nextSibling);
+    var o = { el: bar, gm: gm, obsah: obsah, kroky: null, viditelny: true, mrtvy: false, mo: null };
+    akt = o;
+    var S = window.DpbObratisko;
+    // cudzia služba alebo iný deň: obratiská a výhybky sú len riadky v zozname (okná sa nezapínajú)
+    var lok = !!service._cudzia || service.date !== window.DpbPomocne.dnes();
+    var L = { obr: true, vyh: true };
+    function stObr() { return lok ? { obr: L.obr, vyh: L.vyh, vyhPovolene: S ? S.stav().vyhPovolene : false } : S.stav(); }
+
+    function pocet(druh) { return o.kroky.filter(function (x) { return druh.indexOf(x.druh) >= 0; }).length; }
+    function stav() { return { obratisko: S ? stObr().obr : false, vyhybka: S ? stObr().vyh : false, prestavka: NAST.prest, striedanie: NAST.strieda }; }
+    function kresliBar() {
+      if (o.mrtvy || !o.kroky) return;
+      var st = stav(), pv = S && stObr().vyhPovolene;
+      var def = [["obratisko", "Obratiská", ["obratisko"]], ["vyhybka", "Výhybky", ["vyhybka"]], ["prestavka", "Prestávky", ["prestavka"]], ["striedanie", "Striedanie", ["striedanie", "odovzdanie"]]];
+      var h = "";
+      def.forEach(function (d) {
+        var n = pocet(d[2]);
+        if (!n) return;
+        if (d[0] === "vyhybka" && !pv) return;
+        h += '<button type="button" data-k="' + d[0] + '" class="' + (st[d[0]] ? "on" : "") + '" aria-pressed="' + (st[d[0]] ? "true" : "false") + '">' + d[1] + " <i>" + n + "</i></button>";
+      });
+      bar.innerHTML = h;
+      bar.hidden = !h || !o.viditelny;
+    }
+    function vloz() {
+      if (o.mrtvy || !o.kroky) return;
+      if (o.mo) o.mo.disconnect();
+      [].slice.call(obsah.querySelectorAll(".it-x,.it-sub")).forEach(function (e) { e.remove(); });
+      var st = stav();
+      var riadky = [].slice.call(obsah.querySelectorAll(".grafikon-row")).map(function (r) { var c = r.querySelector(".g-time"); return { r: r, t: c ? sek(c.textContent) : null }; }).filter(function (x) { return x.t != null; });
+      o.kroky.forEach(function (x) {
+        var druh = x.druh === "odovzdanie" ? "striedanie" : x.druh;
+        if (!st[druh]) return;
+        if (["obratisko", "vyhybka", "prestavka", "striedanie"].indexOf(druh) < 0) return;
+        var pred = null, po = null;
+        for (var i = 0; i < riadky.length; i++) { if (riadky[i].t > x.t) { po = riadky[i].r; break; } pred = riadky[i].r; }
+        var d = document.createElement("div");
+        if (druh === "vyhybka" || druh === "obratisko") {
+          if (!pred) return;
+          d.className = "it-sub" + (druh === "obratisko" ? " ob" : "");
+          d.textContent = druh === "vyhybka" ? "⤳ " + vyhText(x) : "⟲ Obratisko" + (kolajText(x.veta) ? " · " + kolajText(x.veta) : "");
+          var kam = pred.nextSibling; while (kam && kam.classList && kam.classList.contains("it-sub")) kam = kam.nextSibling;
+          pred.parentNode.insertBefore(d, kam);
+          return;
+        }
+        d.className = "it-x " + (druh === "prestavka" ? "pr" : "st");
+        var hlav = druh === "prestavka" ? "Prestávka" + (x.miesto ? " · " + esc(x.miesto) : "") : esc(x.veta);
+        var pod = druh === "prestavka" ? esc(x.veta.replace(/^Prestávka (na zastávke .*? )?(?=\d)/, "")) : "";
+        d.innerHTML = '<span class="t">' + esc(x.cas) + "</span><span>" + hlav + (pod ? "<small>" + pod + "</small>" : "") + "</span>";
+        if (po) po.parentNode.insertBefore(d, po); else obsah.appendChild(d);
+      });
+      if (o.mo) o.mo.observe(obsah, { childList: true });
+    }
+    function obnov() { kresliBar(); vloz(); }
+
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button[data-k]"); if (!b) return;
+      var k = b.getAttribute("data-k"), st = stav();
+      if (lok && (k === "obratisko" || k === "vyhybka")) { if (k === "obratisko") L.obr = !L.obr; else L.vyh = !L.vyh; obnov(); return; }
+      if (k === "obratisko" && S) S.nastav(!st.obratisko, st.vyhybka);
+      else if (k === "vyhybka" && S) S.nastav(st.obratisko, !st.vyhybka);
+      else if (k === "prestavka") { NAST.prest = !NAST.prest; uloz(); obnov(); }
+      else if (k === "striedanie") { NAST.strieda = !NAST.strieda; uloz(); obnov(); }
+      if (k === "obratisko" || k === "vyhybka") {
+        if (S && S.priprav) S.priprav(service);
+        if (window._showToast && S) { var n = S.stav(); window._showToast(n.obr || n.vyh ? "Okná sa ukážu, keď nebude otvorený grafikon" : "Okná vypnuté", 2200); }
+      }
+    });
+    var onZmena = function () { kresliBar(); vloz(); };
+    document.addEventListener("dpb-obratisko-zmena", onZmena);
+    o.mo = new MutationObserver(function () { clearTimeout(o._t); o._t = setTimeout(function () { if (!o.mrtvy) vloz(); }, 80); });
+    o.mo.observe(obsah, { childList: true });
+    o.zrus = function () { o.mrtvy = true; document.removeEventListener("dpb-obratisko-zmena", onZmena); try { o.mo.disconnect(); } catch (e) {} bar.remove(); [].slice.call(obsah.querySelectorAll(".it-x,.it-sub")).forEach(function (e) { e.remove(); }); if (akt === o) akt = null; };
+    o.ukaz = function (cp) { o.viditelny = !!cp; bar.hidden = !cp || !bar.innerHTML; };
+
+    window.DpbVycvik._vstup(service).then(function (v) {
+      if (o.mrtvy) return;
+      o.kroky = window.DpbVycvikKroky.zostav(v) || [];
+      obnov();
+    }).catch(function () {});
+    return o;
+  }
+
+  function zobrazeny() { return !!(akt && !akt.mrtvy && akt.gm.classList.contains("active") && akt.viditelny && akt.kroky); }
+  window.DpbItinerar = { pripoj: pripoj, zobrazeny: zobrazeny };
+})();

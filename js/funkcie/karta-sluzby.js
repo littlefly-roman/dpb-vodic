@@ -349,9 +349,11 @@
             k.kurz, k.od, k.do,
             (k.vozidla && k.vozidla.length ? k.vozidla[0].cislo : null) || null,
             strTime || null, undefined, undefined, undefined,
-            { kurz: k.kurz, od: k.od, do: k.do, date: service.date, vzor: k.vzor },
+            { kurz: k.kurz, od: k.od, do: k.do, date: service.date, vzor: k.vzor, service: service },
           );
         }
+
+        window.DpbOtvorCpSluzby = otvorCpSluzby;   // aj pre Nastavenia → Výcvik (cudzia služba)
 
         function attachMenu(card, mb, service) {
           if (card._menuEl) {
@@ -571,13 +573,7 @@
             const dnesKlucZ = window.DpbCas ? window.DpbCas.formatDateKey(new Date()) : "";
             if ((service.date || "") < dnesKlucZ) return;
             tr.appendChild(window.DpbKartaNove.zvonec(service));
-            var _tt = tr.previousElementSibling;
-            if (window.DpbObratisko && _tt && _tt.classList.contains("card-title")) {
-              var _c = _tt.parentElement, _ob = window.DpbObratisko.tlacidlo(service);
-              _c.style.position = "relative"; _c.appendChild(_ob);
-              var _poloz = function () { _ob.style.setProperty("top", (_tt.offsetTop + _tt.offsetHeight / 2) + "px", "important"); };
-              _poloz(); requestAnimationFrame(_poloz); setTimeout(_poloz, 400); _ob._poloz = _poloz;
-            }
+            if (window.DpbObratisko) window.DpbObratisko.priprav(service);   // upozornenia na obratisko a výhybky sa zapínajú v itinerári (grafikon služby)
           }
           card.className = "service-card";
 
