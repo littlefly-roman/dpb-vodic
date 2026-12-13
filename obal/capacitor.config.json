@@ -4,8 +4,18 @@
   "webDir": "www",
   "server": {
     "url": "https://littlefly-roman.github.io/dpb-vodic/dpb_app_v11.html",
-    "allowNavigation": ["littlefly-roman.github.io"],
+    "allowNavigation": [
+      "littlefly-roman.github.io"
+    ],
     "androidScheme": "https"
   },
-  "android": { "backgroundColor": "#ffffff" }
+  "android": {
+    "backgroundColor": "#ffffff"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_dpb",
+      "iconColor": "#C8102E"
+    }
+  }
 }
