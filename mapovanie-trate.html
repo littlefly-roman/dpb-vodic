@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Mapovanie trate — prototyp</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#162033;--txt:#f3f6fb;--mut:#9fb0c3;--acc:#f5c518;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:14px 16px 8px}h1{font-size:20px;margin:0} .sub{color:var(--mut);font-size:13px;margin-top:4px;line-height:1.4}
+main{padding:8px 12px 28px;max-width:720px;margin:auto}
+video{width:100%;aspect-ratio:4/3;background:#000;border-radius:14px;object-fit:cover}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;background:var(--card);color:var(--txt);cursor:pointer}
+button:active{transform:scale(.98)} .primary{background:var(--acc);color:#111}.danger{background:#3a1620;color:#fecaca}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.grid button{padding:22px 10px;font-size:18px;background:var(--card);border:2px solid #263650}
+.grid button small{display:block;font-size:12px;color:var(--mut);font-weight:500;margin-top:4px}
+.status{background:var(--card);border-radius:12px;padding:12px;font-size:14px;line-height:1.55;white-space:pre-line}
+label{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px;padding:8px 2px}
+input[type=number]{width:70px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:var(--txt)}
+.item{display:flex;gap:10px;background:var(--card);border-radius:12px;padding:10px;margin:8px 0;align-items:center}
+.item img{width:72px;height:54px;object-fit:cover;border-radius:8px;background:#000}
+.item .meta{flex:1;font-size:13px;color:var(--mut);line-height:1.45}.item b{color:var(--txt);font-size:15px}
+.item button{padding:10px 12px}
+.note{color:var(--mut);font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>Mapovanie trate</h1><div class="sub">Prototyp: kamera + GPS + ručné označenie prvku jedným ťuknutím. Dáta zostávajú len v tomto telefóne/prehliadači, kým ich sám neexportuješ. Automatické rozpoznávanie zatiaľ nerobí — najprv zbiera fotky s polohou, z ktorých sa model neskôr naučí.</div></header>
+<main>
+<video id="cam" playsinline muted autoplay></video>
+<div class="bar">
+  <button class="primary" id="start">▶ Štart kamery a GPS</button>
+  <button id="stop">⏸ Stop</button>
+  <button id="photo">📷 Len fotka</button>
+</div>
+<div class="status" id="status">Pripravené. Kamera a GPS v prehliadači fungujú len cez HTTPS (alebo localhost) — ako obyčajný súbor z disku ich telefón môže odmietnuť.</div>
+
+<div class="grid" id="types"></div>
+
+<label><input type="checkbox" id="auto"> Automatická fotka každých <input type="number" id="secs" value="10" min="3" max="120"> sekúnd (typ „trasa“)</label>
+
+<div class="bar">
+  <button id="geojson">Export GeoJSON</button>
+  <button id="csv">Export CSV</button>
+  <button id="json">Export JSON + náhľady</button>
+  <button class="danger" id="clear">Vymazať všetko</button>
+</div>
+<p class="note">Tip na prvý test: prejdi pešo alebo v aute krátky úsek, označ 5–10 prvkov a exportuj GeoJSON. Otvoríš ho napríklad na geojson.io a hneď vidíš, či body sedia na mape. Počas jazdy nič neťukaj — označuj len, keď stojíš, alebo nechaj bežať automatické fotky.</p>
+<h2 style="font-size:17px">Zaznamenané (<span id="count">0</span>)</h2>
+<div id="list"></div>
+</main>
+<canvas id="cv" hidden></canvas>
+<script>
+const TYPES=[["značka","dopravná značka"],["návestidlo","električkové"],["výhybka",""],["obmedzenie","rýchlosti / trate"],["zastávka",""],["obratisko","koľaj v poznámke"],["trasa","automatická fotka"],["iné",""]];
+const $=id=>document.getElementById(id);
+let stream=null,watchId=null,pos=null,lastPosAt=0,timer=null,wakeLock=null;
+let items=[]; try{items=JSON.parse(localStorage.getItem("mapovanie-trate")||"[]")}catch(e){items=[]}
+const typesEl=$("types");
+TYPES.forEach(([t,small])=>{const b=document.createElement("button");b.innerHTML=t+(small?`<small>${small}</small>`:"");b.onclick=()=>add(t);typesEl.appendChild(b)});
+function save(){try{localStorage.setItem("mapovanie-trate",JSON.stringify(items))}catch(e){setStatus("Úložisko je plné — exportuj a vymaž staré záznamy. Náhľady fotiek zaberajú miesto.")}render()}
+function setStatus(extra){
+  const p=pos?`GPS: ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)} · presnosť ±${Math.round(pos.coords.accuracy)} m`+(pos.coords.speed!=null?` · ${Math.round(pos.coords.speed*3.6)} km/h`:""):"GPS: zatiaľ bez polohy";
+  $("status").textContent=p+(extra?"\n"+extra:"");
+}
+function snapshot(){
+  const v=$("cam"); if(!v.videoWidth) return null;
+  const w=480,h=Math.round(480*v.videoHeight/v.videoWidth),cv=$("cv");cv.width=w;cv.height=h;
+  cv.getContext("2d").drawImage(v,0,0,w,h);
+  return cv.toDataURL("image/jpeg",0.72);
+}
+function add(type){
+  const note=type==="obratisko"?prompt("Ktorá koľaj? (napr. koľaj č. 1)","")||"":"";
+  items.unshift({id:Date.now(),type,note,time:new Date().toISOString(),
+    lat:pos?pos.coords.latitude:null,lon:pos?pos.coords.longitude:null,
+    acc:pos?Math.round(pos.coords.accuracy):null,
+    speed:pos&&pos.coords.speed!=null?Math.round(pos.coords.speed*3.6):null,
+    heading:pos&&pos.coords.heading!=null?Math.round(pos.coords.heading):null,
+    photo:snapshot()});
+  save(); setStatus(`Uložené: ${type}${pos?"":" (bez GPS polohy!)"}`);
+  if(navigator.vibrate)navigator.vibrate(60);
+}
+function render(){
+  $("count").textContent=items.length;
+  $("list").innerHTML=items.map((it,i)=>`<div class="item">${it.photo?`<img src="${it.photo}" alt="">`:"<img alt=''>"}
+    <div class="meta"><b>${it.type}</b>${it.note?" · "+it.note:""}<br>${new Date(it.time).toLocaleString("sk-SK")}<br>${it.lat!=null?it.lat.toFixed(6)+", "+it.lon.toFixed(6)+" · ±"+it.acc+" m":"bez polohy"}</div>
+    <button data-del="${i}" aria-label="Vymazať">✕</button></div>`).join("");
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{items.splice(+b.dataset.del,1);save()});
+}
+async function start(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
+    $("cam").srcObject=stream;
+  }catch(e){setStatus("Kameru sa nepodarilo spustiť: "+e.message+" — skontroluj povolenie a HTTPS.")}
+  if(navigator.geolocation){
+    watchId=navigator.geolocation.watchPosition(p=>{pos=p;lastPosAt=Date.now();setStatus()},
+      e=>setStatus("GPS chyba: "+e.message+(e.code===1?" — povoľ polohu pre prehliadač v nastaveniach telefónu.":e.code===3?" — zatiaľ sa nepodarilo určiť polohu, skús byť vonku alebo pri okne; skúša sa ďalej.":"")),{enableHighAccuracy:true,maximumAge:3000,timeout:60000});
+  } else setStatus("Tento prehliadač nemá GPS.");
+  try{wakeLock=await navigator.wakeLock.request("screen")}catch(e){}
+  restartAuto();
+}
+function stop(){
+  if(stream)stream.getTracks().forEach(t=>t.stop()); stream=null; $("cam").srcObject=null;
+  if(watchId!=null)navigator.geolocation.clearWatch(watchId); watchId=null;
+  if(timer)clearInterval(timer); timer=null;
+  if(wakeLock)wakeLock.release().catch(()=>{}); wakeLock=null;
+  setStatus("Zastavené. Záznamy zostávajú uložené.");
+}
+function restartAuto(){
+  if(timer)clearInterval(timer); timer=null;
+  if($("auto").checked&&stream){timer=setInterval(()=>add("trasa"),Math.max(3,+$("secs").value||10)*1000)}
+}
+function download(name,text,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
+$("start").onclick=start; $("stop").onclick=stop; $("photo").onclick=()=>add("fotka");
+$("auto").onchange=restartAuto; $("secs").onchange=restartAuto;
+$("clear").onclick=()=>{if(confirm("Naozaj vymazať všetky záznamy v tomto zariadení?")){items=[];save()}};
+$("geojson").onclick=()=>download(`trat-${stamp()}.geojson`,JSON.stringify({type:"FeatureCollection",
+  features:items.filter(i=>i.lat!=null).map(i=>({type:"Feature",
+    geometry:{type:"Point",coordinates:[i.lon,i.lat]},
+    properties:{typ:i.type,poznamka:i.note,cas:i.time,presnost_m:i.acc,rychlost_kmh:i.speed,smer:i.heading}}))},null,2),"application/geo+json");
+$("csv").onclick=()=>download(`trat-${stamp()}.csv`,
+  "cas;typ;poznamka;lat;lon;presnost_m;rychlost_kmh;smer\n"+items.map(i=>[i.time,i.type,(i.note||"").replace(/;/g,","),i.lat??"",i.lon??"",i.acc??"",i.speed??"",i.heading??""].join(";")).join("\n"),"text/csv");
+$("json").onclick=()=>download(`trat-${stamp()}.json`,JSON.stringify(items,null,2),"application/json");
+document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&stream){try{wakeLock=await navigator.wakeLock.request("screen")}catch(e){}}});
+render(); setStatus();
+</script>
+</body>
+</html>
