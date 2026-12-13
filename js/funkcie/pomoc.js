@@ -15,12 +15,17 @@
       { sel: ["#todayDate"], nadpis: "Dátum", text: "Ťukni na dátum a otvorí sa kalendár. V kalendári potiahni prstom doľava alebo doprava a prepneš mesiac." },
       { sel: ["#swipeWrapper"], nadpis: "Potiahni kartu", text: "Potiahnutím karty doľava alebo doprava prepneš na ďalší alebo predchádzajúci deň. V zozname mesiaca tým istým gestom prepínaš mesiace." },
       { sel: ["#btnList"], nadpis: "Zoznam mesiaca", text: "Prepne na zoznam služieb celého mesiaca. Potiahnutím doľava alebo doprava prepneš mesiac. Tam nájdeš aj výkaz: ťuknutím na riadok dňa otvoríš jeho menu a dvoma prstami výkaz priblížiš alebo oddiališ." },
-      { sel: [".clickable-line", ".card-title"], nadpis: "Služba", text: "Ťukni na linku alebo čas služby a otvorí sa grafikon s odchodmi." },
+      { sel: [".clickable-line", ".card-title"], nadpis: "Služba", text: "Ťukni na linku alebo čas služby a otvorí sa grafikon s odchodmi a itinerárom služby." },
       { sel: [".card-zvonec"], nadpis: "Upozornenia", text: "Budík ti pripomenie odchod. Ťuknutím zapneš alebo vypneš všetky upozornenia a dlhým podržaním vyberieš jednotlivé." },
-      { sel: [".card-obrat"], nadpis: "Obratisko", text: "Ikona nad budíkom ti 2 minúty pred koncom jazdy ukáže, cez ktorú koľaj máš prejsť obratiskom. Okno zavrieš tlačidlom Rozumiem. Ťuknutím ju zapneš alebo vypneš pre všetky jazdy, dlhým podržaním nastavíš, koľko minút pred koncom jazdy sa ozve." },
       { sel: [".str-chevron", ".card-vehicle .ik-i", ".card-vehicle"], nadpis: "Doplňujúce informácie", text: "Ikona „i“ rozbalí podrobnosti: vozidlo, vodiča a ďalšie údaje. Meno vodiča môžeš ťuknúť a zobrazí sa fotka alebo telefón." },
       { sel: [".card-menu-btn"], nadpis: "Menu karty", text: "Šípka dole otvorí menu karty. Nájdeš v ňom grafikon, zmenu stavu (nahlásenie alebo žiadosť o neprítomnosť), reklamáciu, žiadosť o službu, prehľad voľných služieb a nastavenie upozornení k aktuálnej službe." },
       { sel: [".bottom-nav"], nadpis: "Dolné menu", text: "Prepínaš nimi medzi obrazovkami. Aktívna je červená." }
+    ],
+    itinerar: [
+      { sel: [".it-bar"], nadpis: "Itinerár služby", text: "Prepínače nad grafikonom vkladajú do zoznamu riadky obratísk, výhybiek, prestávok a striedania, vždy na správne miesto v čase. Číslo pri prepínači hovorí, koľko ich v službe je. Svieti = zapnuté." },
+      { sel: [".it-bar button[data-k='obratisko']", ".it-bar button[data-k='vyhybka']"], nadpis: "Obratiská a výhybky = upozornenia", text: "Tieto dva prepínače sú zároveň upozornenia: zapnutím sa počas jazdy zapnú aj okná s koľajou obratiska a smerom výhybky. Kým máš itinerár na očiach, okná nevyskakujú, lebo informácia je už v zozname. Po zatvorení grafikonu sa ukazujú znova. Pri cudzej službe alebo inom dni prepínače len ukazujú riadky a okná upozornení nemenia." },
+      { sel: [".it-bar button[data-k='prestavka']", ".it-bar button[data-k='striedanie']"], nadpis: "Prestávky a striedanie", text: "Tieto prepínače len ukážu alebo skryjú riadky s časom v zozname. Upozornenia na ne ostávajú ako doteraz, cez budík na karte." },
+      { sel: [".it-pom"], nadpis: "Pomoc", text: "Toto okno môžeš kedykoľvek spustiť znova ťuknutím na otáznik." }
     ],
     prehlad: [
       { sel: ["#cpBtnZastavkovyRoz"], nadpis: "Zastávkový poriadok", text: "Odchody z vybranej zastávky. Zadaj názov zastávky a ťukni na odchod." },
@@ -33,7 +38,11 @@
 
   function videne() { try { return JSON.parse(localStorage.getItem(KLUC) || "{}") || {}; } catch (e) { return {}; } }
   function oznac(k) { var v = videne(); v[k] = 1; try { localStorage.setItem(KLUC, JSON.stringify(v)); } catch (e) {} }
-  function aktivna() { var b = document.querySelector(".bottom-nav button.active"); return b ? b.dataset.nav || "today" : "today"; }
+  function aktivna() {
+    var it = document.querySelector(".it-bar");   // otvorený grafikon s itinerárom: pomoc patrí jemu, nie obrazovke pod ním
+    if (it && viditelny(it)) return "itinerar";
+    var b = document.querySelector(".bottom-nav button.active"); return b ? b.dataset.nav || "today" : "today";
+  }
   function viditelny(e) { if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }
   function najdi(k) {
     if (!k.sel) return null;

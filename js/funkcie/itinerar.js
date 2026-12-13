@@ -54,6 +54,7 @@
         if (d[0] === "vyhybka" && !pv) return;
         h += '<button type="button" data-k="' + d[0] + '" class="' + (st[d[0]] ? "on" : "") + '" aria-pressed="' + (st[d[0]] ? "true" : "false") + '">' + d[1] + " <i>" + n + "</i></button>";
       });
+      if (h && window.DpbPomoc) h += '<button type="button" class="it-pom" aria-label="Pomoc k itinerárom">?</button>';
       bar.innerHTML = h;
       bar.hidden = !h || !o.viditelny;
     }
@@ -90,6 +91,7 @@
     function obnov() { kresliBar(); vloz(); }
 
     bar.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".it-pom")) { if (window.DpbPomoc) window.DpbPomoc.spusti("itinerar"); return; }
       var b = e.target.closest && e.target.closest("button[data-k]"); if (!b) return;
       var k = b.getAttribute("data-k"), st = stav();
       if (lok && (k === "obratisko" || k === "vyhybka")) { if (k === "obratisko") L.obr = !L.obr; else L.vyh = !L.vyh; obnov(); return; }
