@@ -12,7 +12,7 @@
   }
   // "Dp. Krasňany; Depo Krasňany/Stn. Vinohrady" -> {zast, vetvy:[{text,cielNorm}], obratisko}
   function parsuj(v) {
-    var p = String(v.popis || ""), dojazd = /^dojazd\s+/i.test(p);   // "dojazd ..." = výhybka len pre dojazd do vozovne (jazda bez medzizastávky)
+    var p = String(v.popis || ""), dojazd = /^dojazd\s+/i.test(p);   // "dojazd ..." = výhybka platí aj pre dojazd do vozovne (jazda bez medzizastávky)
     if (dojazd) p = p.replace(/^dojazd\s+/i, "");
     var i = p.indexOf(";");
     if (i < 0) return null;
@@ -75,14 +75,13 @@
   // pred prvou zhodnou zastávkou vetvy (nepriamy = true).
   function zhoda(sw, trasa, znam, polohy) {
     if (sw.obratisko) return zhodaKolaj(sw, trasa) || { chyba: "obratisko/koľaje" };
-    // Výhybka č. 708 pri Depo Krasňany: len dojazd Komisárky > Dp Krasňany (po obratisku), smer Dp. Krasňany
+    // Výhybka č. 708 pri Depo Krasňany: pri dojazde Komisárky > Dp Krasňany (po obratisku) smer Dp. Krasňany; pri bežnej jazde sa vetva určí podľa ďalšej zastávky (Stn. Vinohrady)
     if (sw.dojazd) {
       var tk = trasa.map(norm);
       if (tk.length === 2 && tk[0] === "komisarky" && tk[1] === "dp krasnany") {
         var vk = sw.vetvy.filter(function (b) { return b.ciel === "dp krasnany"; })[0];
         if (vk) return { i: 0, j: 1, vetva: vk.text, nepriamy: false };
       }
-      return { chyba: "výhybka len pre dojazd do vozovne" };
     }
     // Dojazd do vozovne (Stn. Nové Mesto > Dp Trnávka) ide aj cez výhybku pri Magnetovej do Depo Jurajov dvor (nie je medzizastávka)
     if (sw.zastN === "magnetova") {
