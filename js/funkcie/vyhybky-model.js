@@ -164,13 +164,13 @@
       .replace(/(^|[\s(>])([Nn])ám(?=$|[\s>)\/,])/g, "$1$2ám.")
       .replace(/(^|\s)Dp(?=\s)/g, "$1Dp.")
       .replace(/\.(?=[^\s\d.)>,;\/])/g, ". ")
-      .replace(/\(nám\. SNP\)/g, "(Nám. SNP)").replace(/Račianske Mýto/g, "Račianske mýto")
+      .replace(/\(nám\. SNP\)/g, "(Nám. SNP)").replace(/Račianske Mýto/g, "Račianske mýto").replace(/Trnavské Mýto/g, "Trnavské mýto").replace(/Chatám Sófer/g, "Chatam Sófer").replace(/Jurajov Dvor/g, "Jurajov dvor")
       .replace(/\s*>\s*/g, " > ").replace(/(\S)\(/g, "$1 (").replace(/\s+/g, " ").trim();
   }
   function nazovText(v) { return medzery(v); }
   // smer "Depo Krasňany" sa ukazuje ako "Rača" (podľa Romana: vodič ide smerom na Rača, aj keď ďalšia zastávka je Depo Krasňany)
   function smerText(v) {
-    var t = medzery(SMER_TEXT[norm(v)] || v);
+    var t = medzery(String(SMER_TEXT[norm(v)] || v).replace(/^obratisko\s+/i, ""));
     return t.split(" > ").map(function (c) { return norm(c) === "depo krasnany" ? "Rača" : c; }).join(" > ");
   }
   // záznam zmizne, keď je električka ≥30 m za výhybkou (najprv sa jej priblížila, potom sa vzďaľuje)
