@@ -81,14 +81,13 @@
         if (vd) return { i: 0, j: 1, vetva: vd.text, nepriamy: false };
       }
     }
-    // Výhybka pri Stn. Nové Mesto (Kuchajda / Odborárska) sa používa len pri dojazde do vozovne: jazda Stn. Nové Mesto > Dp Trnávka (bez medzizastávky)
+    // Výhybka pri Stn. Nové Mesto (Kuchajda / Odborárska): pri dojazde do vozovne (Stn. Nové Mesto > Dp Trnávka, bez medzizastávky) ide cez Odborárska; pri bežnej jazde sa vetva určí podľa ďalšej zastávky (Kuchajda)
     if (sw.zastN === "stn nove mesto" && sw.vetvy.length === 2) {
       var tz = trasa.map(norm);
       if (tz.length === 2 && tz[0] === "stn nove mesto" && tz[1] === "dp trnavka") {
         var vo = sw.vetvy.filter(function (b) { return b.ciel === "odborarska"; })[0];
         if (vo) return { i: 0, j: 1, vetva: vo.text, nepriamy: false };
       }
-      return { chyba: "výhybka sa používa len pri dojazde do vozovne" };
     }
     if (sw.vetvy.length < 2) return { chyba: "menej ako 2 vetvy" };
     var tn = trasa.map(norm), L = tn.length - 1, i = -1;
