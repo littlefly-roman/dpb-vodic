@@ -164,7 +164,7 @@
       .replace(/(^|[\s(>])([Nn])ám(?=$|[\s>)\/,])/g, "$1$2ám.")
       .replace(/(^|\s)Dp(?=\s)/g, "$1Dp.")
       .replace(/\.(?=[^\s\d.)>,;\/])/g, ". ")
-      .replace(/\(nám\. SNP\)/g, "(Nám. SNP)")
+      .replace(/\(nám\. SNP\)/g, "(Nám. SNP)").replace(/Račianske Mýto/g, "Račianske mýto")
       .replace(/\s*>\s*/g, " > ").replace(/(\S)\(/g, "$1 (").replace(/\s+/g, " ").trim();
   }
   function nazovText(v) { return medzery(v); }

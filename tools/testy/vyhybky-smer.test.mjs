@@ -19,4 +19,5 @@ t("Dp.Krasňany a Dp Krasňany sa zjednotia", S("Dp.Krasňany") === "Dp. Krasňa
 t("Depo Krasňany sa v smere ukáže ako Rača", S("Depo Krasňany") === "Rača");
 t("názov zastávky: Dp.Krasňany a Stn.Vinohrady", VM.nazovText("Dp.Krasňany") === "Dp. Krasňany" && VM.nazovText("Depo Krasňany") === "Depo Krasňany");
 t("(nám. SNP) v názve zastávky", VM.nazovText("Centrum(nám. SNP)") === "Centrum (Nám. SNP)");
+t("Račianske mýto s malým m", S("Račianske Mýto") === "Račianske mýto");
 console.log(zle ? zle + " CHÝB" : "Všetko v poriadku."); process.exit(zle ? 1 : 0);
