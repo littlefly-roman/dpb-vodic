@@ -8,6 +8,19 @@ const koren = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."
 const HTML = "dpb_app_v11.html";
 const sha = (buf) => crypto.createHash("sha1").update(buf).digest("hex");
 
+// --- zoznam dátových priečinkov v appke (js/app/stav.js) sa dopĺňa sám z priečinkov data/ ---
+// (Chyba 13.12.2026: nový grafikon bol v data/, ale nie v zozname v stav.js, takže appka ho nepoužila.)
+{
+  const sp = path.join(koren, "js/app/stav.js");
+  const priecinky = fs.readdirSync(path.join(koren, "data"), { withFileTypes: true })
+    .filter((f) => f.isDirectory() && /^\d{8}/.test(f.name)).map((f) => f.name).sort();
+  const src = fs.readFileSync(sp, "utf8");
+  const re = /(dataFolders: \[\n)([\s\S]*?)(\n\s*\],)/;
+  if (!re.test(src)) throw new Error("V js/app/stav.js sa nenašiel zoznam dataFolders");
+  const nove = src.replace(re, (_, a, _b, c) => a + priecinky.map((n) => `            "${n}",`).join("\n") + c);
+  if (nove !== src) { fs.writeFileSync(sp, nove); console.log("stav.js: zoznam dataFolders doplnený (" + priecinky.length + " priečinkov)"); }
+}
+
 // --- appka: všetko, na čo odkazuje HTML, + obrázky ---
 const html = fs.readFileSync(path.join(koren, HTML), "utf8");
 const shell = new Set([HTML, "manifest.webmanifest", "sw.js"]);

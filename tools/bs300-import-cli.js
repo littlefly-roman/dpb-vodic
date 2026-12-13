@@ -28,3 +28,6 @@ const base = zaklad || fs.readdirSync(path.join(koren, "data")).filter((x) => /^
   if (fs.existsSync(p)) { zapis(nm, fs.readFileSync(p)); console.log("Prevzaté z " + base + ": " + nm); } else console.warn("Upozornenie: " + nm + " v data/" + base + " nie je.");
 });
 console.log("Hotovo: data/" + meno + " (" + base + " ako základ pre SMER a NAST)");
+// zoznam priečinkov v appke (stav.js) a PWA manifest sa obnovia hneď – nový grafikon sa nikdy nemá zabudnúť zapojiť
+try { console.log(require("child_process").execFileSync(process.execPath, [path.join(koren, "tools", "pwa-build.mjs")], { encoding: "utf8" }).trim()); }
+catch (e) { console.warn("Upozornenie: node tools/pwa-build.mjs zlyhal – spusti ho ručne:", e.message); }
