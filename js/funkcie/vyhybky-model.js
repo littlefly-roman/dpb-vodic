@@ -81,6 +81,14 @@
         if (vd) return { i: 0, j: 1, vetva: vd.text, nepriamy: false };
       }
     }
+    // Dojazd do vozovne Zlaté piesky > Dp Trnávka (po obratisku): ide cez výhybku pri Jurajovom dvore do Depo Jurajov dvor
+    if (sw.zastN === "jurajov dvor") {
+      var tj = trasa.map(norm);
+      if (tj.length === 2 && tj[0] === "zlate piesky" && tj[1] === "dp trnavka") {
+        var vj = sw.vetvy.filter(function (b) { return b.ciel === "depo jurajov dvor"; })[0];
+        if (vj) return { i: 0, j: 1, vetva: vj.text, nepriamy: false };
+      }
+    }
     // Výhybka pri Stn. Nové Mesto (Kuchajda / Odborárska): pri dojazde do vozovne (Stn. Nové Mesto > Dp Trnávka, bez medzizastávky) ide cez Odborárska; pri bežnej jazde sa vetva určí podľa ďalšej zastávky (Kuchajda)
     if (sw.zastN === "stn nove mesto" && sw.vetvy.length === 2) {
       var tz = trasa.map(norm);
