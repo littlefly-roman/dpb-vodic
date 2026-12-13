@@ -370,7 +370,7 @@
       titul: "Voľné služby",
       podtitul: "",
       telo: function (t) {
-        [["Z dňa " + den, "Len voľné služby z tohto dňa.", { burza: dk }],
+        [[den, "Len voľné služby z tohto dňa.", { burza: dk }],
          ["Všetky dostupné", "Všetky voľné služby, ktoré môžeš teoreticky robiť.", { burza: true }]].forEach(function (x) {
           var b = el("button", "display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 10px;border:1px solid var(--border-2);border-radius:14px;background:var(--surface);color:var(--text-1);cursor:pointer");
           b.type = "button";

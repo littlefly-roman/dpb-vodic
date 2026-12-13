@@ -748,7 +748,7 @@
             const popisDna = dp.length === 3 ? parseInt(dp[2], 10) + ". " + parseInt(dp[1], 10) + ". " : state.denKarty;
             hdr.innerHTML = "";
             hdr.style.cssText = "display:flex;gap:6px;padding:4px;background:var(--surface-2);border-radius:12px;margin:0 0 10px";
-            [["den", "Z dňa " + popisDna], ["vsetky", "Všetky"]].forEach(function (x) {
+            [["den", popisDna.trim()], ["vsetky", "Všetky"]].forEach(function (x) {
               const b = document.createElement("button");
               b.type = "button";
               b.dataset.rozsah = x[0];
@@ -846,7 +846,7 @@
                 const n = susedny(smer);
                 state.denFilter = state.denKarty = n.key;
                 const b = document.querySelector("#burza-filter-hdr [data-rozsah=den]");
-                if (b) b.textContent = "Z dňa " + n.d.getDate() + ". " + (n.d.getMonth() + 1) + ". ";
+                if (b) b.textContent = n.d.getDate() + ". " + (n.d.getMonth() + 1) + ". ";
                 zrusDucha();
                 c.style.transition = "none"; c.style.transform = "";
                 render();
