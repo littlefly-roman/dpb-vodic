@@ -352,11 +352,11 @@
             });
 
           // --- Prestávky z DPB_STATIC.str (logika v karta-z-useku.js) ---
-          if (window.DPB_STATIC && window.DPB_STATIC.str) {
+          if (window.DpbStriedace) {
             window.DpbKartaZUseku.pridajPrestavky(
               modelsOut,
               driversOut,
-              window.DPB_STATIC.str,
+              window.DpbStriedace.tab,
               function (date) {
                 return window.Calendar ? window.Calendar.getDayType(date) : 1;
               },

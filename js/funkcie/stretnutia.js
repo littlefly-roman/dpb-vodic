@@ -419,9 +419,9 @@
   // Striedač nemá vlastný obeh: jeho „kurz“ (napr. 1/5) sa skladá z úsekov (striedaní) v iných kurzoch podľa DPB_STATIC.
   // Vráti [{kurz, prebera, odovzdava, a, b}] (a, b v sekundách) pre slot najbližší k začiatku služby, len úseky v rozsahu služby.
   function segmentyStriedaca(kurz, dateKey, odSec, doSec) {
-    if (!window.DPB_STATIC || !window.DPB_STATIC.str || !window.Calendar) return [];
+    if (!window.DpbStriedace || !window.Calendar) return [];
     var typ = window.Calendar.getDayType(dateKey);
-    var sloty = window.DPB_STATIC.str[kurz + "|" + typ] || [];
+    var sloty = window.DpbStriedace.tab(dateKey)[kurz + "|" + typ] || [];
     var mm = function (t) { var q = String(t || "").split(":"); return (+q[0] || 0) * 60 + (+q[1] || 0); };
     if (!sloty.length) return [];
     var odM = odSec != null ? odSec / 60 : null, doM = doSec != null ? doSec / 60 : null;

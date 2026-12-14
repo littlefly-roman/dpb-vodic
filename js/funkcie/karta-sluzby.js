@@ -781,7 +781,7 @@
             center.appendChild(_strTitleEl);
             pridajIkonu(addRow(center, "card-time", DPBData.fmtRange(k.od, k.do)), "cas"); pridajZvonec(center.lastChild);
             // Zastávka: najprv skús DPB_STATIC.str slot.z (z PDF), potom RAW
-            if (window.DPB_STATIC && window.DPB_STATIC.str && service.date) {
+            if (window.DpbStriedace && service.date) {
               var _zTyp = window.Calendar
                 ? window.Calendar.getDayType(service.date)
                 : 1;
@@ -789,7 +789,7 @@
                 var p = (t || "").split(":");
                 return parseInt(p[0] || 0) * 60 + parseInt(p[1] || 0);
               })(k.od);
-              var _zSlots = window.DPB_STATIC.str[k.kurz + "|" + _zTyp] || [];
+              var _zSlots = window.DpbStriedace.tab(service.date)[k.kurz + "|" + _zTyp] || [];
               var _zSlot = _zSlots.reduce(function (b, s) {
                 var sm = (function (t) {
                   var p = (t || "").split(":");
@@ -818,7 +818,7 @@
               k.kurzy && k.kurzy.length
                 ? k.kurzy
                 : (function () {
-                    if (!window.DPB_STATIC || !service.date) return [];
+                    if (!window.DpbStriedace || !service.date) return [];
                     var _typ = window.Calendar
                       ? window.Calendar.getDayType(service.date)
                       : 1;
@@ -827,7 +827,7 @@
                       return parseInt(p[0] || 0) * 60 + parseInt(p[1] || 0);
                     })(k.od);
                     var _slots =
-                      window.DPB_STATIC.str[k.kurz + "|" + _typ] || [];
+                      window.DpbStriedace.tab(service.date)[k.kurz + "|" + _typ] || [];
                     var _slot = _slots.reduce(function (b, s) {
                       var sm = (function (t) {
                         var p = (t || "").split(":");

@@ -69,7 +69,7 @@
       var stOd = u.stanicaOd || "", stDo = u.stanicaDo || "";
       var bare = /^strieda\u010d\s*$/i;
       if (bare.test(stOd.trim()) && bare.test(stDo.trim())) {
-        var strAll = (root.DPB_STATIC && root.DPB_STATIC.str) || {};
+        var strAll = root.DpbStriedace ? root.DpbStriedace.tab(u.datum) : {};
         var sl = (strAll[u.kurz + "|" + (u.trideni || 1)] || []).filter(function (x) {
           return minuty(x.od) === odM;
         })[0];

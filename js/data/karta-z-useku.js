@@ -343,21 +343,29 @@
   // den -> kurz -> [{rid, od, do}] v poradí vodičov a kariet; výsledok je rovnaký.
   function pridajPrestavky(modelsOut, driversOut, str, dayTypeFn, toMin) {
     if (!str) return;
-    var rev = {};
-    Object.keys(str).forEach(function (key) {
-      var parts = key.split("|");
-      (str[key] || []).forEach(function (slot) {
-        (slot.k || []).forEach(function (p) {
-          var rk = p.kurz + "|" + parts[1];
-          (rev[rk] = rev[rk] || []).push({
-            zastávka: slot.z || "",
-            strKurz: parts[0],
-            prebera: p.prebera,
-            odovzdava: p.odovzdava,
+    // str = tabuľka alebo funkcia(dátum) → tabuľka (nové dáta platia od svojho dátumu, stará tabuľka pred ním)
+    var tabFn = typeof str === "function" ? str : function () { return str; };
+    var revCache = [];
+    function revPre(tab) {
+      for (var ci = 0; ci < revCache.length; ci++) if (revCache[ci][0] === tab) return revCache[ci][1];
+      var rev = {};
+      Object.keys(tab).forEach(function (key) {
+        var parts = key.split("|");
+        (tab[key] || []).forEach(function (slot) {
+          (slot.k || []).forEach(function (p) {
+            var rk = p.kurz + "|" + parts[1];
+            (rev[rk] = rev[rk] || []).push({
+              zastávka: slot.z || "",
+              strKurz: parts[0],
+              prebera: p.prebera,
+              odovzdava: p.odovzdava,
+            });
           });
         });
       });
-    });
+      revCache.push([tab, rev]);
+      return rev;
+    }
     var idx = {};
     Object.keys(modelsOut).forEach(function (rid) {
       (modelsOut[rid] || []).forEach(function (d) {
@@ -376,7 +384,7 @@
         var dayType = dayTypeFn(date);
         (den.karty || []).forEach(function (k) {
           if (k.vzor !== "SLUŽBA") return;
-          var hits = rev[k.kurz + "|" + dayType] || [];
+          var hits = revPre(tabFn(date) || {})[k.kurz + "|" + dayType] || [];
           if (!hits.length) return;
           var odM = k.od_min || 0;
           var doM = k.do_min || 1440;
