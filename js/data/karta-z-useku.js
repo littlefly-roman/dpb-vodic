@@ -385,13 +385,14 @@
             return pm >= odM && pm <= doM;
           });
           if (!rel.length) return;
-          k["prestávka"] = rel.map(function (p) {
+          var nova = rel.map(function (p) {
             var pm = toMin(p.prebera);
-            var meno = "";
+            var meno = "", nasiel = false;
             (idx[date + "|" + p.strKurz] || []).some(function (c) {
               if (c.rid === rid) return false;
               if (c.od > pm || pm > c.do) return false;
               meno = driversOut[c.rid] || "";
+              nasiel = true;
               return true;
             });
             return {
@@ -400,8 +401,14 @@
               zastávka: p.zastávka,
               str_kurz: p.strKurz,
               str_meno: meno,
+              _nasiel: nasiel,
             };
+          }).filter(function (x) {
+            // Prestávka zo statickej tabuľky (PDF) platí len vtedy, keď v tento deň naozaj jazdí striedač
+            // (kurz striedača má v čase prebratia vodiča). Inak je to zastaraná tabuľka a prestávka sa neukáže.
+            return x._nasiel;
           });
+          if (nova.length) k["prestávka"] = nova;
         });
       });
     });
