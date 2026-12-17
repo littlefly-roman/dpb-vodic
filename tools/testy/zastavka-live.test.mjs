@@ -25,9 +25,9 @@ t("státie v A: názov, stala", r.text === "A" && s.stala);
 r = krok(z, s, ...pos(0, 5), 1.5, 36065);
 t("rozbehnutie do 10 m: ešte názov, bez odchodu", r.text === "A" && r.odchod === null);
 r = krok(z, s, ...pos(0, 15), 3, 36070);
-t("za 10 m po státí: odchod s meškaním 70 s", r.odchod && r.odchod.zpozd === 70 && s.i === 1 && !s.stala);
-t("odchod z B s meškaním: 36150+70", r.odchod.dalsiaOdchod === 36220 && r.odchod.dalsia === "B");
-t("príchod do konečnej jazdy C: 36300+70", r.odchod.koniec === "C" && r.odchod.koniecPrichod === 36370);
+t("za 10 m po státí: odchod s meškaním 65 s (od rozbehu)", r.odchod && r.odchod.zpozd === 65 && s.i === 1 && !s.stala);
+t("odchod z B s meškaním: 36150+65", r.odchod.dalsiaOdchod === 36215 && r.odchod.dalsia === "B");
+t("príchod do konečnej jazdy C: 36300+65", r.odchod.koniec === "C" && r.odchod.koniecPrichod === 36365);
 r = krok(z, s, ...pos(1, -40), 8, 36150);
 t("pred B: názov B", r.text === "B");
 r = krok(z, s, ...pos(1, 40), 8, 36160);
@@ -39,4 +39,23 @@ t("odchod z C (konečná): plán je odchod 2. jazdy", krok(z, s2, ...pos(2, 20),
 t("predstih sa vráti záporný a koniec 2. jazdy je D", (() => { const s3 = { i: 2, stala: true }; const o = krok(z, s3, ...pos(2, 20), 4, 36540).odchod; return o.koniec === "D" && o.koniecPrichod === 36740; })());
 t("rozdiel cez polnoc: 0:01 oproti 23:59", rozdiel(60, 86340) === 120 && rozdiel(86340, 60) === -120);
 t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = { i: 0, stala: false }; krok(z, s4, ...pos(0, -5), null, 36000); return s4.stala === false; })());
+// druhé státie v tej istej zastávke
+{
+  const q = { i: 0, stala: false, bola: false };
+  krok(z, q, ...pos(0, -4), 0, 36000);                  // 1. státie pri zastávke
+  let a = krok(z, q, ...pos(0, 6), 2, 36010);          // popojde o 10 m (do 10 m, ešte v zastávke)
+  a = krok(z, q, ...pos(0, 14), 0, 36020);             // 14 m od zastávky: druhé státie
+  t("druhé státie: stále bez odchodu", a.odchod === null && q.i === 0);
+  a = krok(z, q, ...pos(0, 12), 2, 36060);             // rozbehne sa k zastávke, ešte sa približuje (d klesá)
+  t("približovanie po 1. státí nie je odchod", a.odchod === null && q.i === 0);
+  krok(z, q, ...pos(0, -2), 0, 36070);                 // 2. státie priamo pri zastávke
+  a = krok(z, q, ...pos(0, 30), 4, 36090);             // odíde
+  t("odchod až po poslednom státí: čas = rozbeh 36090 (nie 36020)", a.odchod && a.odchod.odchodT === 36090 && a.odchod.zpozd === 90 && q.i === 1);
+}
+// státie ďalej od zastávky (semafor 45 m) nie je obsluha
+{
+  const q = { i: 0, stala: false, bola: false };
+  let a = krok(z, q, ...pos(0, -45), 0, 36000);
+  t("státie 45 m pred zastávkou: názov, ale nie obslúžená", a.text === "A" && !q.stala);
+}
 console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);

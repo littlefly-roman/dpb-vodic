@@ -46,6 +46,7 @@
 /*PURE-START*/
 var RADIUS = 60;     // m pred zastávkou, kedy sa ukáže jej názov
 var RADIUS_ODCHOD = 10;   // m: po státí v zastávke a rozbehnutí sa zastávka berie ako obslúžená a opustená
+var RADIUS_STATIE = 30;   // m: státie ďalej od zastávky (semafor, kolóna pred zastávkou) neráta ako obsluhu
 var PRAH_STOJI = 0.3;     // m/s (asi 1 km/h): pod tým električka stojí (šum GPS nad nulou sa nepočíta ako pohyb)
 function vzdial(a1, o1, a2, o2) {
   var R = 6371000, r = Math.PI / 180, dx = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), dy = (a2 - a1) * r;
@@ -104,7 +105,7 @@ function krok(zoz, stav, lat, lon, v, now) {
   if (!stav.stala) {
     if (d0 <= RADIUS) {
       stav.bola = true;
-      if (stoji) stav.stala = true;   // v zastávke sme stáli: bude obslúžená
+      if (stoji && d0 <= RADIUS_STATIE) { stav.stala = true; stav.dprev = d0; stav.rozbeh = null; }   // stáli sme pri zastávke: bude obslúžená
       return { text: z.nazov, vzd: d0, odchod: null };
     }
     if (stav.bola) {   // prešli sme okruhom bez zastavenia: zastávka sa neobslúžila, ideme na ďalšiu
@@ -114,16 +115,20 @@ function krok(zoz, stav, lat, lon, v, now) {
     return { text: null, vzd: d0, odchod: null };
   }
   // stáli sme v zastávke: kým stojíme, ostáva názov; po rozbehnutí a vzdialení za 10 m je obslúžená
-  if (stoji) return { text: z.nazov, vzd: d0, odchod: null };
-  if (d0 <= RADIUS_ODCHOD) return { text: z.nazov, vzd: d0, odchod: null };
+  // druhé (tretie…) státie v tej istej zastávke: čas rozbehu je vždy ten posledný, a kým sa k zastávke ešte približujeme, nejde o odchod
+  var dp = stav.dprev == null ? d0 : stav.dprev; stav.dprev = d0;
+  if (stoji) { stav.rozbeh = null; return { text: z.nazov, vzd: d0, odchod: null }; }
+  if (stav.rozbeh == null) stav.rozbeh = now;
+  if (d0 <= RADIUS_ODCHOD || d0 < dp - 0.5) return { text: z.nazov, vzd: d0, odchod: null };   // v zastávke alebo sa k nej ešte približujeme
   var plan = planOdchod(z), od = null;
   if (plan != null && now != null) {
-    var zp = rozdiel(now, plan), nx = stav.i + 1 < zoz.length ? zoz[stav.i + 1] : null, ko = koniecJazdy(zoz, stav.i);
-    od = { nazov: z.nazov, odchodT: now, zpozd: zp, dalsia: nx ? nx.nazov : null, dalsiaOdchod: nx && planOdchod(nx) != null ? planOdchod(nx) + zp : null,
+    var odT = stav.rozbeh != null ? stav.rozbeh : now;   // okamih posledného rozbehu zo státia
+    var zp = rozdiel(odT, plan), nx = stav.i + 1 < zoz.length ? zoz[stav.i + 1] : null, ko = koniecJazdy(zoz, stav.i);
+    od = { nazov: z.nazov, odchodT: odT, zpozd: zp, dalsia: nx ? nx.nazov : null, dalsiaOdchod: nx && planOdchod(nx) != null ? planOdchod(nx) + zp : null,
       koniec: ko > stav.i ? zoz[ko].nazov : null, koniecPrichod: ko > stav.i && planPrichod(zoz[ko]) != null ? planPrichod(zoz[ko]) + zp : null };
     stav.zpozd = zp;
   }
-  stav.stala = false; stav.bola = false;
+  stav.stala = false; stav.bola = false; stav.rozbeh = null;
   if (stav.i + 1 < zoz.length) { stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
   return { text: null, vzd: d0, odchod: od };
 }
