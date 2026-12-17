@@ -54,6 +54,22 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   const q2 = { i: null }; krok(zz, q2, zz[0].lat, zz[0].lon - 200 * M, 5, 25190);
   t("ráno sa vyberie ranná jazda", q2.i === 0);
 }
+// stratená poloha: na konečnej / po skrátenej jazde sa stránka sama znovu priradí k zastávke, v ktorej okruhu sa nachádza
+{
+  const q = { i: 0, stala: false };
+  krok(z, q, ...pos(0, -300), 5, 35990);               // ide k A (i = 0)
+  const a = krok(z, q, ...pos(3, -20), 5, 36790);       // zrazu je pri D (index 3), nie pri A ani B, C
+  t("stratená poloha: priradí sa k D", q.i === 3 && a.text === "D");
+}
+// ďalšia jazda a časy so sekundami
+{
+  const q = { i: 1, stala: true, bola: true, dprev: 3 };
+  const a = krok(z, q, ...pos(1, 45), 5, 36200).odchod;
+  t("výsledok nesie plány a začiatok ďalšej jazdy", a.plan === 36150 && a.koniecPlan === 36300 && a.dalsiaJazda && a.dalsiaJazda.nazov === "C" && a.dalsiaJazda.plan === 36600 && a.dalsiaJazda.predpoklad === 36600);
+  const q2 = { i: 1, stala: true, bola: true, dprev: 3 };
+  const b = krok(z, q2, ...pos(1, 45), 5, 36500).odchod;
+  t("veľké meškanie (350 s): začiatok ďalšej jazdy až 36650", b.dalsiaJazda.predpoklad === 36650);
+}
 // konečná: pred odchodom z nej sa meškanie nuluje, po odchode sa počíta od nového odchodu (ďalšia jazda)
 {
   const q = { i: 1, stala: true, bola: true, dprev: 3 };   // odchádzame z B; ďalšia C je konečná (príchod 36300, odchod ďalšej jazdy 36600)

@@ -34,6 +34,7 @@
   <div id="velke" class="n">…</div>
   <div class="pop" id="dole" style="text-align:center"></div>
   <div id="info" style="margin-top:10px;font-size:1.05rem;line-height:1.5"></div>
+  <button id="bNajdi">Nájsť polohu znova</button>
   <button id="bStop">Stop</button>
 </div>
 
@@ -87,6 +88,14 @@ function odchodDalsej(nx, zp) {
   var pr = planPrichod(nx);
   return pr != null ? Math.max(planOdchod(nx), pr + zp) : planOdchod(nx);
 }
+/* Začiatok nasledujúcej jazdy po konci jazdy na indexe ko: { nazov, plan, predpoklad } alebo null.
+   Predpoklad: odchod podľa plánu, a pri veľkom meškaní až po príchode (príchod + meškanie zp). */
+function dalsiaJazda(zoz, ko, zp) {
+  var last = zoz[ko], st = last.jd !== last.j ? last : (ko + 1 < zoz.length ? zoz[ko + 1] : null);
+  if (!st || planOdchod(st) == null) return null;
+  var pr = planPrichod(last), plan = planOdchod(st);
+  return { nazov: st.nazov, plan: plan, predpoklad: pr != null ? Math.max(plan, pr + zp) : plan };
+}
 /* posledná zastávka jazdy, na ktorú z tejto zastávky odchádzame (jd = jazda odchodu; pri konečnej je to ďalšia jazda) */
 function koniecJazdy(zoz, i) {
   var j = zoz[i].jd, k = i;
@@ -119,12 +128,25 @@ function krok(zoz, stav, lat, lon, v, now) {
       return { text: zc.nazov, vzd: dc, odchod: null };
     }
     stav.cakaj = false; stav.bola = false; stav.rozbeh = null;   // odišli sme definitívne: ďalšia zastávka
-    if (stav.i + 1 < zoz.length) stav.i++;
+    if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; }
   }
   var z = zoz[stav.i], d0 = vzdial(lat, lon, z.lat, z.lon);
   // vynechaná zastávka (prešli sme ju bez zastavenia): som v okruhu niektorej z nasledujúcich 3
   if (!stav.stala && d0 > RADIUS) for (var j = stav.i + 1; j < Math.min(zoz.length, stav.i + 4); j++) {
     if (vzdial(lat, lon, zoz[j].lat, zoz[j].lon) <= RADIUS) { stav.i = j; stav.bola = false; z = zoz[j]; d0 = vzdial(lat, lon, z.lat, z.lon); break; }
+  }
+  // stratená poloha (konečná, slučka, skrátená jazda, ručný zásah): som v okruhu zastávky, ktorá nie je ani ďalšia, ani jedna z troch po nej
+  // -> priraď sa k nej; ak sa takých miest v poradí opakuje viac (celodenné jazdy), vyberie sa podľa aktuálneho času
+  if (!stav.stala && d0 > RADIUS) {
+    var bj = -1, bc = 1e12;
+    zoz.forEach(function (q, k) {
+      if ((k >= stav.i && k < stav.i + 4) || k === stav.ult) return;   // ani ďalšie, ani práve opustená zastávka
+      if (vzdial(lat, lon, q.lat, q.lon) > RADIUS) return;
+      var pl = planOdchod(q); if (pl == null) pl = planPrichod(q);
+      var c = now != null && pl != null ? Math.abs(rozdiel(now, pl)) : 1e11;
+      if (c < bc) { bc = c; bj = k; }
+    });
+    if (bj >= 0) { stav.i = bj; stav.ult = null; stav.bola = false; stav.stala = false; stav.rozbeh = null; z = zoz[bj]; d0 = vzdial(lat, lon, z.lat, z.lon); }
   }
   if (!stav.stala) {
     if (d0 <= RADIUS) {
@@ -134,7 +156,7 @@ function krok(zoz, stav, lat, lon, v, now) {
     }
     if (stav.bola) {   // prešli sme okruhom bez zastavenia: zastávka sa neobslúžila, ideme na ďalšiu
       stav.bola = false;
-      if (stav.i + 1 < zoz.length) { stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
+      if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
     }
     return { text: null, vzd: d0, odchod: null };
   }
@@ -148,14 +170,15 @@ function krok(zoz, stav, lat, lon, v, now) {
   if (plan != null && now != null) {
     var odT = stav.rozbeh != null ? stav.rozbeh : now;   // okamih posledného rozbehu zo státia
     var zp = rozdiel(odT, plan), nx = stav.i + 1 < zoz.length ? zoz[stav.i + 1] : null, ko = koniecJazdy(zoz, stav.i);
-    od = { nazov: z.nazov, odchodT: odT, zpozd: zp, dalsia: nx ? nx.nazov : null, dalsiaOdchod: odchodDalsej(nx, zp),
-      koniec: ko > stav.i ? zoz[ko].nazov : null, koniecPrichod: ko > stav.i && planPrichod(zoz[ko]) != null ? planPrichod(zoz[ko]) + zp : null };
+    od = { nazov: z.nazov, odchodT: odT, zpozd: zp, plan: plan, dalsia: nx ? nx.nazov : null, dalsiaOdchod: odchodDalsej(nx, zp), dalsiaPlan: nx ? planOdchod(nx) : null,
+      koniec: ko > stav.i ? zoz[ko].nazov : null, koniecPrichod: ko > stav.i && planPrichod(zoz[ko]) != null ? planPrichod(zoz[ko]) + zp : null,
+      koniecPlan: ko > stav.i ? planPrichod(zoz[ko]) : null, dalsiaJazda: dalsiaJazda(zoz, ko, zp) };
     stav.zpozd = zp;
   }
   stav.stala = false; stav.cakaj = true;
   if (d0 > RADIUS_STATIE) {   // už ďaleko: odchod je hneď definitívny
     stav.cakaj = false; stav.bola = false; stav.rozbeh = null;
-    if (stav.i + 1 < zoz.length) { stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
+    if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
   }
   return { text: null, vzd: d0, odchod: od };
 }
@@ -218,6 +241,7 @@ function hm(sec, vin) {
   var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), q = sec % 60;
   return h + ":" + String(m).padStart(2, "0") + (vin ? ":" + String(q).padStart(2, "0") : "");
 }
+function cs(sec) { return hm(sec, true); }   // čas so sekundami
 function mm(sec) {   // meškanie: +1:20 / −0:40
   var a = Math.abs(Math.round(sec));
   return (sec < 0 ? "−" : "+") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
@@ -238,10 +262,19 @@ function naGps(p) {
   if (r.text) { v.textContent = r.text; v.className = "v"; } else { v.textContent = "…"; v.className = "n"; }
   d.textContent = (r.vzd == null ? "" : "do ďalšej zastávky ~" + Math.round(r.vzd) + " m · ") + "presnosť GPS ±" + Math.round(p.coords.accuracy) + " m";
   if (r.odchod) {
-    var o = r.odchod;
-    $("info").innerHTML = "✓ <b>" + o.nazov + "</b>: odchod " + hm(o.odchodT, true) + ", " + (o.zpozd < 0 ? "predstih " : "meškanie ") + "<b>" + mm(o.zpozd) + "</b>" +
-      (o.dalsia && o.dalsiaOdchod != null ? "<br>Odchod z <b>" + o.dalsia + "</b>: ~" + hm(o.dalsiaOdchod) : "") +
-      (o.koniec && o.koniecPrichod != null ? "<br>Príchod do <b>" + o.koniec + "</b>: ~" + hm(o.koniecPrichod) : "");
+    var o = r.odchod, h = "✓ <b>" + o.nazov + "</b>: odchod " + cs(o.odchodT) + (o.plan != null ? " (plán " + cs(o.plan) + ")" : "") + ", " + (o.zpozd < 0 ? "predstih " : "meškanie ") + "<b>" + mm(o.zpozd) + "</b>";
+    if (o.dalsia && o.dalsiaOdchod != null && o.dalsia !== o.koniec) h += "<br>Odchod z <b>" + o.dalsia + "</b>: plán " + cs(o.dalsiaPlan) + ", predpoklad <b>" + cs(o.dalsiaOdchod) + "</b>";
+    if (o.koniec && o.koniecPrichod != null) h += "<br>Príchod do <b>" + o.koniec + "</b>: plán " + cs(o.koniecPlan) + ", predpoklad <b>" + cs(o.koniecPrichod) + "</b>";
+    if (o.dalsiaJazda) h += "<br>Ďalšia jazda z <b>" + o.dalsiaJazda.nazov + "</b>: plán " + cs(o.dalsiaJazda.plan) + (o.dalsiaJazda.predpoklad > o.dalsiaJazda.plan ? ", predpoklad <b>" + cs(o.dalsiaJazda.predpoklad) + "</b> (meškanie)" : "");
+    $("info").innerHTML = h;
+  }
+  // orientácia: vždy je vidieť, ktorá zastávka je ďalšia, a na konci jazdy kde a kedy sa pokračuje
+  var ni = stav.cakaj ? stav.i + 1 : stav.i, zn = zoz[ni] || zoz[stav.i];
+  if (zn) d.textContent += " · ďalšia: " + zn.nazov;
+  var zc = zoz[stav.i];
+  if (zc && stav.stala && zc.jd !== zc.j) {
+    var dj = dalsiaJazda(zoz, stav.i, stav.zpozd || 0);
+    if (dj) $("info").innerHTML = "<b>Koniec jazdy.</b> Pokračuj z <b>" + dj.nazov + "</b>: plán " + cs(dj.plan) + (dj.predpoklad > dj.plan ? ", predpoklad <b>" + cs(dj.predpoklad) + "</b>" : "");
   }
 }
 $("bStart").addEventListener("click", async function () {
@@ -253,6 +286,7 @@ $("bStart").addEventListener("click", async function () {
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
   $("kNast").hidden = true; $("kLive").hidden = false; $("velke").textContent = "…"; $("velke").className = "n";
 });
+$("bNajdi").addEventListener("click", function () { stav = { i: null, stala: false, zpozd: stav.zpozd }; priradene = false; pred = null; });   // znova vyber zastávku podľa polohy a času
 $("bStop").addEventListener("click", function () {
   if (gpsId != null) navigator.geolocation.clearWatch(gpsId); gpsId = null;
   try { if (wake) wake.release(); } catch (e) {} wake = null;
