@@ -79,6 +79,14 @@ function rozdiel(now, plan) {
 }
 function planOdchod(z) { return z.dep != null ? z.dep : z.arr; }
 function planPrichod(z) { return z.arr != null ? z.arr : z.dep; }
+/* Odchod z ďalšej zastávky s ohľadom na meškanie zp. Na konečnej (odchod patrí do ďalšej jazdy) sa meškanie nuluje:
+   odchádza sa podľa cestovného poriadku; neskôr len vtedy, keď príchod s meškaním je až po plánovanom odchode (nestihne sa obrátiť). */
+function odchodDalsej(nx, zp) {
+  if (!nx || planOdchod(nx) == null) return null;
+  if (nx.jd === nx.j) return planOdchod(nx) + zp;
+  var pr = planPrichod(nx);
+  return pr != null ? Math.max(planOdchod(nx), pr + zp) : planOdchod(nx);
+}
 /* posledná zastávka jazdy, na ktorú z tejto zastávky odchádzame (jd = jazda odchodu; pri konečnej je to ďalšia jazda) */
 function koniecJazdy(zoz, i) {
   var j = zoz[i].jd, k = i;
@@ -124,7 +132,7 @@ function krok(zoz, stav, lat, lon, v, now) {
   if (plan != null && now != null) {
     var odT = stav.rozbeh != null ? stav.rozbeh : now;   // okamih posledného rozbehu zo státia
     var zp = rozdiel(odT, plan), nx = stav.i + 1 < zoz.length ? zoz[stav.i + 1] : null, ko = koniecJazdy(zoz, stav.i);
-    od = { nazov: z.nazov, odchodT: odT, zpozd: zp, dalsia: nx ? nx.nazov : null, dalsiaOdchod: nx && planOdchod(nx) != null ? planOdchod(nx) + zp : null,
+    od = { nazov: z.nazov, odchodT: odT, zpozd: zp, dalsia: nx ? nx.nazov : null, dalsiaOdchod: odchodDalsej(nx, zp),
       koniec: ko > stav.i ? zoz[ko].nazov : null, koniecPrichod: ko > stav.i && planPrichod(zoz[ko]) != null ? planPrichod(zoz[ko]) + zp : null };
     stav.zpozd = zp;
   }

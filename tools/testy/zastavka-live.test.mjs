@@ -39,6 +39,15 @@ t("odchod z C (konečná): plán je odchod 2. jazdy", krok(z, s2, ...pos(2, 20),
 t("predstih sa vráti záporný a koniec 2. jazdy je D", (() => { const s3 = { i: 2, stala: true }; const o = krok(z, s3, ...pos(2, 20), 4, 36540).odchod; return o.koniec === "D" && o.koniecPrichod === 36740; })());
 t("rozdiel cez polnoc: 0:01 oproti 23:59", rozdiel(60, 86340) === 120 && rozdiel(86340, 60) === -120);
 t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = { i: 0, stala: false }; krok(z, s4, ...pos(0, -5), null, 36000); return s4.stala === false; })());
+// konečná: pred odchodom z nej sa meškanie nuluje, po odchode sa počíta od nového odchodu (ďalšia jazda)
+{
+  const q = { i: 1, stala: true, bola: true, dprev: 3 };   // odchádzame z B; ďalšia C je konečná (príchod 36300, odchod ďalšej jazdy 36600)
+  const a = krok(z, q, ...pos(1, 40), 5, 36200).odchod;       // odchod z B o 36200 (plán 36150): meškanie 50 s
+  t("meškanie na konečnú: príchod 36300+50", a.koniec === "C" && a.koniecPrichod === 36350);
+  t("odchod z konečnej C sa nuluje: podľa plánu 36600, nie +50", a.dalsia === "C" && a.dalsiaOdchod === 36600);
+  const b = krok(z, { i: 1, stala: true, bola: true, dprev: 3 }, ...pos(1, 40), 5, 36500).odchod;   // veľké meškanie 350 s
+  t("príliš veľké meškanie: odchod z konečnej až po príchode (36300+350)", b.dalsiaOdchod === 36650);
+}
 // druhé státie v tej istej zastávke
 {
   const q = { i: 0, stala: false, bola: false };
