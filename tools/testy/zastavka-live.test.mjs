@@ -1,0 +1,42 @@
+// Spustenie: node tools/testy/zastavka-live.test.mjs  (testuje čistú logiku zo zastavka-live.html)
+import fs from "node:fs";
+const h = fs.readFileSync(new URL("../../zastavka-live.html", import.meta.url), "utf8");
+const pure = h.slice(h.indexOf("/*PURE-START*/"), h.indexOf("/*PURE-END*/"));
+const { poradie, krok, rozdiel } = new Function(pure + ";return {poradie,krok,rozdiel};")();
+let zle = 0;
+const t = (n, c) => { if (!c) zle++; console.log((c ? "OK   " : "CHYBA") + "  " + n); };
+const kody = { "000101": { nazov: "A", lat: 48.15, lon: 17.10 }, "000201": { nazov: "B", lat: 48.15, lon: 17.11 }, "000301": { nazov: "C", lat: 48.15, lon: 17.12 }, "000302": { nazov: "C", lat: 48.15003, lon: 17.12002 }, "000401": { nazov: "D", lat: 48.15, lon: 17.13 } };
+const obeh = [
+  { stops: [{ st: "0001", pl: "01", dep: 36000 }, { st: "0002", pl: "01", arr: 36120, dep: 36150 }, { st: "0003", pl: "01", arr: 36300 }] },
+  { stops: [{ st: "0003", pl: "02", dep: 36600 }, { st: "0004", pl: "01", arr: 36800 }] },
+];
+const z = poradie(obeh, kody);
+t("poradie A,B,C,D (konečná sa nezdvojí)", z.map((x) => x.nazov).join(",") === "A,B,C,D");
+t("konečná C má príchod z 1. jazdy a odchod z 2.", z[2].arr === 36300 && z[2].dep === 36600);
+const M = 1 / (111320 * Math.cos(48.15 * Math.PI / 180));
+const pos = (i, off) => [z[i].lat, z[i].lon + off * M];
+const s = { i: null, stala: false, zpozd: null };
+let r = krok(z, s, ...pos(0, -300), 5, 35990);
+t("300 m pred A: bez názvu", r.text === null && s.i === 0);
+r = krok(z, s, ...pos(0, -50), 5, 35995);
+t("50 m pred A za jazdy: názov, ešte nestála", r.text === "A" && !s.stala);
+r = krok(z, s, ...pos(0, -5), 0, 36000);
+t("státie v A: názov, stala", r.text === "A" && s.stala);
+r = krok(z, s, ...pos(0, 5), 1.5, 36065);
+t("rozbehnutie do 10 m: ešte názov, bez odchodu", r.text === "A" && r.odchod === null);
+r = krok(z, s, ...pos(0, 15), 3, 36070);
+t("za 10 m po státí: odchod s meškaním 70 s", r.odchod && r.odchod.zpozd === 70 && s.i === 1 && !s.stala);
+t("odchod z B s meškaním: 36150+70", r.odchod.dalsiaOdchod === 36220 && r.odchod.dalsia === "B");
+t("príchod do konečnej jazdy C: 36300+70", r.odchod.koniec === "C" && r.odchod.koniecPrichod === 36370);
+r = krok(z, s, ...pos(1, -40), 8, 36150);
+t("pred B: názov B", r.text === "B");
+r = krok(z, s, ...pos(1, 40), 8, 36160);
+t("B ešte v okruhu 60 m: stále názov", r.text === "B");
+r = krok(z, s, ...pos(1, 100), 8, 36170);
+t("B prejdená bez zastavenia: nie je obslúžená, ďalšia C po vyjdení z okruhu", r.odchod === null && r.text === null && s.i === 2);
+const s2 = { i: 2, stala: true, zpozd: null };
+t("odchod z C (konečná): plán je odchod 2. jazdy", krok(z, s2, ...pos(2, 20), 4, 36540).odchod.zpozd === -60);
+t("predstih sa vráti záporný a koniec 2. jazdy je D", (() => { const s3 = { i: 2, stala: true }; const o = krok(z, s3, ...pos(2, 20), 4, 36540).odchod; return o.koniec === "D" && o.koniecPrichod === 36740; })());
+t("rozdiel cez polnoc: 0:01 oproti 23:59", rozdiel(60, 86340) === 120 && rozdiel(86340, 60) === -120);
+t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = { i: 0, stala: false }; krok(z, s4, ...pos(0, -5), null, 36000); return s4.stala === false; })());
+console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);
