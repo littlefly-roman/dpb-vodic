@@ -45,7 +45,7 @@
 <script>
 /*PURE-START*/
 var RADIUS = 60;     // m pred zastávkou, kedy sa ukáže jej názov
-var RADIUS_ODCHOD = 10;   // m: po státí v zastávke a rozbehnutí sa zastávka berie ako obslúžená a opustená
+var RADIUS_ODCHOD = 30;   // m: po státí v zastávke a vzdialení sa za tento okruh je zastávka obslúžená a opustená (30 m, aby druhé státie po popojdení ešte patrilo k tej istej zastávke)
 var RADIUS_STATIE = 30;   // m: státie ďalej od zastávky (semafor, kolóna pred zastávkou) neráta ako obsluhu
 var PRAH_STOJI = 0.3;     // m/s (asi 1 km/h): pod tým električka stojí (šum GPS nad nulou sa nepočíta ako pohyb)
 function vzdial(a1, o1, a2, o2) {
