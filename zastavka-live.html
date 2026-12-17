@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zastávka podľa polohy</title>
+<style>
+  :root { --bg:#f4f4f4; --card:#fff; --t1:#111; --t2:#666; --line:#d4d4d4; --dark:#111; --ok:#22a35a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1c1c1c; --t1:#f2f2f2; --t2:#999; --line:#3a3a3a; --dark:#f2f2f2; --ok:#3ccf7c; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--t1); font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif; padding:12px calc(12px + env(safe-area-inset-right)) 40px calc(12px + env(safe-area-inset-left)); }
+  h1 { font-size:1.2rem; margin:4px 0 10px; }
+  .karta { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:12px; }
+  .pop { color:var(--t2); font-size:.85rem; }
+  input { font:inherit; min-height:48px; border-radius:10px; border:1px solid var(--line); padding:0 10px; background:var(--card); color:var(--t1); width:100%; }
+  button { font:inherit; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--t1); min-height:52px; padding:0 14px; cursor:pointer; width:100%; margin-top:8px; }
+  button.hl { background:var(--dark); color:var(--bg); border-color:var(--dark); font-weight:600; }
+  #velke { min-height:42vh; display:flex; align-items:center; justify-content:center; text-align:center; font-size:2.6rem; font-weight:800; line-height:1.15; word-break:break-word; }
+  #velke.v { color:var(--ok); }
+  #velke.n { color:var(--t2); font-weight:600; }
+</style>
+</head>
+<body>
+<h1>Zastávka podľa polohy</h1>
+
+<div class="karta" id="kNast">
+  <div class="pop">Zadaj kurz (napr. 3/21). Poradie zastávok sa vezme z grafikonu. Keď je električka 60 m pred zastávkou, ukáže sa jej názov. Bez kurzu hlási najbližšiu zastávku. Poloha ostáva len v tomto telefóne, nikam sa neodosiela.</div>
+  <input id="kurz" placeholder="Kurz, napr. 3/21" autocomplete="off" autocapitalize="off">
+  <button id="bStart" class="hl">Štart</button>
+  <div class="pop" id="stav" style="margin-top:8px"></div>
+</div>
+
+<div class="karta" id="kLive" hidden>
+  <div id="velke" class="n">…</div>
+  <div class="pop" id="dole" style="text-align:center"></div>
+  <button id="bStop">Stop</button>
+</div>
+
+<script src="pwa-manifest.js"></script>
+<script src="js/core/kalendar.js"></script>
+<script src="js/core/cas.js"></script>
+<script src="js/data/grafikon-parsery.js"></script>
+<script>
+/*PURE-START*/
+var RADIUS = 60;   // m pred zastávkou, kedy sa ukáže jej názov
+function vzdial(a1, o1, a2, o2) {
+  var R = 6371000, r = Math.PI / 180, dx = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), dy = (a2 - a1) * r;
+  return R * Math.sqrt(dx * dx + dy * dy);
+}
+/* Poradie zastávok kurzu z grafikonu: obeh = [spoj], spoj = {stops:[{st,pl,arr,dep}]}; kody = { "000301": {nazov, lat, lon} }.
+   Zastávky bez súradníc sa vynechajú. Prvá zastávka ďalšieho spoja, ak je (skoro) na mieste poslednej predošlej (konečná), sa nezdvojuje. */
+function poradie(obeh, kody) {
+  var cas = function (z) { return z.dep != null ? z.dep : z.arr; };
+  var sp = obeh.filter(function (s) { return s.stops && s.stops.length > 1 && cas(s.stops[0]) != null; })
+    .sort(function (a, b) { return cas(a.stops[0]) - cas(b.stops[0]); });
+  var out = [];
+  sp.forEach(function (s) {
+    s.stops.forEach(function (z) {
+      var k = kody[z.st + z.pl]; if (!k || k.lat == null) return;
+      var p = out[out.length - 1];
+      if (p && vzdial(p.lat, p.lon, k.lat, k.lon) < 30 && p.nazov === k.nazov) return;
+      out.push({ nazov: k.nazov, lat: k.lat, lon: k.lon, t: cas(z) });
+    });
+  });
+  return out;
+}
+/* Sledovanie: stav = { i: index ďalšej zastávky, vnutri: bol som v okruhu } ; vráti { text|null, vzd } */
+function krok(zoz, stav, lat, lon) {
+  if (!zoz.length) return { text: null, vzd: null };
+  if (stav.i == null) {   // začiatok: najbližšia zastávka v poradí
+    var b = 0, bd = 1e12;
+    zoz.forEach(function (z, i) { var d = vzdial(lat, lon, z.lat, z.lon); if (d < bd) { bd = d; b = i; } });
+    stav.i = b; stav.vnutri = false;
+  }
+  var d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon);
+  // vynechaná zastávka: som v okruhu niektorej z nasledujúcich 3, nie tej ďalšej
+  if (d0 > RADIUS) for (var j = stav.i + 1; j < Math.min(zoz.length, stav.i + 4); j++) {
+    if (vzdial(lat, lon, zoz[j].lat, zoz[j].lon) <= RADIUS) { stav.i = j; stav.vnutri = false; d0 = vzdial(lat, lon, zoz[j].lat, zoz[j].lon); break; }
+  }
+  if (d0 <= RADIUS) { stav.vnutri = true; return { text: zoz[stav.i].nazov, vzd: d0 }; }
+  if (stav.vnutri) {   // vyšiel som z okruhu zastávky: ďalšia v poradí
+    stav.vnutri = false;
+    if (stav.i + 1 < zoz.length) { stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
+  }
+  return { text: null, vzd: d0 };
+}
+function najblizsia(kody, lat, lon) {
+  var b = null, bd = 1e12;
+  Object.keys(kody).forEach(function (k) { var z = kody[k]; if (z.lat == null) return; var d = vzdial(lat, lon, z.lat, z.lon); if (d < bd) { bd = d; b = z; } });
+  return { z: b, d: bd };
+}
+/*PURE-END*/
+
+function $(id) { return document.getElementById(id); }
+function dnesKluc() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+var zoz = [], kody = {}, stav = { i: null, vnutri: false }, gpsId = null, wake = null;
+
+// STANICE.ZS: kód \t názov \t dĺžka \t šírka (ako číta aj obratisko v appke)
+function parseKody(text) {
+  var m = {};
+  text.split("\n").forEach(function (r) {
+    var q = r.trim().split("\t"); if (q.length < 4) return;
+    var lo = parseFloat(String(q[2]).replace(",", ".")), la = parseFloat(String(q[3]).replace(",", "."));
+    if (isFinite(lo) && isFinite(la)) m[q[0].trim()] = { nazov: q[1].trim(), lat: la, lon: lo };
+  });
+  return m;
+}
+async function nacitaj(kurz) {
+  var P = window.GrafikonParsery, den = dnesKluc();
+  var folder = Calendar.findDataFolder(den, (self.PWA && self.PWA.data) || []);
+  if (!folder) throw new Error("Nenašiel som dáta grafikonu.");
+  var base = "data/" + folder + "/";
+  var txt = await P.loadText(base + "STANICE.ZS");
+  if (!txt) throw new Error("Chýba STANICE.ZS.");
+  kody = parseKody(txt);
+  if (!kurz) return [];
+  var p = kurz.split("/"); if (p.length !== 2 || !/^\d+$/.test(p[0]) || !/^\d+$/.test(p[1])) throw new Error("Kurz zadaj ako linka/číslo, napr. 3/21.");
+  var typ = Calendar.getDayType(new Date());
+  var linka = parseInt(p[0], 10), kod = String(linka).padStart(3, "0") + String(parseInt(p[1], 10)).padStart(2, "0") + typ;
+  var jr = await P.loadText(base + linka + ".JR");
+  if (!jr) throw new Error("Chýba grafikon linky " + linka + ".");
+  var obeh = [], cur = false, sp = null;
+  jr.split("\n").forEach(function (raw) {
+    var l = raw.replace(/\r$/, ""), t = l.trim(); if (!t) return;
+    if (t.charAt(0) === "#") { cur = t.slice(1) === kod; sp = null; return; }
+    if (!cur) return;
+    if (t.charAt(0) === "L") { sp = { stops: [] }; obeh.push(sp); return; }
+    if (!sp) return;
+    var q = l.split("\t"), k = (q[0] || "").trim(); if (k.length < 6) return;
+    var s = function (x) { var a = String(x || "").trim().split(":"); return a.length > 1 ? (+a[0]) * 3600 + (+a[1]) * 60 + (+a[2] || 0) : null; };
+    sp.stops.push({ st: k.slice(0, 4), pl: k.slice(4, 6), arr: s(q[1]), dep: s(q[2]) });
+  });
+  var z = poradie(obeh, kody);
+  if (!z.length) throw new Error("Kurz " + kurz + " som v dnešnom grafikone nenašiel.");
+  return z;
+}
+function naGps(p) {
+  var la = p.coords.latitude, lo = p.coords.longitude, v = $("velke"), d = $("dole");
+  var r;
+  if (zoz.length) r = krok(zoz, stav, la, lo);
+  else { var n = najblizsia(kody, la, lo); r = n.d <= RADIUS ? { text: n.z.nazov, vzd: n.d } : { text: null, vzd: n.d }; }
+  if (r.text) { v.textContent = r.text; v.className = "v"; } else { v.textContent = "…"; v.className = "n"; }
+  d.textContent = (r.vzd == null ? "" : "do ďalšej zastávky ~" + Math.round(r.vzd) + " m · ") + "presnosť GPS ±" + Math.round(p.coords.accuracy) + " m";
+}
+$("bStart").addEventListener("click", async function () {
+  $("stav").textContent = "Načítavam grafikon…";
+  try { zoz = await nacitaj($("kurz").value.trim()); } catch (e) { $("stav").textContent = e.message; return; }
+  if (!navigator.geolocation) { $("stav").textContent = "GPS tento prehliadač nedáva."; return; }
+  stav = { i: null, vnutri: false };
+  gpsId = navigator.geolocation.watchPosition(naGps, function (e) { $("stav").textContent = "GPS: " + e.message; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  $("kNast").hidden = true; $("kLive").hidden = false; $("velke").textContent = "…"; $("velke").className = "n";
+});
+$("bStop").addEventListener("click", function () {
+  if (gpsId != null) navigator.geolocation.clearWatch(gpsId); gpsId = null;
+  try { if (wake) wake.release(); } catch (e) {} wake = null;
+  $("kLive").hidden = true; $("kNast").hidden = false; $("stav").textContent = "";
+});
+</script>
+</body>
+</html>
