@@ -29,12 +29,12 @@
 <body>
 <div id="bar">
   <h1>Mapa záznamu – trasa a státia</h1>
-  <label class="btn">Vybrať CSV záznam<input id="file" type="file" accept=".csv,text/csv,text/plain" hidden></label>
+  <label class="btn">Vybrať záznam (JSON alebo CSV)<input id="file" type="file" accept=".json,.csv,application/json,text/csv,text/plain" hidden></label>
   <label class="chk">Farba trasy
     <select id="mode"><option value="spd">rýchlosť</option><option value="vib">vibrácie</option></select>
   </label>
   <label class="chk"><input id="allst" type="checkbox"> ostatné zastávky električiek</label>
-  <div id="sum">Vyber CSV súbor zo zápisu jazdy. Dáta ostávajú len vo tvojom prehliadači, nikam sa neposielajú.</div>
+  <div id="sum">Vyber súbor zo zápisu jazdy (JSON alebo CSV). Dáta ostávajú len vo tvojom prehliadači, nikam sa neposielajú.</div>
 </div>
 <div id="map"></div>
 
@@ -64,6 +64,54 @@ function parseCsv(text) {
   }
   return rows;
 }
+/* Nový záznam z poloha-zaznam.html: JSON {start, gps:{riadky:[t,lat,lon,rychlost_ms,kurz,presnost_m]}, pohyb:{riadky:[t,vykyv]}, udalosti:{riadky:[t,druh,pozn,lat,lon]}}
+   alebo jeho CSV (hlavička t;lat;lon;… a za riadkom #udalosti ďalšia tabuľka). t = sekundy od štartu.
+   Výsledok: { rows (rovnaký tvar ako pri starom CSV), marks (ručné značky zastávok: {t, lat, lon}) } */
+function zaznamRows(start, G, S, E) {
+  var t0 = start.getTime(), vyk = {};
+  (S || []).forEach(function (q) { vyk[Math.floor(q[0])] = q[1]; });
+  var rws = G.filter(function (g) { return g[1] != null && g[2] != null; }).map(function (g) {
+    var v = vyk[Math.floor(g[0])];
+    return { t: new Date(t0 + g[0] * 1000), vib: v === undefined ? null : v, spd: g[3] == null ? null : g[3] * 3.6, lat: g[1], lon: g[2], acc: g[5] };
+  });
+  var marks = (E || []).filter(function (e) { return e[1] === 'zastavka' && e[3] != null && e[4] != null; })
+    .map(function (e) { return { t: new Date(t0 + e[0] * 1000), lat: e[3], lon: e[4] }; });
+  // státia z akcelerometra: úsek od udalosti „stoj“ po ďalšie „jazda“ (GPS rýchlosť býva pri státí malé nenulové číslo, preto sa nespolieha len na 0)
+  var ud = (E || []).filter(function (e) { return e[1] === 'stoj' || e[1] === 'jazda'; }).sort(function (a, b) { return a[0] - b[0]; });
+  var ints = [];
+  ud.forEach(function (e, i) { if (e[1] === 'stoj') { var nx = ud.slice(i + 1).filter(function (x) { return x[1] === 'jazda'; })[0]; ints.push([e[0], nx ? nx[0] : Infinity]); } });
+  rws.forEach(function (r, i) {
+    var ts = (r.t.getTime() - t0) / 1000;
+    r.stoj = ints.some(function (q) { return ts >= q[0] && ts < q[1]; });
+  });
+  return { rows: rws, marks: marks };
+}
+function parseZaznamJson(text) {
+  var o = JSON.parse(text.replace(/^\uFEFF/, ''));
+  if (!o || !o.gps || !o.gps.riadky) return null;
+  var st = new Date(o.start);
+  if (isNaN(st)) return null;
+  return zaznamRows(st, o.gps.riadky, o.pohyb && o.pohyb.riadky, o.udalosti && o.udalosti.riadky);
+}
+function parseZaznamCsv(text, start) {
+  var L = text.replace(/^\uFEFF/, '').split(/\r?\n/), G = [], E = [], cast = 0;
+  function n(x) { return x === undefined || x === '' ? null : parseFloat(String(x).replace(',', '.')); }
+  L.forEach(function (ln) {
+    if (!ln.trim()) return;
+    if (ln.charAt(0) === '#') { cast = 1; return; }
+    var p = ln.split(';');
+    if (p[0] === 't') return;
+    if (cast === 0) G.push([n(p[0]), n(p[1]), n(p[2]), n(p[3]), n(p[4]), n(p[5])]);
+    else E.push([n(p[0]), p[1], p[2], n(p[3]), n(p[4])]);
+  });
+  return zaznamRows(start || new Date(), G, [], E);   // CSV nenesie čas štartu: časy sú „od štartu“ (od dnešnej polnoci + t)
+}
+function nacitaj(text) {
+  var t = text.replace(/^\uFEFF/, '').trim();
+  if (t.charAt(0) === '{') return parseZaznamJson(t);
+  if (/^t;lat;lon/.test(t)) { var d = new Date(); d.setHours(0, 0, 0, 0); return parseZaznamCsv(t, d); }
+  return { rows: parseCsv(t), marks: [] };   // starý CSV z test-akcelerometer.html
+}
 function okRow(r) { return r.acc != null && r.acc < ACC_OK && r.spd != null && r.lat != null; }
 function nearestStop(la, lo) {
   var best = null, bd = 1e12;
@@ -88,7 +136,7 @@ function detectStands(rows) {
     cur = [];
   }
   rows.forEach(function (r) {
-    if (okRow(r) && r.spd === 0) cur.push(r); else close();
+    if (okRow(r) && (r.spd === 0 || r.stoj)) cur.push(r); else close();
   });
   close();
   return res;
@@ -116,7 +164,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, att
 
 var stop9 = L.layerGroup().addTo(map), stopAll = L.layerGroup(), stopLbl = L.layerGroup().addTo(map);
 var trackG = L.layerGroup().addTo(map), standG = L.layerGroup().addTo(map);
-var rows = [], stands = [];
+var rows = [], stands = [], marks = [], markG = L.layerGroup().addTo(map);
 
 STOPS.forEach(function (s) {
   var is9 = s[4].split(' ').indexOf('9') >= 0;
@@ -136,6 +184,7 @@ legend.onAdd = function () {
   var d = L.DomUtil.create('div', 'legend');
   d.innerHTML = '<b class="dot" style="background:#1b8a3a"></b>státie na zastávke (do ' + STOP_R + ' m)<br>' +
     '<b class="dot" style="background:#e67e00"></b>státie mimo zastávky<br>' +
+    '<b class="dot" style="background:#0b4fb3;border-radius:3px"></b>ručná značka zastávky (Z)<br>' +
     '<b class="dot" style="background:#7fb2ff;border:1.5px solid #0b4fb3"></b>zastávka linky 9<br>' +
     '<i style="background:repeating-linear-gradient(90deg,#777 0 4px,transparent 4px 7px)"></i>slabý GPS (nad ' + ACC_OK + ' m)';
   return d;
@@ -156,9 +205,13 @@ function drawTrack() {
 }
 
 function load(text) {
-  rows = parseCsv(text);
+  var z = null;
+  try { z = nacitaj(text); } catch (e) {}
+  if (!z) { document.getElementById('sum').textContent = 'Súbor sa nepodarilo prečítať (očakávam JSON alebo CSV z poloha-zaznam.html, alebo CSV z test-akcelerometer.html).'; return; }
+  rows = z.rows; marks = z.marks || [];
+  markG.clearLayers();
   var pts = rows.filter(function (r) { return r.lat != null; });
-  if (!pts.length) { document.getElementById('sum').textContent = 'V súbore som nenašiel súradnice (očakávam CSV z test-akcelerometer.html).'; return; }
+  if (!pts.length) { document.getElementById('sum').textContent = 'V súbore som nenašiel súradnice (očakávam JSON alebo CSV z poloha-zaznam.html).'; return; }
   stands = detectStands(rows);
   drawTrack();
   standG.clearLayers();
@@ -173,10 +226,19 @@ function load(text) {
     standG.addLayer(mk);
     standG.addLayer(L.polyline([[s.lat, s.lon], [s.stop[2], s.stop[3]]], { color: isStop ? '#1b8a3a' : '#e67e00', weight: 2, dashArray: '3 4', interactive: false }));
   });
+  // ručné značky zastávok (tlačidlo ZASTÁVKA): vzdialenosť polohy zo záznamu od najbližšej zastávky = presnosť určenia polohy
+  var dm = [];
+  marks.forEach(function (m, i) {
+    var ns = nearestStop(m.lat, m.lon); dm.push(ns.d);
+    markG.addLayer(L.marker([m.lat, m.lon], { icon: L.divIcon({ className: '', html: '<div class="sm" style="background:#0b4fb3;border-radius:4px">Z</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) })
+      .bindPopup('<div class="pp"><b>Ručná značka ' + (i + 1) + '</b> ' + hms(m.t) + '<br>Najbližšia zastávka: <b>' + ns.stop[1] + '</b> (' + ns.stop[0] + '), <b>' + Math.round(ns.d) + ' m</b></div>'));
+    markG.addLayer(L.polyline([[m.lat, m.lon], [ns.stop[2], ns.stop[3]]], { color: '#0b4fb3', weight: 2, dashArray: '3 4', interactive: false }));
+  });
+  var znTxt = dm.length ? ' · ručné značky: ' + dm.length + ', medián vzdialenosti od zastávky ' + Math.round(dm.slice().sort(function (a, b) { return a - b; })[Math.floor(dm.length / 2)]) + ' m, najviac ' + Math.round(Math.max.apply(null, dm)) + ' m' : '';
   var km = 0; for (var i = 1; i < pts.length; i++) if ((pts[i].acc || 0) < ACC_OK && (pts[i - 1].acc || 0) < ACC_OK) km += dist(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon);
   var wr = weakRuns(rows).filter(function (r) { return r[1] - r[0] >= 2; }).map(function (r) { return hms(rows[r[0]].t) + '–' + hms(rows[r[1]].t); });
   document.getElementById('sum').innerHTML = hms(rows[0].t) + '–' + hms(rows[rows.length - 1].t) + ' · ' + (km / 1000).toFixed(1).replace('.', ',') + ' km · ' +
-    stands.length + ' státí (' + ok + ' na zastávke, ' + (stands.length - ok) + ' mimo)' + (wr.length ? ' · slabý GPS: ' + wr.join(', ') : '') + '<br>Ťukni na trasu pre čas, rýchlosť a vibrácie, na číslo pre detail státia.';
+    stands.length + ' státí (' + ok + ' na zastávke, ' + (stands.length - ok) + ' mimo)' + (wr.length ? ' · slabý GPS: ' + wr.join(', ') : '') + znTxt + '<br>Ťukni na trasu pre čas, rýchlosť a vibrácie, na číslo pre detail státia.';
   map.fitBounds(L.latLngBounds(pts.map(function (r) { return [r.lat, r.lon]; })), { padding: [20, 20] });
 }
 
