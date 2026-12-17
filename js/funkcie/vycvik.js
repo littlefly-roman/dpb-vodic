@@ -44,6 +44,9 @@
     } else if (k.kurz) {
       try { v.jazdy = await jazdyKurzu(k.kurz, service.date, k.od, k.do); } catch (e) {}
       try { v.obratiska = window.obratiskaKurzu ? await window.obratiskaKurzu(k.kurz, service.date, k.od, k.do) : []; } catch (e) {}   // obratiská s koľajou aj výhybky; čas je text "H:MM:SS"
+      // preberanie a odovzdávanie vozidla: iný vodič končí na tom istom kurze, keď ja nastupujem (pred), resp. nastupuje, keď končím (nasl)
+      if (k.pred && (k.pred.meno || k.pred.rid)) v.pred = { meno: k.pred.meno || "", miesto: k.graf_od ? "" : (k.stan_od || "") };
+      if (k.nasl && (k.nasl.meno || k.nasl.rid)) v.nasl = { meno: k.nasl.meno || "", miesto: k.graf_do ? "" : (k.stan_do || "") };
       v.prestavky = (k["prestávka"] || []).map(function (p) { return { prebera: p.prebera, odovzdava: p.odovzdava, zastavka: p["zastávka"] || k["zastávka"] || "", striedac: p.str_meno || "" }; });
     }
     return v;

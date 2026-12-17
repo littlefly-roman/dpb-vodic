@@ -96,8 +96,21 @@
       var min = Math.round((b - a) / 60);
       var kde = String(p.zastavka || "").trim();
       var kto = String(p.striedac || "").trim();
-      pridaj(a, "prestavka", kde, "Prestávka " + (kde ? "na zastávke " + kde + " " : "") + hm(a) + "–" + hm(b) + " (" + dlzka(min) + ")." + (kto ? " Strieda ťa " + kto + "." : ""), { od: hm(a), do: hm(b), dlzka: dlzka(min), striedac: kto });
+      // po prestávke preberáš vozidlo späť (striedač ti ho vracia)
+      pridaj(b, "po_prestavke", kde, "Preberáš vozidlo po prestávke o " + hm(b) + (kde ? " na zastávke " + kde : "") + ".", { striedac: kto });
+      pridaj(a, "prestavka", kde, "Prestávka " + (kde ? "na zastávke " + kde + " " : "") + hm(a) + "–" + hm(b) + " (" + dlzka(min) + ")." + (kto ? " Striedač: " + kto + "." : ""), { od: hm(a), do: hm(b), dlzka: dlzka(min), striedac: kto });
     });
+
+    // začiatok služby: preberáš vozidlo od kolegu; koniec: odovzdávaš ho ďalšiemu (miesto z karty, inak z grafikonu)
+    var prvaZ = prva && prva.z[0] && prva.z[0].nazov, poslZ = posl && posl.z.length && posl.z[posl.z.length - 1].nazov;
+    if (v.pred && v.pred.meno) {
+      var mp = String(v.pred.miesto || prvaZ || "").trim();
+      pridaj(odS, "prevzatie_voz", mp, "Preberáš vozidlo od " + v.pred.meno + (mp ? " na zastávke " + mp : "") + " o " + hm(odS) + ".", { meno: v.pred.meno });
+    }
+    if (v.nasl && v.nasl.meno && doS != null) {
+      var mn = String(v.nasl.miesto || poslZ || "").trim();
+      pridaj(doS, "odovzdanie_voz", mn, "Odovzdávaš vozidlo " + v.nasl.meno + (mn ? " na zastávke " + mn : "") + " o " + hm(doS) + ".", { meno: v.nasl.meno });
+    }
 
     // striedačova služba: každé prevzatie a odovzdanie kurzu
     (v.striedania || []).forEach(function (s) {
@@ -134,8 +147,12 @@
     }
     if (d === "prestavka") {
       var kto = String(x.striedac || "").trim();
-      return { hlavny: "Prestávka" + (x.miesto ? " · " + x.miesto : ""), pod: x.od && x.do ? x.od + "–" + x.do + (x.dlzka ? " (" + x.dlzka + ")." : "") + (kto ? " Strieda ťa " + kto + "." : "") : "" };
+      return { hlavny: "Prestávka" + (x.miesto ? " · " + x.miesto : ""), pod: x.od && x.do ? x.od + "–" + x.do + (x.dlzka ? " (" + x.dlzka + ")." : "") + (kto ? " Striedač: " + kto + "." : "") : "" };
     }
+    var mi2 = String(x.miesto || "").trim(), me = String(x.meno || "").trim();
+    if (d === "prevzatie_voz") return { hlavny: "Preberáš vozidlo" + (mi2 ? " · " + mi2 : ""), pod: me ? "Striedaš: " + me : "" };
+    if (d === "odovzdanie_voz") return { hlavny: "Odovzdávaš vozidlo" + (mi2 ? " · " + mi2 : ""), pod: me ? "Strieda ťa: " + me : "" };
+    if (d === "po_prestavke") { var st = String(x.striedac || "").trim(); return { hlavny: "Preberáš vozidlo po prestávke" + (mi2 ? " · " + mi2 : ""), pod: st ? "Odovzdá ti ho: " + st : "" }; }
     return { hlavny: String(x.veta || ""), pod: "" };
   }
 

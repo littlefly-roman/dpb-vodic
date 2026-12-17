@@ -84,5 +84,21 @@ t("výhybka: rovnaký text ako pri starom rozbore vety", [{ cislo: "14", smer: "
 t("prestávka: rovnaký podtext ako pri starom rozbore vety", [{ zastavka: "Trnavské mýto", striedac: "Jakub Smolec" }, { zastavka: "Trnavské mýto" }, {}, { striedac: "Peter Novák" }].every((o) => { const x = kPre(o); return IT(x).pod === staryPod(x.veta); }));
 t("prestávka: dĺžka, čas a striedač sú samostatné polia", (() => { const x = kPre({ zastavka: "Trnavské mýto", striedac: "Jakub Smolec" }); return x.od === "9:00" && x.do === "9:35" && /35 min/.test(x.dlzka) && x.striedac === "Jakub Smolec"; })());
 t("striedanie ostáva vetou (bez rozboru)", IT(s.find((x) => x.druh === "striedanie")).hlavny === s.find((x) => x.druh === "striedanie").veta);
+
+// preberanie a odovzdávanie vozidla (pred / nasl) a preberanie po prestávke
+{
+  const vv = { od: "14:16", do: "18:47", pred: { meno: "Jana Malá", miesto: "Hlavná stanica" }, nasl: { meno: "Ivan Veľký", miesto: "Dp. Krasňany" },
+    jazdy: [jazda(["Hlavná stanica", 14, 16], ["Astronomická", 14, 40]), jazda(["Astronomická", 17, 50], ["Dp. Krasňany", 18, 47])],
+    prestavky: [{ prebera: "16:04", odovzdava: "16:42", zastavka: "Trnavské mýto", striedac: "Peter Novák" }] };
+  const o = K.zostav(vv), nz = (d) => o.find((x) => x.druh === d);
+  t("preberáš vozidlo od kolegu na začiatku", nz("prevzatie_voz") && nz("prevzatie_voz").cas === "14:16" && IT(nz("prevzatie_voz")).hlavny === "Preberáš vozidlo · Hlavná stanica" && IT(nz("prevzatie_voz")).pod === "Striedaš: Jana Malá");
+  t("odovzdávaš vozidlo na konci", nz("odovzdanie_voz") && nz("odovzdanie_voz").cas === "18:47" && IT(nz("odovzdanie_voz")).hlavny === "Odovzdávaš vozidlo · Dp. Krasňany" && IT(nz("odovzdanie_voz")).pod === "Strieda ťa: Ivan Veľký");
+  t("po prestávke preberáš vozidlo späť (čas konca prestávky)", nz("po_prestavke") && nz("po_prestavke").cas === "16:42" && IT(nz("po_prestavke")).hlavny === "Preberáš vozidlo po prestávke · Trnavské mýto" && IT(nz("po_prestavke")).pod === "Odovzdá ti ho: Peter Novák");
+  t("prestávka ostáva (nezmenená)", o.some((x) => x.druh === "prestavka" && x.cas === "16:04"));
+  const bez = K.zostav({ od: "14:16", do: "18:47", jazdy: vv.jazdy });
+  t("bez predchodcu, nasledovníka a prestávky nič z toho", !bez.some((x) => ["prevzatie_voz", "odovzdanie_voz", "po_prestavke"].includes(x.druh)));
+  const bm = K.zostav({ od: "14:16", do: "18:47", pred: { meno: "Jana Malá", miesto: "" }, jazdy: vv.jazdy });
+  t("bez miesta v karte sa vezme prvá zastávka z grafikonu", IT(bm.find((x) => x.druh === "prevzatie_voz")).hlavny === "Preberáš vozidlo · Hlavná stanica");
+}
 console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK");
 process.exit(zle ? 1 : 0);

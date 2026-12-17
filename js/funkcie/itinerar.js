@@ -31,7 +31,7 @@
     function kresliBar() {
       if (o.mrtvy || !o.kroky) return;
       var st = stav(), pv = S && stObr().vyhPovolene;
-      var def = [["obratisko", "Obratiská", ["obratisko"]], ["vyhybka", "Výhybky", ["vyhybka"]], ["prestavka", "Prestávky", ["prestavka"]], ["striedanie", "Striedanie", ["striedanie", "odovzdanie"]]];
+      var def = [["obratisko", "Obratiská", ["obratisko"]], ["vyhybka", "Výhybky", ["vyhybka"]], ["prestavka", "Prestávky", ["prestavka", "po_prestavke"]], ["striedanie", "Striedanie", ["striedanie", "odovzdanie", "prevzatie_voz", "odovzdanie_voz"]]];
       var h = "";
       def.forEach(function (d) {
         var n = pocet(d[2]);
@@ -51,7 +51,7 @@
       obsah.classList.toggle("it-bez-kolaje", !!st.obratisko);   // koľaj má vlastný riadok, odznak pri zastávke netreba
       var riadky = [].slice.call(obsah.querySelectorAll(".grafikon-row")).map(function (r) { var c = r.querySelector(".g-time"); return { r: r, t: c ? sek(c.textContent) : null }; }).filter(function (x) { return x.t != null; });
       o.kroky.forEach(function (x) {
-        var druh = x.druh === "odovzdanie" ? "striedanie" : x.druh;
+        var druh = ({ odovzdanie: "striedanie", prevzatie_voz: "striedanie", odovzdanie_voz: "striedanie", po_prestavke: "prestavka" })[x.druh] || x.druh;
         if (!st[druh]) return;
         if (["obratisko", "vyhybka", "prestavka", "striedanie"].indexOf(druh) < 0) return;
         var pred = null, po = null;
