@@ -101,8 +101,14 @@ function krok(zoz, stav, lat, lon, v, now) {
   if (!zoz.length) return res;
   var stoji = v != null && v < PRAH_STOJI;
   if (stav.i == null) {   // začiatok: najbližšia zastávka v poradí
-    var b = 0, bd = 1e12;
-    zoz.forEach(function (z, i) { var d = vzdial(lat, lon, z.lat, z.lon); if (d < bd) { bd = d; b = i; } });
+    // tá istá zastávka sa v kurze opakuje celý deň: z tých na rovnakom mieste sa vyberie jazda, ktorej plán je najbližšie k aktuálnemu času
+    var ds = zoz.map(function (z) { return vzdial(lat, lon, z.lat, z.lon); }), bd = Math.min.apply(null, ds), b = ds.indexOf(bd), bc = 1e12;
+    zoz.forEach(function (z, i) {
+      if (ds[i] > bd + 50) return;
+      var pl = planOdchod(z); if (pl == null) pl = planPrichod(z);
+      var c = now != null && pl != null ? Math.abs(rozdiel(now, pl)) : 1e11;
+      if (c < bc) { bc = c; b = i; }
+    });
     stav.i = b; stav.stala = false; stav.bola = false;
   }
   if (stav.cakaj) {   // odchod už bol vyhlásený (10 m), kým sa neodvzdialime za RADIUS_STATIE, môže prísť ďalšie státie v tej istej zastávke
@@ -216,7 +222,7 @@ function mm(sec) {   // meškanie: +1:20 / −0:40
   var a = Math.abs(Math.round(sec));
   return (sec < 0 ? "−" : "+") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
 }
-var pred = null;   // predošlý fix na dopočítanie rýchlosti, ak ju telefón neposiela
+var priradene = false, pred = null;   // predošlý fix na dopočítanie rýchlosti, ak ju telefón neposiela
 function naGps(p) {
   var la = p.coords.latitude, lo = p.coords.longitude, v = $("velke"), d = $("dole"), t = p.timestamp / 1000;
   var vel = p.coords.speed;
@@ -224,6 +230,11 @@ function naGps(p) {
   pred = { la: la, lo: lo, t: t };
   var dt = new Date(p.timestamp), now = dt.getHours() * 3600 + dt.getMinutes() * 60 + dt.getSeconds();
   var r = krok(zoz, stav, la, lo, vel, now);   // len zastávky kurzu v jeho poradí: opačný smer ani iné linky sa nehlásia
+  if (!priradene && stav.i != null && zoz[stav.i]) {   // ukáž, ku ktorej jazde sa stránka priradila (nech je vidieť, či sedí)
+    priradene = true;
+    var zp = zoz[stav.i], j0 = zoz.filter(function (x) { return x.j === zp.j; })[0], jn = zoz.filter(function (x) { return x.j === zp.jd; });
+    $("info").innerHTML = "Priradené k jazde: <b>" + j0.nazov + " → " + jn[jn.length - 1].nazov + "</b>, odchod " + hm(planOdchod(j0) != null ? planOdchod(j0) : planPrichod(j0));
+  }
   if (r.text) { v.textContent = r.text; v.className = "v"; } else { v.textContent = "…"; v.className = "n"; }
   d.textContent = (r.vzd == null ? "" : "do ďalšej zastávky ~" + Math.round(r.vzd) + " m · ") + "presnosť GPS ±" + Math.round(p.coords.accuracy) + " m";
   if (r.odchod) {
@@ -237,7 +248,7 @@ $("bStart").addEventListener("click", async function () {
   $("stav").textContent = "Načítavam grafikon…";
   try { zoz = await nacitaj($("kurz").value.trim()); } catch (e) { $("stav").textContent = e.message; return; }
   if (!navigator.geolocation) { $("stav").textContent = "GPS tento prehliadač nedáva."; return; }
-  stav = { i: null, stala: false, zpozd: null }; pred = null; $("info").innerHTML = "";
+  stav = { i: null, stala: false, zpozd: null }; pred = null; priradene = false; $("info").innerHTML = "";
   gpsId = navigator.geolocation.watchPosition(naGps, function (e) { $("stav").textContent = "GPS: " + e.message; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
   $("kNast").hidden = true; $("kLive").hidden = false; $("velke").textContent = "…"; $("velke").className = "n";

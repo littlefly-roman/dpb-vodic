@@ -41,6 +41,19 @@ t("odchod z C (konečná): plán je odchod 2. jazdy", krok(z, s2, ...pos(2, 40),
 t("predstih sa vráti záporný a koniec 2. jazdy je D", (() => { const s3 = { i: 2, stala: true }; const o = krok(z, s3, ...pos(2, 40), 4, 36540).odchod; return o.koniec === "D" && o.koniecPrichod === 36740; })());
 t("rozdiel cez polnoc: 0:01 oproti 23:59", rozdiel(60, 86340) === 120 && rozdiel(86340, 60) === -120);
 t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = { i: 0, stala: false }; krok(z, s4, ...pos(0, -5), null, 36000); return s4.stala === false; })());
+// tá istá zastávka sa opakuje v rôznych jazdách dňa: vyberie sa podľa aktuálneho času (nie prvý výskyt)
+{
+  const obeh2 = [
+    { stops: [{ st: "0001", pl: "01", dep: 25200 }, { st: "0002", pl: "01", arr: 25500 }] },   // ráno
+    { stops: [{ st: "0001", pl: "01", dep: 68400 }, { st: "0002", pl: "01", arr: 68700 }] },   // večer
+  ];
+  const zz = poradie(obeh2, kody);
+  const q = { i: null, stala: false };
+  krok(zz, q, zz[0].lat, zz[0].lon - 200 * M, 5, 68390);
+  t("poobede sa vyberie večerná jazda (index 2), nie ranná (0)", zz.length === 4 && q.i === 2);
+  const q2 = { i: null }; krok(zz, q2, zz[0].lat, zz[0].lon - 200 * M, 5, 25190);
+  t("ráno sa vyberie ranná jazda", q2.i === 0);
+}
 // konečná: pred odchodom z nej sa meškanie nuluje, po odchode sa počíta od nového odchodu (ďalšia jazda)
 {
   const q = { i: 1, stala: true, bola: true, dprev: 3 };   // odchádzame z B; ďalšia C je konečná (príchod 36300, odchod ďalšej jazdy 36600)
