@@ -2,7 +2,7 @@
 import fs from "node:fs";
 const h = fs.readFileSync(new URL("../../zastavka-live.html", import.meta.url), "utf8");
 const pure = h.slice(h.indexOf("/*PURE-START*/"), h.indexOf("/*PURE-END*/"));
-const { poradie, krok, rozdiel } = new Function(pure + ";return {poradie,krok,rozdiel};")();
+const { poradie, krok, rozdiel, pridajOdchod, pridajPreslo, riadokLogu, logCsv, grafSvg, zmenyMeskania } = new Function(pure + ";return {poradie,krok,rozdiel,pridajOdchod,pridajPreslo,riadokLogu,logCsv,grafSvg,zmenyMeskania};")();
 let zle = 0;
 const t = (n, c) => { if (!c) zle++; console.log((c ? "OK   " : "CHYBA") + "  " + n); };
 const kody = { "000101": { nazov: "A", lat: 48.15, lon: 17.10 }, "000201": { nazov: "B", lat: 48.15, lon: 17.11 }, "000301": { nazov: "C", lat: 48.15, lon: 17.12 }, "000302": { nazov: "C", lat: 48.15003, lon: 17.12002 }, "000401": { nazov: "D", lat: 48.15, lon: 17.13 } };
@@ -113,3 +113,44 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   t("státie 45 m pred zastávkou: názov, ale nie obslúžená", a.text === "A" && !q.stala);
 }
 console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);
+
+// ---- log a graf ----
+{
+  const q = { i: null, stala: false, zpozd: null }, log = [];
+  krok(z, q, ...pos(0, -5), 0, 36010); krok(z, q, ...pos(0, -5), 0, 36020);
+  t("príchod = začiatok státia (prvý fix)", q.prichodT === 36010);
+  krok(z, q, ...pos(0, 5), 1.5, 36065);
+  const a = krok(z, q, ...pos(0, 15), 3, 36070).odchod;
+  pridajOdchod(log, a);
+  t("záznam: príchod 36010 (plán dep 36000 -> príchod plán 36000), státie 55 s, meškanie odchodu 65", log.length === 1 && log[0].prichod === 36010 && log[0].stanie === 55 && log[0].meskOdchod === 65 && log[0].i === 0);
+  // druhé státie prepíše záznam, príchod ostáva z prvého
+  const q2 = { i: null, stala: false, zpozd: null }, l2 = [];
+  krok(z, q2, ...pos(0, -5), 0, 36010); krok(z, q2, ...pos(0, 5), 1.5, 36020);
+  pridajOdchod(l2, krok(z, q2, ...pos(0, 15), 3, 36025).odchod);
+  krok(z, q2, ...pos(0, 20), 0, 36040); krok(z, q2, ...pos(0, 20), 2, 36100);
+  pridajOdchod(l2, krok(z, q2, ...pos(0, 25), 3, 36105).odchod);
+  t("druhé státie: v logu jeden záznam, príchod prvý, odchod posledný", l2.length === 1 && l2[0].prichod === 36010 && l2[0].odchod === 36100);
+  krok(z, q2, ...pos(0, 60), 5, 36110);
+  t("po definitívnom odchode sa príchod nuluje", q2.prichodT === null);
+  // prejdená bez zastavenia
+  const q3 = { i: 1, stala: false, bola: false, zpozd: null }; let rr;
+  krok(z, q3, ...pos(1, -40), 8, 36150); krok(z, q3, ...pos(1, 40), 8, 36160);
+  rr = krok(z, q3, ...pos(1, 100), 8, 36170);
+  t("bez zastavenia: preslo s časom a plánom", rr.preslo && rr.preslo.i === 1 && rr.preslo.t === 36170 && rr.preslo.plan === 36150);
+  const l3 = []; pridajPreslo(l3, rr.preslo);
+  t("riadok logu pre prejdenú zastávku", riadokLogu(l3[0]).indexOf("bez zastavenia") > 0);
+  // csv
+  const csv = logCsv(log, "3/21").split("\r\n");
+  t("csv: hlavička + 1 riadok, meškanie v sekundách", csv.length === 2 && csv[1].split(";")[10] === "65" && csv[1].split(";")[0] === "3/21");
+  // graf
+  const gl = [
+    { typ: "obsluzena", i: 0, j: 0, nazov: "A", meskPrichod: 0, meskOdchod: 0 },
+    { typ: "obsluzena", i: 1, j: 0, nazov: "B<x>", meskPrichod: 90, meskOdchod: 120 },
+    { typ: "obsluzena", i: 2, j: 0, nazov: "C", meskPrichod: 60, meskOdchod: 20 },
+  ];
+  const sv = grafSvg(gl, 360, 190);
+  t("graf: svg s červenou aj zelenou čiarou a escapovaným názvom", sv.indexOf("<svg") === 0 && sv.indexOf("#d6336c") > 0 && sv.indexOf("#22a35a") > 0 && sv.indexOf("B&lt;x&gt;") > 0 && sv.indexOf("<x>") < 0);
+  const zm = zmenyMeskania(gl);
+  t("zmeny: najväčšia je jazda A -> B +90", zm[0].druh === "jazda" && zm[0].zmena === 90 && zm[0].od === "A");
+  t("graf bez dát je prázdny", grafSvg([], 360, 190) === "");
+}

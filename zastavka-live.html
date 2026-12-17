@@ -38,6 +38,19 @@
   <button id="bStop">Stop</button>
 </div>
 
+<div class="karta" id="kLog" hidden>
+  <details id="logD" open>
+    <summary style="min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer">Log a graf meškania (<span id="logN">0</span>)</summary>
+    <div id="graf" style="margin-top:6px"></div>
+    <div class="pop" id="zmeny" style="margin-top:6px;line-height:1.5"></div>
+    <div id="logList" style="margin-top:8px;font-size:.9rem;line-height:1.45"></div>
+    <button id="bCsv">Stiahnuť CSV (Excel)</button>
+    <button id="bJson">Stiahnuť JSON</button>
+    <button id="bClr">Vymazať log</button>
+    <div class="pop" style="margin-top:6px">Log je len v pamäti tejto stránky: ostane, kým stránku nezavrieš alebo neobnovíš. Obsahuje len časy a názvy zastávok, žiadne súradnice. Do súboru ide, len keď ho stiahneš.</div>
+  </details>
+</div>
+
 <script src="pwa-manifest.js"></script>
 <script src="js/core/pomocne.js"></script>
 <script src="js/core/kalendar.js"></script>
@@ -124,10 +137,10 @@ function krok(zoz, stav, lat, lon, v, now) {
     var zc = zoz[stav.i], dc = vzdial(lat, lon, zc.lat, zc.lon);
     if (dc <= RADIUS_STATIE) {
       if (!stoji) return { text: null, vzd: dc, odchod: null };
-      stav.cakaj = false; stav.stala = true; stav.dprev = dc; stav.rozbeh = null;   // ďalšie státie: platí posledné
+      stav.cakaj = false; stav.stala = true; stav.dprev = dc; stav.rozbeh = null;   // ďalšie státie: platí posledné (príchod ostáva z prvého)
       return { text: zc.nazov, vzd: dc, odchod: null };
     }
-    stav.cakaj = false; stav.bola = false; stav.rozbeh = null;   // odišli sme definitívne: ďalšia zastávka
+    stav.cakaj = false; stav.bola = false; stav.rozbeh = null; stav.prichodT = null;   // odišli sme definitívne: ďalšia zastávka
     if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; }
   }
   var z = zoz[stav.i], d0 = vzdial(lat, lon, z.lat, z.lon);
@@ -146,17 +159,19 @@ function krok(zoz, stav, lat, lon, v, now) {
       var c = now != null && pl != null ? Math.abs(rozdiel(now, pl)) : 1e11;
       if (c < bc) { bc = c; bj = k; }
     });
-    if (bj >= 0) { stav.i = bj; stav.ult = null; stav.bola = false; stav.stala = false; stav.rozbeh = null; z = zoz[bj]; d0 = vzdial(lat, lon, z.lat, z.lon); }
+    if (bj >= 0) { stav.i = bj; stav.ult = null; stav.bola = false; stav.stala = false; stav.rozbeh = null; stav.prichodT = null; stav.najdena = true; z = zoz[bj]; d0 = vzdial(lat, lon, z.lat, z.lon); }
   }
   if (!stav.stala) {
     if (d0 <= RADIUS) {
       stav.bola = true;
-      if (stoji && d0 <= RADIUS_STATIE) { stav.stala = true; stav.dprev = d0; stav.rozbeh = null; }   // stáli sme pri zastávke: bude obslúžená
+      if (stoji && d0 <= RADIUS_STATIE) { stav.stala = true; stav.dprev = d0; stav.rozbeh = null; if (stav.prichodT == null) stav.prichodT = now; }   // stáli sme pri zastávke: bude obslúžená
       return { text: z.nazov, vzd: d0, odchod: null };
     }
     if (stav.bola) {   // prešli sme okruhom bez zastavenia: zastávka sa neobslúžila, ideme na ďalšiu
       stav.bola = false;
+      var iP = stav.i;
       if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
+      return { text: null, vzd: d0, odchod: null, preslo: { i: iP, nazov: zoz[iP].nazov, j: zoz[iP].j, t: now, plan: planOdchod(zoz[iP]) } };
     }
     return { text: null, vzd: d0, odchod: null };
   }
@@ -170,17 +185,99 @@ function krok(zoz, stav, lat, lon, v, now) {
   if (plan != null && now != null) {
     var odT = stav.rozbeh != null ? stav.rozbeh : now;   // okamih posledného rozbehu zo státia
     var zp = rozdiel(odT, plan), nx = stav.i + 1 < zoz.length ? zoz[stav.i + 1] : null, ko = koniecJazdy(zoz, stav.i);
-    od = { nazov: z.nazov, odchodT: odT, zpozd: zp, plan: plan, dalsia: nx ? nx.nazov : null, dalsiaOdchod: odchodDalsej(nx, zp), dalsiaPlan: nx ? planOdchod(nx) : null,
+    od = { i: stav.i, j: z.j, prichodT: stav.prichodT, planPrichod: planPrichod(z), nazov: z.nazov, odchodT: odT, zpozd: zp, plan: plan, dalsia: nx ? nx.nazov : null, dalsiaOdchod: odchodDalsej(nx, zp), dalsiaPlan: nx ? planOdchod(nx) : null,
       koniec: ko > stav.i ? zoz[ko].nazov : null, koniecPrichod: ko > stav.i && planPrichod(zoz[ko]) != null ? planPrichod(zoz[ko]) + zp : null,
       koniecPlan: ko > stav.i ? planPrichod(zoz[ko]) : null, dalsiaJazda: dalsiaJazda(zoz, ko, zp) };
     stav.zpozd = zp;
   }
   stav.stala = false; stav.cakaj = true;
   if (d0 > RADIUS_STATIE) {   // už ďaleko: odchod je hneď definitívny
-    stav.cakaj = false; stav.bola = false; stav.rozbeh = null;
+    stav.cakaj = false; stav.bola = false; stav.rozbeh = null; stav.prichodT = null;
     if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
   }
   return { text: null, vzd: d0, odchod: od };
+}
+function hm(sec, vin) {
+  sec = ((Math.round(sec) % 86400) + 86400) % 86400;
+  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), q = sec % 60;
+  return h + ":" + String(m).padStart(2, "0") + (vin ? ":" + String(q).padStart(2, "0") : "");
+}
+function cs(sec) { return hm(sec, true); }   // čas so sekundami
+function mm(sec) {   // meškanie: +1:20 / −0:40
+  var a = Math.abs(Math.round(sec));
+  return (sec < 0 ? "−" : "+") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
+}
+
+/* ---- LOG a GRAF (len v pamäti telefónu; súradnice sa do logu nikdy nedávajú) ---- */
+function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+/* záznam o obslúženej zastávke z výsledku krok().odchod; druhé státie v tej istej zastávke záznam prepíše (platí posledné) */
+function pridajOdchod(log, o) {
+  var mp = o.prichodT != null && o.planPrichod != null ? rozdiel(o.prichodT, o.planPrichod) : null;
+  var e = { typ: "obsluzena", i: o.i, j: o.j, nazov: o.nazov, planPrichod: o.planPrichod, prichod: o.prichodT, planOdchod: o.plan, odchod: o.odchodT,
+    meskPrichod: mp, meskOdchod: o.plan != null ? o.zpozd : null, stanie: o.prichodT != null ? Math.max(0, o.odchodT - o.prichodT) : null };
+  var l = log[log.length - 1];
+  if (l && l.typ === "obsluzena" && l.i === o.i) log[log.length - 1] = e; else log.push(e);
+}
+function pridajPreslo(log, p) {
+  log.push({ typ: "bez zastavenia", i: p.i, j: p.j, nazov: p.nazov, planPrichod: null, prichod: null, planOdchod: p.plan, odchod: p.t, meskPrichod: null, meskOdchod: p.plan != null ? rozdiel(p.t, p.plan) : null, stanie: null });
+}
+function pridajPoznamku(log, t, text) { log.push({ typ: "poznamka", nazov: text, odchod: t }); }
+function riadokLogu(e) {
+  if (e.typ === "poznamka") return cs(e.odchod) + " · " + e.nazov;
+  if (e.typ === "bez zastavenia") return cs(e.odchod) + " · " + e.nazov + " · prejdená bez zastavenia" + (e.meskOdchod != null ? " (" + mm(e.meskOdchod) + ")" : "");
+  var h = e.nazov + " · ";
+  if (e.prichod != null) h += "príchod " + cs(e.prichod) + (e.planPrichod != null ? " (plán " + cs(e.planPrichod) + ", " + mm(e.meskPrichod) + ")" : "") + " · ";
+  h += "odchod " + cs(e.odchod) + (e.planOdchod != null ? " (plán " + cs(e.planOdchod) + ", " + mm(e.meskOdchod) + ")" : "");
+  if (e.stanie != null) h += " · státie " + Math.floor(e.stanie / 60) + ":" + String(Math.round(e.stanie % 60)).padStart(2, "0");
+  return h;
+}
+function logCsv(log, kurz) {
+  var hl = "kurz;n;druh;jazda;zastavka;plan_prichod;prichod;mesk_prichod_s;plan_odchod;odchod;mesk_odchod_s;stanie_s";
+  var c = function (x) { return x == null ? "" : cs(x); }, n = function (x) { return x == null ? "" : Math.round(x); };
+  return [hl].concat(log.map(function (e, k) {
+    return [kurz, k + 1, e.typ, e.j == null ? "" : e.j + 1, String(e.nazov).replace(/;/g, ","), c(e.planPrichod), c(e.prichod), n(e.meskPrichod), c(e.planOdchod), c(e.odchod), n(e.meskOdchod), n(e.stanie)].join(";");
+  })).join("\r\n");
+}
+/* Body grafu: pre každú obslúženú zastávku meškanie pri príchode a pri odchode (sekundy). Úsek medzi zastávkami = rozdiel odchod -> ďalší príchod (jazda),
+   v zastávke = rozdiel príchod -> odchod (státie). */
+function bodyGrafu(log) {
+  var b = [];
+  log.forEach(function (e) {
+    if (e.typ === "poznamka") return;
+    if (e.typ === "obsluzena") { if (e.meskPrichod != null) b.push({ nazov: e.nazov, m: e.meskPrichod, druh: "p", j: e.j }); if (e.meskOdchod != null) b.push({ nazov: e.nazov, m: e.meskOdchod, druh: "o", j: e.j }); }
+    else if (e.meskOdchod != null) b.push({ nazov: e.nazov, m: e.meskOdchod, druh: "x", j: e.j });
+  });
+  return b;
+}
+/* SVG graf priebehu meškania: červená = meškanie narastá, zelená = stiahnuté; zvislá os v minútach, nad nulou meškanie */
+function grafSvg(log, w, h) {
+  var b = bodyGrafu(log); if (b.length < 2) return "";
+  var L = 38, R = 8, T = 10, B = 18, mn = 0, mx = 0;
+  b.forEach(function (p) { if (p.m < mn) mn = p.m; if (p.m > mx) mx = p.m; });
+  mn = Math.min(mn, -30); mx = Math.max(mx, 30);
+  var X = function (k) { return L + (w - L - R) * (k / (b.length - 1)); }, Y = function (m) { return T + (h - T - B) * (mx - m) / (mx - mn); };
+  var s = '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" role="img" aria-label="Priebeh meškania">';
+  var st = Math.max(60, Math.ceil((mx - mn) / 4 / 60) * 60);   // krok osi: celé minúty
+  for (var v = Math.ceil(mn / st) * st; v <= mx; v += st)
+    s += '<line x1="' + L + '" x2="' + (w - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="' + (v === 0 ? "#888" : "#8884") + '"/><text x="' + (L - 4) + '" y="' + (Y(v) + 4).toFixed(1) + '" font-size="10" text-anchor="end" fill="#888">' + (v / 60) + ' min</text>';
+  for (var k = 1; k < b.length; k++) {
+    var rast = b[k].m > b[k - 1].m + 5, kles = b[k].m < b[k - 1].m - 5;
+    s += '<line x1="' + X(k - 1).toFixed(1) + '" y1="' + Y(b[k - 1].m).toFixed(1) + '" x2="' + X(k).toFixed(1) + '" y2="' + Y(b[k].m).toFixed(1) + '" stroke="' + (rast ? "#d6336c" : kles ? "#22a35a" : "#888") + '" stroke-width="3"/>';
+  }
+  b.forEach(function (p, k) {
+    if (p.druh === "o" || p.druh === "x") s += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(p.m).toFixed(1) + '" r="3" fill="' + (p.druh === "x" ? "#888" : "currentColor") + '"><title>' + esc(p.nazov) + ": " + mm(p.m) + "</title></circle>";
+  });
+  return s + "</svg>";
+}
+/* najväčšie nárasty a poklesy meškania: [{od, do, zmena, druh: "jazda"|"stanie"}] zoradené podľa veľkosti zmeny */
+function zmenyMeskania(log) {
+  var b = bodyGrafu(log), z = [];
+  for (var k = 1; k < b.length; k++) {
+    var a = b[k - 1], c = b[k], dz = c.m - a.m;
+    if (a.druh === "p" && c.druh === "o") z.push({ od: a.nazov, "do": a.nazov, zmena: dz, druh: "stanie" });
+    else z.push({ od: a.nazov, "do": c.nazov, zmena: dz, druh: "jazda" });
+  }
+  return z.sort(function (x, y) { return Math.abs(y.zmena) - Math.abs(x.zmena); });
 }
 /*PURE-END*/
 
@@ -236,16 +333,20 @@ async function nacitaj(kurz) {
   if (!z.length) throw new Error("Kurz " + kurz + " som v dnešnom grafikone nenašiel.");
   return z;
 }
-function hm(sec, vin) {
-  sec = ((Math.round(sec) % 86400) + 86400) % 86400;
-  var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), q = sec % 60;
-  return h + ":" + String(m).padStart(2, "0") + (vin ? ":" + String(q).padStart(2, "0") : "");
+var logy = [], logKurz = "";
+function nakresliLog() {
+  $("kLog").hidden = !logy.length; $("logN").textContent = logy.length;
+  var box = $("logList"); box.textContent = "";
+  logy.slice().reverse().forEach(function (e) { var d = document.createElement("div"); d.textContent = riadokLogu(e); d.style.padding = "3px 0"; d.style.borderTop = "1px solid var(--line)"; box.appendChild(d); });
+  $("graf").innerHTML = grafSvg(logy, 360, 190);   // len naše čísla a názvy zo STANICE.ZS, escapované v grafSvg
+  var zm = zmenyMeskania(logy).filter(function (x) { return Math.abs(x.zmena) >= 15; }).slice(0, 4);
+  $("zmeny").textContent = zm.length ? "Najväčšie zmeny: " + zm.map(function (x) { return (x.druh === "stanie" ? "státie v " + x.od : x.od + " → " + x["do"]) + " " + mm(x.zmena); }).join(" · ") : "";
 }
-function cs(sec) { return hm(sec, true); }   // čas so sekundami
-function mm(sec) {   // meškanie: +1:20 / −0:40
-  var a = Math.abs(Math.round(sec));
-  return (sec < 0 ? "−" : "+") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
+function stiahni(nazov, text, typ) {
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: typ })); a.download = nazov;
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+function menoSuboru(pripona) { return "jazda-" + logKurz.replace("/", "-") + "-" + dnesKluc() + "." + pripona; }
 var priradene = false, pred = null;   // predošlý fix na dopočítanie rýchlosti, ak ju telefón neposiela
 function naGps(p) {
   var la = p.coords.latitude, lo = p.coords.longitude, v = $("velke"), d = $("dole"), t = p.timestamp / 1000;
@@ -258,10 +359,14 @@ function naGps(p) {
     priradene = true;
     var zp = zoz[stav.i], j0 = zoz.filter(function (x) { return x.j === zp.j; })[0], jn = zoz.filter(function (x) { return x.j === zp.jd; });
     $("info").innerHTML = "Priradené k jazde: <b>" + j0.nazov + " → " + jn[jn.length - 1].nazov + "</b>, odchod " + hm(planOdchod(j0) != null ? planOdchod(j0) : planPrichod(j0));
+    pridajPoznamku(logy, now, "Priradené k jazde " + j0.nazov + " → " + jn[jn.length - 1].nazov + " (zastávka " + zp.nazov + ")"); nakresliLog();
   }
   if (r.text) { v.textContent = r.text; v.className = "v"; } else { v.textContent = "…"; v.className = "n"; }
   d.textContent = (r.vzd == null ? "" : "do ďalšej zastávky ~" + Math.round(r.vzd) + " m · ") + "presnosť GPS ±" + Math.round(p.coords.accuracy) + " m";
+  if (stav.najdena) { stav.najdena = false; pridajPoznamku(logy, now, "Poloha znovu nájdená: " + zoz[stav.i].nazov); nakresliLog(); }
+  if (r.preslo) { pridajPreslo(logy, r.preslo); nakresliLog(); }
   if (r.odchod) {
+    pridajOdchod(logy, r.odchod); nakresliLog();
     var o = r.odchod, h = "✓ <b>" + o.nazov + "</b>: odchod " + cs(o.odchodT) + (o.plan != null ? " (plán " + cs(o.plan) + ")" : "") + ", " + (o.zpozd < 0 ? "predstih " : "meškanie ") + "<b>" + mm(o.zpozd) + "</b>";
     if (o.dalsia && o.dalsiaOdchod != null && o.dalsia !== o.koniec) h += "<br>Odchod z <b>" + o.dalsia + "</b>: plán " + cs(o.dalsiaPlan) + ", predpoklad <b>" + cs(o.dalsiaOdchod) + "</b>";
     if (o.koniec && o.koniecPrichod != null) h += "<br>Príchod do <b>" + o.koniec + "</b>: plán " + cs(o.koniecPlan) + ", predpoklad <b>" + cs(o.koniecPrichod) + "</b>";
@@ -281,11 +386,17 @@ $("bStart").addEventListener("click", async function () {
   $("stav").textContent = "Načítavam grafikon…";
   try { zoz = await nacitaj($("kurz").value.trim()); } catch (e) { $("stav").textContent = e.message; return; }
   if (!navigator.geolocation) { $("stav").textContent = "GPS tento prehliadač nedáva."; return; }
+  var kz = $("kurz").value.trim();
+  if (kz !== logKurz) { logy = []; logKurz = kz; }   // ten istý kurz po Stop/Štart: log ostáva
+  nakresliLog();
   stav = { i: null, stala: false, zpozd: null }; pred = null; priradene = false; $("info").innerHTML = "";
   gpsId = navigator.geolocation.watchPosition(naGps, function (e) { $("stav").textContent = "GPS: " + e.message; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
   $("kNast").hidden = true; $("kLive").hidden = false; $("velke").textContent = "…"; $("velke").className = "n";
 });
+$("bCsv").addEventListener("click", function () { stiahni(menoSuboru("csv"), "\ufeff" + logCsv(logy, logKurz), "text/csv;charset=utf-8"); });
+$("bJson").addEventListener("click", function () { stiahni(menoSuboru("json"), JSON.stringify({ kurz: logKurz, datum: dnesKluc(), zaznamy: logy }, null, 1), "application/json"); });
+$("bClr").addEventListener("click", function () { if (confirm("Vymazať celý log?")) { logy = []; nakresliLog(); } });
 $("bNajdi").addEventListener("click", function () { stav = { i: null, stala: false, zpozd: stav.zpozd }; priradene = false; pred = null; });   // znova vyber zastávku podľa polohy a času
 $("bStop").addEventListener("click", function () {
   if (gpsId != null) navigator.geolocation.clearWatch(gpsId); gpsId = null;
