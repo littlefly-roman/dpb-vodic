@@ -107,8 +107,17 @@ function parseKody(text) {
 }
 async function nacitaj(kurz) {
   var P = window.GrafikonParsery, den = dnesKluc();
-  var folder = Calendar.findDataFolder(den, (self.PWA && self.PWA.data) || []);
-  if (!folder) throw new Error("Nenašiel som dáta grafikonu.");
+  // zoznam priečinkov s grafikonom: z pwa-manifest.js, a ak sa nenačítal, z toho istého zoznamu, ktorý používa appka (js/app/stav.js)
+  var priecinky = (self.PWA && self.PWA.data) || [];
+  if (!priecinky.length) {
+    try {
+      var st = await (await fetch("js/app/stav.js", { cache: "no-cache" })).text();
+      var m = st.match(/dataFolders:\s*\[([^\]]*)\]/);
+      if (m) priecinky = (m[1].match(/"[^"]+"/g) || []).map(function (x) { return x.slice(1, -1); });
+    } catch (e) {}
+  }
+  var folder = priecinky.length ? Calendar.findDataFolder(den, priecinky) : null;
+  if (!folder) throw new Error("Nenašiel som zoznam grafikonov (pwa-manifest.js ani js/app/stav.js).");
   var base = "data/" + folder + "/";
   var txt = await P.loadText(base + "STANICE.ZS");
   if (!txt) throw new Error("Chýba STANICE.ZS.");
