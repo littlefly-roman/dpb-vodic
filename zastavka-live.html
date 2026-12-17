@@ -24,7 +24,7 @@
 <h1>Zastávka podľa polohy</h1>
 
 <div class="karta" id="kNast">
-  <div class="pop">Zadaj kurz (napr. 3/21). Poradie zastávok sa vezme z grafikonu. Keď je električka 60 m pred zastávkou, ukáže sa jej názov. Bez kurzu hlási najbližšiu zastávku. Poloha ostáva len v tomto telefóne, nikam sa neodosiela.</div>
+  <div class="pop">Zadaj kurz (napr. 3/21). Poradie zastávok sa vezme z grafikonu. Keď je električka 60 m pred zastávkou, ukáže sa jej názov. Kurz je povinný: len podľa neho vie stránka, ktoré zastávky patria tvojej jazde (smer aj linka). Poloha ostáva len v tomto telefóne, nikam sa neodosiela.</div>
   <input id="kurz" placeholder="Kurz, napr. 3/21" autocomplete="off" autocapitalize="off">
   <button id="bStart" class="hl">Štart</button>
   <div class="pop" id="stav" style="margin-top:8px"></div>
@@ -122,7 +122,7 @@ async function nacitaj(kurz) {
   var txt = await P.loadText(base + "STANICE.ZS");
   if (!txt) throw new Error("Chýba STANICE.ZS.");
   kody = parseKody(txt);
-  if (!kurz) return [];
+  if (!kurz) throw new Error("Zadaj kurz, napr. 3/21.");
   var p = kurz.split("/"); if (p.length !== 2 || !/^\d+$/.test(p[0]) || !/^\d+$/.test(p[1])) throw new Error("Kurz zadaj ako linka/číslo, napr. 3/21.");
   var typ = Calendar.getDayType(new Date());
   var linka = parseInt(p[0], 10), kod = String(linka).padStart(3, "0") + String(parseInt(p[1], 10)).padStart(2, "0") + typ;
@@ -145,9 +145,7 @@ async function nacitaj(kurz) {
 }
 function naGps(p) {
   var la = p.coords.latitude, lo = p.coords.longitude, v = $("velke"), d = $("dole");
-  var r;
-  if (zoz.length) r = krok(zoz, stav, la, lo);
-  else { var n = najblizsia(kody, la, lo); r = n.d <= RADIUS ? { text: n.z.nazov, vzd: n.d } : { text: null, vzd: n.d }; }
+  var r = krok(zoz, stav, la, lo);   // len zastávky kurzu v jeho poradí: opačný smer ani iné linky sa nehlásia
   if (r.text) { v.textContent = r.text; v.className = "v"; } else { v.textContent = "…"; v.className = "n"; }
   d.textContent = (r.vzd == null ? "" : "do ďalšej zastávky ~" + Math.round(r.vzd) + " m · ") + "presnosť GPS ±" + Math.round(p.coords.accuracy) + " m";
 }
