@@ -23,9 +23,11 @@ t("50 m pred A za jazdy: názov, ešte nestála", r.text === "A" && !s.stala);
 r = krok(z, s, ...pos(0, -5), 0, 36000);
 t("státie v A: názov, stala", r.text === "A" && s.stala);
 r = krok(z, s, ...pos(0, 5), 1.5, 36065);
-t("rozbehnutie do 30 m: ešte názov, bez odchodu", r.text === "A" && r.odchod === null);
-r = krok(z, s, ...pos(0, 35), 3, 36070);
-t("za 30 m po státí: odchod s meškaním 65 s (od rozbehu)", r.odchod && r.odchod.zpozd === 65 && s.i === 1 && !s.stala);
+t("rozbehnutie do 10 m: ešte názov, bez odchodu", r.text === "A" && r.odchod === null);
+r = krok(z, s, ...pos(0, 15), 3, 36070);
+t("za 10 m po státí: odchod s meškaním 65 s (od rozbehu)", r.odchod && r.odchod.zpozd === 65 && s.i === 0 && s.cakaj);
+krok(z, s, ...pos(0, 50), 3, 36075);
+t("za 30 m je odchod definitívny: ďalšia zastávka B", s.i === 1 && !s.cakaj);
 t("odchod z B s meškaním: 36150+65", r.odchod.dalsiaOdchod === 36215 && r.odchod.dalsia === "B");
 t("príchod do konečnej jazdy C: 36300+65", r.odchod.koniec === "C" && r.odchod.koniecPrichod === 36365);
 r = krok(z, s, ...pos(1, -40), 8, 36150);
@@ -66,11 +68,14 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   const q = { i: 0, stala: false, bola: false };
   krok(z, q, ...pos(0, -3), 0, 36000);
   krok(z, q, ...pos(0, 8), 2, 36030);
-  let a = krok(z, q, ...pos(0, 20), 0, 36040);
-  t("druhé státie 20 m za zastávkou: stále bez odchodu", a.odchod === null && q.i === 0 && a.text === "A");
-  krok(z, q, ...pos(0, 22), 2, 36100);
+  let a = krok(z, q, ...pos(0, 12), 2, 36035);
+  t("12 m za zastávkou: odchod predbežne vyhlásený (10 m)", a.odchod && a.odchod.zpozd === 30 && q.i === 0 && q.cakaj);
+  a = krok(z, q, ...pos(0, 20), 0, 36040);
+  t("druhé státie 20 m za zastávkou: odchod sa zruší, názov späť", a.odchod === null && q.i === 0 && a.text === "A" && q.stala);
+  a = krok(z, q, ...pos(0, 22), 2, 36100);
+  t("po druhom státí sa odchod vyhlási s časom posledného rozbehu 36100", a.odchod && a.odchod.odchodT === 36100 && a.odchod.zpozd === 100 && q.i === 0);
   a = krok(z, q, ...pos(0, 40), 5, 36110);
-  t("odchod z druhého státia: čas posledného rozbehu 36100", a.odchod && a.odchod.odchodT === 36100 && a.odchod.zpozd === 100);
+  t("až za 30 m je odchod definitívny: ďalšia zastávka", q.i === 1);
 }
 // státie ďalej od zastávky (semafor 45 m) nie je obsluha
 {
