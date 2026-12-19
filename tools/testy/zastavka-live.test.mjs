@@ -58,8 +58,8 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
 {
   const q = { i: 0, stala: false };
   krok(z, q, ...pos(0, -300), 5, 35990);               // ide k A (i = 0)
-  const b = krok(z, q, ...pos(3, -10), 0, 36795);       // stojíme pri D (index 3), plán 36800
-  t("stratená poloha: pri státí sa priradí k D", q.i === 3 && b.text === "D");
+  krok(z, q, ...pos(3, -10), 0, 36795);                // D je už v ďalšej jazde: cez koniec jazdy sa neskáče (len tlačidlom)
+  t("cez koniec jazdy sa automaticky neskáče na D", q.i === 0);
 }
 // stratená poloha: prísne podmienky (8 zastávok, aby cieľ nebol medzi najbližšími tromi)
 {
@@ -194,5 +194,25 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   // vynechaná zastávka: protismerová zastávka za nasledujúcimi nie je "ďalšia"
   const z4 = poradie([{ stops: [{ st: "0001", pl: "01", dep: 36000 }, { st: "0002", pl: "01", arr: 36200 }] }], k3);
   t("jednosmerná jazda má smer na každej zastávke", z4.every((q) => q.smer != null));
+}
+
+// skutočný prípad z jazdy 9/9 (19.12.): Borská (41, smer Kútiky) a jej protismerové nástupište (44, 68 m) -> nesmie sa preskočiť Borská, Kútiky ani cez koniec jazdy
+{
+  const kb = {
+    "001001": { nazov: "Nám. sv. Františka", lat: 48.15931, lon: 17.05133 }, "001101": { nazov: "Borská", lat: 48.16271, lon: 17.04823 }, "001201": { nazov: "Kútiky", lat: 48.16512, lon: 17.04654 },
+    "001202": { nazov: "Kútiky", lat: 48.16449, lon: 17.04681 }, "001102": { nazov: "Borská", lat: 48.16214, lon: 17.04854 }, "001002": { nazov: "Nám. sv. Františka", lat: 48.15872, lon: 17.05158 } };
+  const ob = [{ stops: [{ st: "0010", pl: "01", dep: 20000 }, { st: "0011", pl: "01", arr: 20060, dep: 20060 }, { st: "0012", pl: "01", arr: 20160 }] },
+    { stops: [{ st: "0012", pl: "02", dep: 20500 }, { st: "0011", pl: "02", arr: 20560, dep: 20560 }, { st: "0010", pl: "02", arr: 20660 }] }];
+  const zb = poradie(ob, kb);
+  t("9/9: poradie N, B, K | K', B', N'", zb.map((q) => q.nazov + q.j).join(",") === "Nám. sv. Františka0,Borská0,Kútiky0,Kútiky1,Borská1,Nám. sv. Františka1");
+  const q = { i: 1, stala: false, ult: 0 };   // očakávaná je Borská (index 1)
+  krok(zb, q, kb["001102"].lat, kb["001102"].lon, 6, 20080);   // sme pri protismerovej Borskej (68 m od našej)
+  t("protismerová Borská sa nevezme: očakávaná zostáva Borská (index 1)", q.i === 1);
+  const q2 = { i: 1, stala: false, ult: 0 };
+  krok(zb, q2, kb["001102"].lat, kb["001102"].lon, 6, 20080, 340);   // aj so smerom jazdy na sever
+  t("so smerom: to isté", q2.i === 1);
+  const q3 = { i: 2, stala: false, ult: 1 };   // očakávame konečnú Kútiky (index 2, koniec jazdy)
+  krok(zb, q3, kb["001102"].lat, kb["001102"].lon, 6, 20120);   // v okruhu je len protismerová Borská (index 4): cez koniec jazdy sa neskáče
+  t("cez koniec jazdy sa nepreskakuje", q3.i === 2);
 }
 console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);
