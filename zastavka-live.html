@@ -63,10 +63,22 @@
 var RADIUS = 60;     // m pred zastávkou, kedy sa ukáže jej názov
 var RADIUS_ODCHOD = 10;   // m: po státí v zastávke a vzdialení sa za tento okruh sa odchod vyhlási (predbežne: ďalšie státie do RADIUS_STATIE ho zruší a rátá sa to posledné)
 var RADIUS_STATIE = 30;   // m: státie ďalej od zastávky (semafor, kolóna pred zastávkou) neráta ako obsluhu
+var SMER_TOL = 90;       // stupne: najviac takto sa môže smer pohybu líšiť od smeru zastávky (oblúk trate); protismer je 180
 var PRAH_STOJI = 0.3;     // m/s (asi 1 km/h): pod tým električka stojí (šum GPS nad nulou sa nepočíta ako pohyb)
 function vzdial(a1, o1, a2, o2) {
   var R = 6371000, r = Math.PI / 180, dx = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), dy = (a2 - a1) * r;
   return R * Math.sqrt(dx * dx + dy * dy);
+}
+/* smer z bodu 1 do bodu 2 v stupňoch (0 = sever, 90 = východ) */
+function uhol(a1, o1, a2, o2) {
+  var r = Math.PI / 180, dx = (o2 - o1) * Math.cos((a1 + a2) / 2 * r), dy = a2 - a1;
+  return (Math.atan2(dx, dy) / r + 360) % 360;
+}
+/* Električka obslúži zastávku len v smere jazdy po jej koľaji: protismerová zastávka (druhé nástupište) sa nesmie vziať.
+   kurz = smer pohybu v stupňoch alebo null (neznámy: nefiltruje sa) */
+function smerOk(z, kurz) {
+  if (kurz == null || z.smer == null) return true;
+  return Math.abs(((kurz - z.smer + 540) % 360) - 180) <= SMER_TOL;
 }
 /* Poradie zastávok kurzu z grafikonu: obeh = [spoj], spoj = {stops:[{st,pl,arr,dep}]}; kody = { "000301": {nazov, lat, lon} }.
    Každá zastávka nesie arr (príchod), dep (odchod) a j (číslo jazdy). Zastávky bez súradníc sa vynechajú.
@@ -83,6 +95,10 @@ function poradie(obeh, kody) {
       if (p && vzdial(p.lat, p.lon, k.lat, k.lon) < 30 && p.nazov === k.nazov) { if (z.dep != null) p.dep = z.dep; p.jd = j; return; }
       out.push({ nazov: k.nazov, lat: k.lat, lon: k.lon, arr: z.arr, dep: z.dep, t: cas(z), j: j, jd: j });
     });
+  });
+  out.forEach(function (z, k) {   // smer jazdy cez zastávku: dotyčnica z predošlej do nasledujúcej zastávky tej istej jazdy (stupne, 0 = sever)
+    var a = k > 0 && out[k - 1].j === z.j ? out[k - 1] : z, b = k + 1 < out.length && out[k + 1].j === z.j ? out[k + 1] : z;
+    z.smer = vzdial(a.lat, a.lon, b.lat, b.lon) < 5 ? null : uhol(a.lat, a.lon, b.lat, b.lon);
   });
   return out;
 }
@@ -120,7 +136,7 @@ function koniecJazdy(zoz, i) {
 /* Sledovanie: stav = { i: ďalšia zastávka, stala: v nej už stála, zpozd: sekundy (+ meškanie) alebo null }.
    v = rýchlosť v m/s (alebo null), now = sekundy od polnoci.
    Vráti { text|null, vzd, odchod: {nazov, odchodT, zpozd, dalsia, dalsiaOdchod, koniec, koniecPrichod} | null (len v kroku odchodu) } */
-function krok(zoz, stav, lat, lon, v, now) {
+function krok(zoz, stav, lat, lon, v, now, kurz) {
   var res = { text: null, vzd: null, odchod: null };
   if (!zoz.length) return res;
   var stoji = v != null && v < PRAH_STOJI;
@@ -128,7 +144,7 @@ function krok(zoz, stav, lat, lon, v, now) {
     // tá istá zastávka sa v kurze opakuje celý deň: z tých na rovnakom mieste sa vyberie jazda, ktorej plán je najbližšie k aktuálnemu času
     var ds = zoz.map(function (z) { return vzdial(lat, lon, z.lat, z.lon); }), bd = Math.min.apply(null, ds), b = ds.indexOf(bd), bc = 1e12;
     zoz.forEach(function (z, i) {
-      if (ds[i] > bd + 50) return;
+      if (ds[i] > bd + 50 || !smerOk(z, kurz)) return;
       var pl = planOdchod(z); if (pl == null) pl = planPrichod(z);
       var c = now != null && pl != null ? Math.abs(rozdiel(now, pl)) : 1e11;
       if (c < bc) { bc = c; b = i; }
@@ -148,6 +164,7 @@ function krok(zoz, stav, lat, lon, v, now) {
   var z = zoz[stav.i], d0 = vzdial(lat, lon, z.lat, z.lon);
   // vynechaná zastávka (prešli sme ju bez zastavenia): som v okruhu niektorej z nasledujúcich 3
   if (!stav.stala && d0 > RADIUS) for (var j = stav.i + 1; j < Math.min(zoz.length, stav.i + 4); j++) {
+    if (!smerOk(zoz[j], kurz)) continue;   // protismerová zastávka sa nevynecháva
     if (stav.ult != null && zoz[j].nazov === zoz[stav.ult].nazov) continue;   // protismerová zastávka s rovnakým názvom ako práve opustená nie je „ďalšia“
     if (vzdial(lat, lon, zoz[j].lat, zoz[j].lon) <= RADIUS) { stav.i = j; stav.bola = false; z = zoz[j]; d0 = vzdial(lat, lon, z.lat, z.lon); break; }
   }
@@ -157,6 +174,7 @@ function krok(zoz, stav, lat, lon, v, now) {
     var bj = -1, bc = 1e12, zi = zoz[stav.i], zu = stav.ult != null ? zoz[stav.ult] : null;
     zoz.forEach(function (q, k) {
       if ((k >= stav.i && k < stav.i + 4) || k === stav.ult) return;   // ani ďalšie, ani práve opustená zastávka
+      if (!smerOk(q, kurz)) return;
       if (q.nazov === zi.nazov || (zu && q.nazov === zu.nazov)) return;   // rovnaký názov = tá istá zastávka (protismer, opakovanie jazdy)
       if (vzdial(lat, lon, q.lat, q.lon) > RADIUS_STATIE) return;
       var pl = planOdchod(q); if (pl == null) pl = planPrichod(q);
@@ -338,7 +356,7 @@ async function nacitaj(kurz) {
   if (!z.length) throw new Error("Kurz " + kurz + " som v dnešnom grafikone nenašiel.");
   return z;
 }
-var VERZIA = "19.12. 05:30 (prísne znovunájdenie)";
+var VERZIA = "19.12. 05:45 (smer jazdy)";
 $("verzia").textContent = VERZIA;
 var logy = [], logKurz = "";
 function nakresliLog() {
@@ -354,14 +372,20 @@ function stiahni(nazov, text, typ) {
   document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function menoSuboru(pripona) { return "jazda-" + logKurz.replace("/", "-") + "-" + dnesKluc() + "." + pripona; }
+var smerPoh = null, predSmer = null;
 var priradene = false, pred = null;   // predošlý fix na dopočítanie rýchlosti, ak ju telefón neposiela
 function naGps(p) {
   var la = p.coords.latitude, lo = p.coords.longitude, v = $("velke"), d = $("dole"), t = p.timestamp / 1000;
   var vel = p.coords.speed;
   if (vel == null || isNaN(vel)) vel = pred && t > pred.t ? vzdial(pred.la, pred.lo, la, lo) / (t - pred.t) : null;
   pred = { la: la, lo: lo, t: t };
+  var kurzV = null;   // smer pohybu: z GPS, inak z posunu o aspoň 8 m od posledného bodu smeru; platí 90 s po poslednom určení
+  if (p.coords.heading != null && !isNaN(p.coords.heading) && vel != null && vel > 1) smerPoh = { s: p.coords.heading, t: t };
+  else if (predSmer && vzdial(predSmer.la, predSmer.lo, la, lo) >= 8) smerPoh = { s: uhol(predSmer.la, predSmer.lo, la, lo), t: t };
+  if (!predSmer || vzdial(predSmer.la, predSmer.lo, la, lo) >= 8) predSmer = { la: la, lo: lo };
+  if (smerPoh && t - smerPoh.t < 90) kurzV = smerPoh.s;
   var dt = new Date(p.timestamp), now = dt.getHours() * 3600 + dt.getMinutes() * 60 + dt.getSeconds();
-  var r = krok(zoz, stav, la, lo, vel, now);   // len zastávky kurzu v jeho poradí: opačný smer ani iné linky sa nehlásia
+  var r = krok(zoz, stav, la, lo, vel, now, kurzV);   // len zastávky kurzu v jeho poradí: opačný smer ani iné linky sa nehlásia
   if (!priradene && stav.i != null && zoz[stav.i]) {   // ukáž, ku ktorej jazde sa stránka priradila (nech je vidieť, či sedí)
     priradene = true;
     var zp = zoz[stav.i], j0 = zoz.filter(function (x) { return x.j === zp.j; })[0], jn = zoz.filter(function (x) { return x.j === zp.jd; });
@@ -396,7 +420,7 @@ $("bStart").addEventListener("click", async function () {
   var kz = $("kurz").value.trim();
   if (kz !== logKurz) { logy = []; logKurz = kz; }   // ten istý kurz po Stop/Štart: log ostáva
   nakresliLog();
-  stav = { i: null, stala: false, zpozd: null }; pred = null; priradene = false; $("info").innerHTML = "";
+  stav = { i: null, stala: false, zpozd: null }; pred = null; smerPoh = null; predSmer = null; priradene = false; $("info").innerHTML = "";
   gpsId = navigator.geolocation.watchPosition(naGps, function (e) { $("stav").textContent = "GPS: " + e.message; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
   $("kNast").hidden = true; $("kLive").hidden = false; $("velke").textContent = "…"; $("velke").className = "n";

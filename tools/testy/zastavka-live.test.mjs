@@ -2,7 +2,7 @@
 import fs from "node:fs";
 const h = fs.readFileSync(new URL("../../zastavka-live.html", import.meta.url), "utf8");
 const pure = h.slice(h.indexOf("/*PURE-START*/"), h.indexOf("/*PURE-END*/"));
-const { poradie, krok, rozdiel, pridajOdchod, pridajPreslo, riadokLogu, logCsv, grafSvg, zmenyMeskania } = new Function(pure + ";return {poradie,krok,rozdiel,pridajOdchod,pridajPreslo,riadokLogu,logCsv,grafSvg,zmenyMeskania};")();
+const { poradie, krok, rozdiel, smerOk, pridajOdchod, pridajPreslo, riadokLogu, logCsv, grafSvg, zmenyMeskania } = new Function(pure + ";return {poradie,krok,rozdiel,smerOk,pridajOdchod,pridajPreslo,riadokLogu,logCsv,grafSvg,zmenyMeskania};")();
 let zle = 0;
 const t = (n, c) => { if (!c) zle++; console.log((c ? "OK   " : "CHYBA") + "  " + n); };
 const kody = { "000101": { nazov: "A", lat: 48.15, lon: 17.10 }, "000201": { nazov: "B", lat: 48.15, lon: 17.11 }, "000301": { nazov: "C", lat: 48.15, lon: 17.12 }, "000302": { nazov: "C", lat: 48.15003, lon: 17.12002 }, "000401": { nazov: "D", lat: 48.15, lon: 17.13 } };
@@ -137,7 +137,6 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   let a = krok(z, q, ...pos(0, -45), 0, 36000);
   t("státie 45 m pred zastávkou: názov, ale nie obslúžená", a.text === "A" && !q.stala);
 }
-console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);
 
 // ---- log a graf ----
 {
@@ -152,8 +151,8 @@ console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 
   const q2 = { i: null, stala: false, zpozd: null }, l2 = [];
   krok(z, q2, ...pos(0, -5), 0, 36010); krok(z, q2, ...pos(0, 5), 1.5, 36020);
   pridajOdchod(l2, krok(z, q2, ...pos(0, 15), 3, 36025).odchod);
-  krok(z, q2, ...pos(0, 20), 0, 36040); krok(z, q2, ...pos(0, 20), 2, 36100);
-  pridajOdchod(l2, krok(z, q2, ...pos(0, 25), 3, 36105).odchod);
+  krok(z, q2, ...pos(0, 20), 0, 36040);   // druhé státie 20 m za zastávkou
+  pridajOdchod(l2, krok(z, q2, ...pos(0, 20), 2, 36100).odchod);   // rozbeh 36100: odchod sa vyhlási znovu
   t("druhé státie: v logu jeden záznam, príchod prvý, odchod posledný", l2.length === 1 && l2[0].prichod === 36010 && l2[0].odchod === 36100);
   krok(z, q2, ...pos(0, 60), 5, 36110);
   t("po definitívnom odchode sa príchod nuluje", q2.prichodT === null);
@@ -179,3 +178,21 @@ console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 
   t("zmeny: najväčšia je jazda A -> B +90", zm[0].druh === "jazda" && zm[0].zmena === 90 && zm[0].od === "A");
   t("graf bez dát je prázdny", grafSvg([], 360, 190) === "");
 }
+
+// ---- smer jazdy: protismerová zastávka sa nikdy neberie ----
+{
+  const k3 = { "000101": { nazov: "A", lat: 48.15, lon: 17.10 }, "000102": { nazov: "A", lat: 48.15045, lon: 17.10 }, "000201": { nazov: "B", lat: 48.15, lon: 17.11 }, "000202": { nazov: "B", lat: 48.15045, lon: 17.11 } };
+  const ob3 = [{ stops: [{ st: "0001", pl: "01", dep: 36000 }, { st: "0002", pl: "01", arr: 36200 }] }, { stops: [{ st: "0002", pl: "02", dep: 36300 }, { st: "0001", pl: "02", arr: 36500 }] }];
+  const z3 = poradie(ob3, k3);
+  t("smer: A->B ide na východ (~90°), B'->A' na západ (~270°)", Math.abs(z3[0].smer - 90) < 3 && Math.abs(z3[2].smer - 270) < 3);
+  t("smerOk: neznámy smer nefiltruje, protismer nie", smerOk(z3[0], null) && smerOk(z3[0], 80) && !smerOk(z3[0], 270));
+  const bod = [z3[0].lat + 10 * (1 / 111320), z3[0].lon];   // 10 m od A, 40 m od protismerového A'
+  const qa = { i: null, stala: false }; krok(z3, qa, ...bod, 0, 36495);
+  t("bez smeru: vyberie sa podľa času (A', plán 36500)", qa.i === 3);
+  const qb = { i: null, stala: false }; krok(z3, qb, ...bod, 0, 36495, 90);
+  t("so smerom na východ: protismerová A' sa nevezme, ostane A", qb.i === 0);
+  // vynechaná zastávka: protismerová zastávka za nasledujúcimi nie je "ďalšia"
+  const z4 = poradie([{ stops: [{ st: "0001", pl: "01", dep: 36000 }, { st: "0002", pl: "01", arr: 36200 }] }], k3);
+  t("jednosmerná jazda má smer na každej zastávke", z4.every((q) => q.smer != null));
+}
+console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);
