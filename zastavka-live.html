@@ -80,6 +80,8 @@ function smerOk(z, kurz) {
   if (kurz == null || z.smer == null) return true;
   return Math.abs(((kurz - z.smer + 540) % 360) - 180) <= SMER_TOL;
 }
+/* Tá istá zastávka (iné nástupište)? Kód zastávky: prvé 4 číslice = zastávka, posledné 2 = nástupište (smer). Bez kódu sa porovná názov. */
+function tatoZastavka(a, b) { return a.st != null && b.st != null ? a.st === b.st : a.nazov === b.nazov; }
 /* Poradie zastávok kurzu z grafikonu: obeh = [spoj], spoj = {stops:[{st,pl,arr,dep}]}; kody = { "000301": {nazov, lat, lon} }.
    Každá zastávka nesie arr (príchod), dep (odchod) a j (číslo jazdy). Zastávky bez súradníc sa vynechajú.
    Prvá zastávka ďalšieho spoja na mieste poslednej predošlej (konečná) sa nezdvojuje: ostáva príchod z predošlej jazdy a pribudne odchod z ďalšej. */
@@ -93,7 +95,7 @@ function poradie(obeh, kody) {
       var k = kody[z.st + z.pl]; if (!k || k.lat == null) return;
       var p = out[out.length - 1];
       if (p && vzdial(p.lat, p.lon, k.lat, k.lon) < 30 && p.nazov === k.nazov) { if (z.dep != null) p.dep = z.dep; p.jd = j; return; }
-      out.push({ nazov: k.nazov, lat: k.lat, lon: k.lon, arr: z.arr, dep: z.dep, t: cas(z), j: j, jd: j });
+      out.push({ nazov: k.nazov, st: z.st, pl: z.pl, lat: k.lat, lon: k.lon, arr: z.arr, dep: z.dep, t: cas(z), j: j, jd: j });
     });
   });
   out.forEach(function (z, k) {   // smer jazdy cez zastávku: dotyčnica z predošlej do nasledujúcej zastávky tej istej jazdy (stupne, 0 = sever)
@@ -166,8 +168,8 @@ function krok(zoz, stav, lat, lon, v, now, kurz) {
   if (!stav.stala && d0 > RADIUS) for (var j = stav.i + 1; j < Math.min(zoz.length, stav.i + 4); j++) {
     if (j > koniecJazdy(zoz, stav.i)) break;   // cez koniec jazdy sa neskáče: konečná sa nedá vynechať (v reťazi nie je taká hrana)
     if (!smerOk(zoz[j], kurz)) continue;   // protismerová zastávka sa nevynecháva
-    if (zoz[j].nazov === zoz[stav.i].nazov) continue;   // rovnaký názov ako očakávaná zastávka = jej protismerové nástupište
-    if (stav.ult != null && zoz[j].nazov === zoz[stav.ult].nazov) continue;   // protismerová zastávka s rovnakým názvom ako práve opustená nie je „ďalšia“
+    if (tatoZastavka(zoz[j], zoz[stav.i])) continue;   // rovnaká zastávka (iný kód nástupišťa) ako očakávaná = jej protismerové nástupište
+    if (stav.ult != null && tatoZastavka(zoz[j], zoz[stav.ult])) continue;   // protismerová zastávka s rovnakým názvom ako práve opustená nie je „ďalšia“
     if (vzdial(lat, lon, zoz[j].lat, zoz[j].lon) <= RADIUS) { stav.i = j; stav.bola = false; z = zoz[j]; d0 = vzdial(lat, lon, z.lat, z.lon); break; }
   }
   // stratená poloha (konečná, slučka, skrátená jazda, ručný zásah): priraď sa k zastávke, pri ktorej STOJÍME (do 30 m) a ktorej plán sedí s časom (±10 min).
@@ -177,7 +179,7 @@ function krok(zoz, stav, lat, lon, v, now, kurz) {
     zoz.forEach(function (q, k) {
       if ((k >= stav.i && k < stav.i + 4) || k === stav.ult) return;   // ani ďalšie, ani práve opustená zastávka
       if (!smerOk(q, kurz)) return;
-      if (q.nazov === zi.nazov || (zu && q.nazov === zu.nazov)) return;   // rovnaký názov = tá istá zastávka (protismer, opakovanie jazdy)
+      if (tatoZastavka(q, zi) || (zu && tatoZastavka(q, zu))) return;   // rovnaká zastávka (iné nástupište, opakovanie jazdy)
       if (vzdial(lat, lon, q.lat, q.lon) > RADIUS_STATIE) return;
       var pl = planOdchod(q); if (pl == null) pl = planPrichod(q);
       if (pl == null) return;
@@ -358,7 +360,7 @@ async function nacitaj(kurz) {
   if (!z.length) throw new Error("Kurz " + kurz + " som v dnešnom grafikone nenašiel.");
   return z;
 }
-var VERZIA = "19.12. 06:20 (bez skoku cez koniec jazdy)";
+var VERZIA = "19.12. 06:35 (kód nástupišťa, bez skoku cez koniec jazdy)";
 $("verzia").textContent = VERZIA;
 var logy = [], logKurz = "";
 function nakresliLog() {
