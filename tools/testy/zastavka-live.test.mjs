@@ -215,4 +215,13 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   krok(zb, q3, kb["001102"].lat, kb["001102"].lon, 6, 20120);   // v okruhu je len protismerová Borská (index 4): cez koniec jazdy sa neskáče
   t("cez koniec jazdy sa nepreskakuje", q3.i === 2);
 }
+
+// záznam z 19.12.: stránka spustená po konci jazdy, priradená ku konečnej s plánom ~18 min dozadu; potom sa ide ďalej -> nesmie vzniknúť „bez zastavenia“ s meškaním 1095 s
+{
+  const q = { i: 3, stala: false, bola: false, zpozd: null }; let r;
+  krok(z, q, ...pos(3, -40), 8, 36000 + 1095 + 800);
+  krok(z, q, ...pos(3, 40), 8, 36000 + 1095 + 805);
+  r = krok(z, q, ...pos(3, 100), 8, 36000 + 1095 + 810);
+  t("plán o 18 min mimo: bez falošného záznamu o prejdení", !r.preslo);
+}
 console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);
