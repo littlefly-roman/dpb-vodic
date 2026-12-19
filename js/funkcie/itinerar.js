@@ -7,9 +7,9 @@
 (function () {
   "use strict";
   var KL = "dpb-itinerar";
-  var NAST = { prest: true, strieda: true };
-  try { var u = JSON.parse(localStorage.getItem(KL) || "{}"); if (typeof u.prest === "boolean") NAST.prest = u.prest; if (typeof u.strieda === "boolean") NAST.strieda = u.strieda; } catch (e) {}
-  function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} }
+  var NAST = { zap: true, prest: true, strieda: true };
+  try { var u = JSON.parse(localStorage.getItem(KL) || "{}"); if (typeof u.zap === "boolean") NAST.zap = u.zap; if (typeof u.prest === "boolean") NAST.prest = u.prest; if (typeof u.strieda === "boolean") NAST.strieda = u.strieda; } catch (e) {}
+  function uloz() { try { localStorage.setItem(KL, JSON.stringify(NAST)); } catch (e) {} try { document.dispatchEvent(new Event("dpb-obratisko-zmena")); } catch (e) {} }
   var esc = function (s) { return window.DpbPomocne.esc(s); };
   var akt = null;   // { el, gm, obsah, viditelny }
 
@@ -27,10 +27,14 @@
     function stObr() { return lok ? { obr: L.obr, vyh: L.vyh, vyhPovolene: S ? S.stav().vyhPovolene : false } : S.stav(); }
 
     function pocet(druh) { return o.kroky.filter(function (x) { return druh.indexOf(x.druh) >= 0; }).length; }
-    function stav() { return { obratisko: S ? stObr().obr : false, vyhybka: S ? stObr().vyh : false, prestavka: NAST.prest, striedanie: NAST.strieda }; }
+    function stav() { if (!NAST.zap) return { obratisko: false, vyhybka: false, prestavka: false, striedanie: false }; return { obratisko: S ? stObr().obr : false, vyhybka: S ? stObr().vyh : false, prestavka: NAST.prest, striedanie: NAST.strieda }; }
     function kresliBar() {
       if (o.mrtvy || !o.kroky) return;
       var st = stav(), pv = S && stObr().vyhPovolene;
+      if (!NAST.zap) {
+        bar.innerHTML = '<button type="button" data-k="master">Itinerár vypnutý · zapnúť</button>' + (window.DpbPomoc ? '<button type="button" class="it-pom" aria-label="Pomoc k itinerárom">?</button>' : "");
+        bar.hidden = !o.viditelny; podrzani(); return;
+      }
       var def = [["obratisko", "Obratiská", ["obratisko"]], ["vyhybka", "Výhybky", ["vyhybka"]], ["prestavka", "Prestávky", ["prestavka", "po_prestavke"]], ["striedanie", "Striedanie", ["striedanie", "odovzdanie", "prevzatie_voz", "odovzdanie_voz"]]];
       var h = "";
       def.forEach(function (d) {
@@ -42,6 +46,13 @@
       if (h && window.DpbPomoc) h += '<button type="button" class="it-pom" aria-label="Pomoc k itinerárom">?</button>';
       bar.innerHTML = h;
       bar.hidden = !h || !o.viditelny;
+      podrzani();
+    }
+    // ťuknutie = prepnúť, dlhé podržanie = okno s nastaveniami (rovnaké ako v Nastaveniach)
+    function podrzani() {
+      [].slice.call(bar.querySelectorAll("button[data-k]")).forEach(function (b) {
+        window.DpbPomocne.podrz(b, function () { chip(b.getAttribute("data-k")); }, function () { if (S && S.nastavenia) S.nastavenia(); });
+      });
     }
     function vloz() {
       if (o.mrtvy || !o.kroky) return;
@@ -74,10 +85,9 @@
     }
     function obnov() { kresliBar(); vloz(); }
 
-    bar.addEventListener("click", function (e) {
-      if (e.target.closest && e.target.closest(".it-pom")) { if (window.DpbPomoc) window.DpbPomoc.spusti("itinerar"); return; }
-      var b = e.target.closest && e.target.closest("button[data-k]"); if (!b) return;
-      var k = b.getAttribute("data-k"), st = stav();
+    function chip(k) {
+      if (k === "master") { NAST.zap = true; uloz(); obnov(); return; }
+      var st = stav();
       if (lok && (k === "obratisko" || k === "vyhybka")) { if (k === "obratisko") L.obr = !L.obr; else L.vyh = !L.vyh; obnov(); return; }
       if (k === "obratisko" && S) S.nastav(!st.obratisko, st.vyhybka);
       else if (k === "vyhybka" && S) S.nastav(st.obratisko, !st.vyhybka);
@@ -87,6 +97,9 @@
         if (S && S.priprav) S.priprav(service);
         if (window._showToast && S) { var n = S.stav(); window._showToast(n.obr || n.vyh ? "Okná sa ukážu, keď nebude otvorený grafikon" : "Okná vypnuté", 2200); }
       }
+    }
+    bar.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".it-pom")) { if (window.DpbPomoc) window.DpbPomoc.spusti("itinerar"); }
     });
     var onZmena = function () { kresliBar(); vloz(); };
     document.addEventListener("dpb-obratisko-zmena", onZmena);
@@ -103,6 +116,7 @@
     return o;
   }
 
-  function zobrazeny() { return !!(akt && !akt.mrtvy && akt.gm.classList.contains("active") && akt.viditelny && akt.kroky); }
-  window.DpbItinerar = { pripoj: pripoj, zobrazeny: zobrazeny };
+  function zobrazeny() { return !!(NAST.zap && akt && !akt.mrtvy && akt.gm.classList.contains("active") && akt.viditelny && akt.kroky); }
+  function nast(k, v) { if (v === undefined) return !!NAST[k]; NAST[k] = !!v; uloz(); }
+  window.DpbItinerar = { pripoj: pripoj, zobrazeny: zobrazeny, nast: nast };
 })();

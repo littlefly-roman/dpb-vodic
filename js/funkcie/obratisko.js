@@ -251,51 +251,85 @@
   }
 
   // ── nastavenia (dlhé podržanie) ──
-  function nastavenia() {
-    var bg = el("div", ""); bg.className = "odp-okno-bg"; bg.style.zIndex = "100002";
-    var ok = el("div", ""); ok.className = "odp-okno";
+  // ── nastavenia: jeden panel pre kartu v Nastaveniach aj okno po dlhom podržaní čipu v itineráre ──
+  function prepinac(id, text, on, pozn) {
+    return '<label class="employer-detail-row profil-prepinac"><span>' + text + '</span><input type="checkbox" data-p="' + id + '"' + (on ? " checked" : "") + ' /></label>' +
+      (pozn ? '<div class="profil-pozn">' + pozn + '</div>' : "");
+  }
+  function pytajPolohu() { try { navigator.geolocation.getCurrentPosition(function () {}, function () {}, { timeout: 10000 }); } catch (e) {} }
+  function panel(kt, bezNadpisu) {
+    var I = window.DpbItinerar && window.DpbItinerar.nast ? window.DpbItinerar : null;
     function kresli() {
-      var pop = "font-size:0.8125rem;color:var(--text-3);margin:0 0 6px";
-      ok.innerHTML = '<div class="odp-okno-h">Upozornenia: čo a kedy</div>' +
-        (vyhybkyPovolene() ? '<div style="' + pop + '">Čo hlásiť</div>' +
-        '<div class="odp-chips" style="margin-bottom:14px">' + [["obratiska", "Konečné (obratiská)"], ["vyhybky", "Výhybky"], ["oboje", "Oboje"]].map(function (c) { return '<button type="button" class="odp-chip' + (NAST.co === c[0] ? " odp-chip-on" : "") + '" data-co="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' : '') +
-        '<div style="' + pop + '">Spustiť</div>' +
-        '<div class="odp-chips" style="margin-bottom:8px">' + SPUST.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.spust === c[0] ? " odp-chip-on" : "") + '" data-sp="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
-        '<div style="font-size:0.8125rem;color:var(--text-3);line-height:1.5;margin-bottom:14px">Podľa polohy: len poloha, okno sa ukáže po príchode na konečnú pred obratiskom (pri Zlatých pieskoch, Hlavnej stanici a Stn. Vinohrady na zastávku pred ňou). Pri výpadku GPS sa ukáže žltá ikona a upozornenie nepríde. Zatvorí sa len tlačidlom Rozumiem.</div>' +
+      var st = stavPrep(), pv = vyhybkyPovolene(), polVyh = st.vyh && NAST.spust !== "cas", polObr = st.obr && NAST.spust !== "cas";
+      var pop = "font-size:0.8125rem;color:var(--text-3);margin:8px 0 6px";
+      var h = (bezNadpisu ? "" : '<div class="employer-detail-row"><span>Itinerár a upozornenia</span><span></span></div>') +
+        (pv ? prepinac("polVyh", "Výhybky podľa polohy", polVyh, "Okno „Nastav cestu“ sa ukáže asi 90 m pred výhybkou. Poloha ostáva len v telefóne.") : "") +
+        prepinac("polObr", "Obratiská podľa polohy", polObr, "Okno sa ukáže po príchode na konečnú pred obratiskom.");
+      if (I) {
+        h += prepinac("it", "Itinerár v CP služby", I.nast("zap"), "Do zoznamu zastávok pridá obratiská, výhybky, prestávky a striedanie. Vypnutý: CP služby je len zoznam zastávok.");
+        if (I.nast("zap")) {
+          h += prepinac("obr", "Obratiská", st.obr) + (pv ? prepinac("vyh", "Výhybky", st.vyh) : "") +
+            prepinac("prest", "Prestávky", I.nast("prest")) + prepinac("strieda", "Striedanie a vozidlo", I.nast("strieda"), "Preberanie a odovzdanie vozidla, striedač pri prestávke.");
+        }
+      }
+      h += '<div style="' + pop + '">Spustiť okná</div>' +
+        '<div class="odp-chips" style="margin-bottom:6px">' + SPUST.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.spust === c[0] ? " odp-chip-on" : "") + '" data-sp="' + c[0] + '" style="font-size:0.9375rem">' + c[1] + '</button>'; }).join("") + '</div>' +
+        '<div class="profil-pozn">Podľa polohy: len poloha, okno sa ukáže po príchode na konečnú pred obratiskom (pri Zlatých pieskoch, Hlavnej stanici a Stn. Vinohrady na zastávku pred ňou). Pri výpadku GPS sa ukáže žltá ikona a upozornenie nepríde. Zatvorí sa len tlačidlom Rozumiem.</div>' +
         '<div style="' + pop + '">Koľko pred koncom jazdy (platí pre Podľa času a Oboje)</div>' +
-        '<div class="odp-chips" style="margin-bottom:14px">' + CHIPS.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.predstih.indexOf(c[0]) >= 0 ? " odp-chip-on" : "") + '" data-st="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div>' +
-        '<button type="button" class="odp-okno-zavri" style="background:var(--text-1);color:var(--surface)">Hotovo</button>';
-      ok.querySelectorAll(".odp-chip[data-st]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          var st = +b.getAttribute("data-st");
-          NAST.predstih = [st]; signal(st, true);
-          uloz(); kresli();
-        });
-      });
-      ok.querySelectorAll(".odp-chip[data-co]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          NAST.co = b.getAttribute("data-co"); uloz();
+        '<div class="odp-chips" style="margin-bottom:6px">' + CHIPS.map(function (c) { return '<button type="button" class="odp-chip' + (NAST.predstih.indexOf(c[0]) >= 0 ? " odp-chip-on" : "") + '" data-st="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div>';
+      kt.innerHTML = h;
+      kt.querySelectorAll("input[data-p]").forEach(function (c) {
+        c.addEventListener("change", function () {
+          var k = c.getAttribute("data-p"), on = c.checked, s2 = stavPrep(), o = s2.obr, v = s2.vyh;
+          if (k === "polVyh") { v = on; if (on) { NAST.spust = "poloha"; pytajPolohu(); } }
+          else if (k === "polObr") { o = on; if (on) { NAST.spust = "poloha"; pytajPolohu(); } }
+          else if (k === "obr") o = on;
+          else if (k === "vyh") v = on;
+          else if (k === "it") { I.nast("zap", on); kresli(); return; }
+          else if (k === "prest") { I.nast("prest", on); kresli(); return; }
+          else if (k === "strieda") { I.nast("strieda", on); kresli(); return; }
+          nastavPrep(o, v);
           if (NAST.on) tik();
           kresli();
         });
       });
-      ok.querySelectorAll(".odp-chip[data-sp]").forEach(function (b) {
+      kt.querySelectorAll(".odp-chip[data-st]").forEach(function (b) {
+        b.addEventListener("click", function () { var s2 = +b.getAttribute("data-st"); NAST.predstih = [s2]; signal(s2, true); uloz(); kresli(); });
+      });
+      kt.querySelectorAll(".odp-chip[data-sp]").forEach(function (b) {
         b.addEventListener("click", function () {
           NAST.spust = b.getAttribute("data-sp"); uloz();
-          if (NAST.spust !== "cas") {
-            // povolenie polohy sa pýta pri ťuknutí (nie až v službe)
-            try { navigator.geolocation.getCurrentPosition(function () {}, function () {}, { timeout: 10000 }); } catch (e) {}
-            if (NAST.on) tik();
-          } else gpsStop();
+          if (NAST.spust !== "cas") { pytajPolohu(); if (NAST.on) tik(); } else gpsStop();
           kresli();
         });
       });
-      ok.querySelector(".odp-okno-zavri").addEventListener("click", function () { bg.remove(); });
     }
     kresli();
-    bg.addEventListener("click", function (e) { if (e.target === bg) bg.remove(); });
+    return kresli;
+  }
+  function nastavenia() {
+    var bg = el("div", ""); bg.className = "odp-okno-bg"; bg.style.zIndex = "100002";
+    var ok = el("div", ""); ok.className = "odp-okno";
+    var kt = el("div", ""); kt.style.cssText = "overflow:auto;-webkit-overflow-scrolling:touch";
+    ok.innerHTML = '<div class="odp-okno-h">Itinerár a upozornenia</div>';
+    ok.appendChild(kt);
+    var z = el("button", "", "Hotovo"); z.type = "button"; z.className = "odp-okno-zavri"; z.style.cssText = "background:var(--text-1);color:var(--surface);margin-top:10px";
+    ok.appendChild(z);
+    var kr = panel(kt, true), po = function () { kr(); };
+    document.addEventListener("dpb-obratisko-zmena", po);
+    function zatvor() { document.removeEventListener("dpb-obratisko-zmena", po); bg.remove(); }
+    z.addEventListener("click", zatvor);
+    bg.addEventListener("click", function (e) { if (e.target === bg) zatvor(); });
     bg.appendChild(ok); document.body.appendChild(bg);
   }
+  // karta v Nastaveniach
+  function kartaNastaveni() {
+    var kt = document.getElementById("profilUpozKarta"); if (!kt) return;
+    var kr = panel(kt);
+    document.addEventListener("dpb-obratisko-zmena", kr);
+    document.addEventListener("dpb-prava", kr);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kartaNastaveni); else kartaNastaveni();
 
   // dlhé podržanie (550 ms) – ako pri ostatných ikonách s bodkou
   var podrz = window.DpbPomocne.podrz;

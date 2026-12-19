@@ -25,6 +25,7 @@
       { sel: [".it-bar"], nadpis: "Itinerár služby", text: "Prepínače nad grafikonom vkladajú do zoznamu riadky obratísk, výhybiek, prestávok a striedania, vždy na správne miesto v čase. Číslo pri prepínači hovorí, koľko ich v službe je. Svieti = zapnuté." },
       { sel: [".it-bar button[data-k='obratisko']", ".it-bar button[data-k='vyhybka']"], nadpis: "Obratiská a výhybky = upozornenia", text: "Tieto dva prepínače sú zároveň upozornenia: zapnutím sa počas jazdy zapnú aj okná s koľajou obratiska a smerom výhybky. Kým máš itinerár na očiach, okná nevyskakujú, lebo informácia je už v zozname. Po zatvorení grafikonu sa ukazujú znova. Pri cudzej službe alebo inom dni prepínače len ukazujú riadky a okná upozornení nemenia." },
       { sel: [".it-bar button[data-k='prestavka']", ".it-bar button[data-k='striedanie']"], nadpis: "Prestávky a striedanie", text: "Tieto prepínače len ukážu alebo skryjú riadky s časom v zozname. Upozornenia na ne ostávajú ako doteraz, cez budík na karte." },
+      { sel: [".it-bar"], nadpis: "Nastavenia a vypnutie", text: "Ktorýkoľvek prepínač podrž dlhšie a otvorí sa okno s nastaveniami: výhybky a obratiská podľa polohy, predstih a vypnutie celého itinerára. Rovnaké nastavenia nájdeš aj v Nastaveniach v karte Itinerár a upozornenia." },
       { sel: [".it-pom"], nadpis: "Pomoc", text: "Toto okno môžeš kedykoľvek spustiť znova ťuknutím na otáznik." }
     ],
     prehlad: [
