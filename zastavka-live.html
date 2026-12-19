@@ -51,6 +51,8 @@
   </details>
 </div>
 
+<div class="pop" style="text-align:center;margin:4px 0 20px">Verzia stránky: <b id="verzia"></b></div>
+
 <script src="pwa-manifest.js"></script>
 <script src="js/core/pomocne.js"></script>
 <script src="js/core/kalendar.js"></script>
@@ -336,6 +338,8 @@ async function nacitaj(kurz) {
   if (!z.length) throw new Error("Kurz " + kurz + " som v dnešnom grafikone nenašiel.");
   return z;
 }
+var VERZIA = "19.12. 05:30 (prísne znovunájdenie)";
+$("verzia").textContent = VERZIA;
 var logy = [], logKurz = "";
 function nakresliLog() {
   $("kLog").hidden = !logy.length; $("logN").textContent = logy.length;
@@ -398,7 +402,7 @@ $("bStart").addEventListener("click", async function () {
   $("kNast").hidden = true; $("kLive").hidden = false; $("velke").textContent = "…"; $("velke").className = "n";
 });
 $("bCsv").addEventListener("click", function () { stiahni(menoSuboru("csv"), "\ufeff" + logCsv(logy, logKurz), "text/csv;charset=utf-8"); });
-$("bJson").addEventListener("click", function () { stiahni(menoSuboru("json"), JSON.stringify({ kurz: logKurz, datum: dnesKluc(), zaznamy: logy }, null, 1), "application/json"); });
+$("bJson").addEventListener("click", function () { stiahni(menoSuboru("json"), JSON.stringify({ verzia: VERZIA, kurz: logKurz, datum: dnesKluc(), zaznamy: logy }, null, 1), "application/json"); });
 $("bClr").addEventListener("click", function () { if (confirm("Vymazať celý log?")) { logy = []; nakresliLog(); } });
 $("bNajdi").addEventListener("click", function () { stav = { i: null, stala: false, zpozd: stav.zpozd }; priradene = false; pred = null; });   // znova vyber zastávku podľa polohy a času
 $("bStop").addEventListener("click", function () {
