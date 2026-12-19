@@ -58,8 +58,33 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
 {
   const q = { i: 0, stala: false };
   krok(z, q, ...pos(0, -300), 5, 35990);               // ide k A (i = 0)
-  const a = krok(z, q, ...pos(3, -20), 5, 36790);       // zrazu je pri D (index 3), nie pri A ani B, C
-  t("stratená poloha: priradí sa k D", q.i === 3 && a.text === "D");
+  const b = krok(z, q, ...pos(3, -10), 0, 36795);       // stojíme pri D (index 3), plán 36800
+  t("stratená poloha: pri státí sa priradí k D", q.i === 3 && b.text === "D");
+}
+// stratená poloha: prísne podmienky (8 zastávok, aby cieľ nebol medzi najbližšími tromi)
+{
+  const kk = {}, st = [];
+  for (let n = 0; n < 8; n++) { kk["00" + (10 + n) + "01"] = { nazov: "S" + n, lat: 48.15, lon: 17.10 + n * 0.005 }; st.push({ st: "00" + (10 + n), pl: "01", arr: 36000 + n * 120, dep: 36030 + n * 120 }); }
+  const zs = poradie([{ stops: st }], kk), P = (i, off) => [zs[i].lat, zs[i].lon + off * M];
+  const mk = () => { const q = { i: 0, stala: false }; krok(zs, q, ...P(0, -300), 5, 35990); return q; };
+  let q = mk(); krok(zs, q, ...P(6, -10), 5, 36720);
+  t("za jazdy sa poloha nehľadá znova", q.i === 0);
+  q = mk(); krok(zs, q, ...P(6, -10), 0, 36740);
+  t("pri státí, plán sedí (S6 36750): priradí sa", q.i === 6);
+  q = mk(); krok(zs, q, ...P(6, -10), 0, 50000);
+  t("plán mimo ±10 min: nepriradí sa", q.i === 0);
+  q = mk(); krok(zs, q, ...P(6, -45), 0, 36740);
+  t("státie 45 m od zastávky (semafor): nepriradí sa", q.i === 0);
+}
+// protismerová zastávka s rovnakým názvom do 60 m nesmie po odchode vyhlásiť opustenú zastávku
+{
+  const k2 = { "000101": { nazov: "A", lat: 48.15, lon: 17.10 }, "000102": { nazov: "A", lat: 48.15025, lon: 17.10 }, "000201": { nazov: "B", lat: 48.15, lon: 17.11 } };
+  const ob = [{ stops: [{ st: "0001", pl: "01", dep: 36000 }, { st: "0002", pl: "01", arr: 36200 }] }, { stops: [{ st: "0002", pl: "01", dep: 36300 }, { st: "0001", pl: "02", arr: 36500 }] }];
+  const zz = poradie(ob, k2), qq = { i: 0, stala: true, bola: true, dprev: 3 };
+  krok(zz, qq, zz[0].lat, zz[0].lon + 15 * M, 3, 36070);    // odchod z A (10 m)
+  krok(zz, qq, zz[0].lat, zz[0].lon + 50 * M, 3, 36075);    // 50 m: definitívne, ďalšia B
+  const o = krok(zz, qq, zz[0].lat, zz[0].lon + 55 * M, 0, 36080);   // stojíme (semafor) 55 m za A, 28 m od protismerového A
+  t("opustená zastávka ani jej protismer sa nevyhlási", qq.i === 1 && o.text === null);
 }
 // ďalšia jazda a časy so sekundami
 {

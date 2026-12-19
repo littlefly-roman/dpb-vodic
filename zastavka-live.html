@@ -146,17 +146,20 @@ function krok(zoz, stav, lat, lon, v, now) {
   var z = zoz[stav.i], d0 = vzdial(lat, lon, z.lat, z.lon);
   // vynechaná zastávka (prešli sme ju bez zastavenia): som v okruhu niektorej z nasledujúcich 3
   if (!stav.stala && d0 > RADIUS) for (var j = stav.i + 1; j < Math.min(zoz.length, stav.i + 4); j++) {
+    if (stav.ult != null && zoz[j].nazov === zoz[stav.ult].nazov) continue;   // protismerová zastávka s rovnakým názvom ako práve opustená nie je „ďalšia“
     if (vzdial(lat, lon, zoz[j].lat, zoz[j].lon) <= RADIUS) { stav.i = j; stav.bola = false; z = zoz[j]; d0 = vzdial(lat, lon, z.lat, z.lon); break; }
   }
-  // stratená poloha (konečná, slučka, skrátená jazda, ručný zásah): som v okruhu zastávky, ktorá nie je ani ďalšia, ani jedna z troch po nej
-  // -> priraď sa k nej; ak sa takých miest v poradí opakuje viac (celodenné jazdy), vyberie sa podľa aktuálneho času
-  if (!stav.stala && d0 > RADIUS) {
-    var bj = -1, bc = 1e12;
+  // stratená poloha (konečná, slučka, skrátená jazda, ručný zásah): priraď sa k zastávke, pri ktorej STOJÍME (do 30 m) a ktorej plán sedí s časom (±10 min).
+  // Prísne, aby sa to nespustilo omylom: nie pri jazde, nie pri zastávke, ktorú sme práve opustili, ani pri protismernej zastávke s rovnakým názvom (je do 60 m od tej našej)
+  if (!stav.stala && d0 > RADIUS && stoji && now != null) {
+    var bj = -1, bc = 1e12, zi = zoz[stav.i], zu = stav.ult != null ? zoz[stav.ult] : null;
     zoz.forEach(function (q, k) {
       if ((k >= stav.i && k < stav.i + 4) || k === stav.ult) return;   // ani ďalšie, ani práve opustená zastávka
-      if (vzdial(lat, lon, q.lat, q.lon) > RADIUS) return;
+      if (q.nazov === zi.nazov || (zu && q.nazov === zu.nazov)) return;   // rovnaký názov = tá istá zastávka (protismer, opakovanie jazdy)
+      if (vzdial(lat, lon, q.lat, q.lon) > RADIUS_STATIE) return;
       var pl = planOdchod(q); if (pl == null) pl = planPrichod(q);
-      var c = now != null && pl != null ? Math.abs(rozdiel(now, pl)) : 1e11;
+      if (pl == null) return;
+      var c = Math.abs(rozdiel(now, pl)); if (c > 600) return;
       if (c < bc) { bc = c; bj = k; }
     });
     if (bj >= 0) { stav.i = bj; stav.ult = null; stav.bola = false; stav.stala = false; stav.rozbeh = null; stav.prichodT = null; stav.najdena = true; z = zoz[bj]; d0 = vzdial(lat, lon, z.lat, z.lon); }
