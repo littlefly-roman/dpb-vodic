@@ -48,6 +48,13 @@
   // sviatky podľa pohlavia: [meno sviatku, komu je určený ("z"/"m")]
   var DNI_POHLAVIA = { "mdz": "Medzinárodný deň žien", "mdm": "Medzinárodný deň mužov" };
 
+  // čas zobrazenia karty v ms: podľa dĺžky textu (4 s + 0,08 s na znak, najmenej 7 s, najviac 12 s);
+  // karta si môže určiť vlastný čas parametrom trvanie (v sekundách)
+  function trvanie(riadky, sek) {
+    if (sek > 0) return Math.round(sek * 1000);
+    var n = 0; for (var k in riadky) if (typeof riadky[k] === "string") n += riadky[k].replace(/\s+/g, " ").length;
+    return Math.round(Math.min(12, Math.max(7, 4 + 0.08 * n)) * 1000);
+  }
   // pamätné dni podniku a mesta: d.m. + rok udalosti (rok null = bez výročia, len pripomenutie)
   var PAMATNE = {
     "podnik-elektricka": { d: 27, m: 8, rok: 1895, co: "prvej električky\ns cestujúcimi v Bratislave" },
@@ -124,7 +131,7 @@
     // ak na jeden deň pripadne viac kariet (ukáže sa najviac 3), poradie: osobné, pracovné, podnikové, mestské, všeobecné
     out.forEach(function (k, i) { k.i = i; });
     out.sort(function (a, b) { return poradie(a.prilez) - poradie(b.prilez) || a.i - b.i; });
-    out.forEach(function (k) { delete k.i; });
+    out.forEach(function (k) { delete k.i; k.trvanie = trvanie(k.riadky, k.trvanieSek || (PAMATNE[k.prilez] && PAMATNE[k.prilez].trvanie)); });
     return out;
   }
   // ukážkové karty pre Profil (každá príležitosť s ukážkovými údajmi)
@@ -166,6 +173,6 @@
     // bežné riadky sa nezmenšujú: dlhšia veta sa zalomí a všetky majú vždy rovnakú veľkosť
   }
 
-  window.DpbPohladnice = { osobne: osobne, vsetky: vsetky, sezonne: sezonne, pamatne: pamatne, peknyPocetDni: peknyPocetDni, velkaNoc: velkaNoc, ukazka: ukazka, html: html, zmestiText: zmestiText, roky: roky, dni: dni };
+  window.DpbPohladnice = { osobne: osobne, vsetky: vsetky, sezonne: sezonne, trvanie: trvanie, pamatne: pamatne, peknyPocetDni: peknyPocetDni, velkaNoc: velkaNoc, ukazka: ukazka, html: html, zmestiText: zmestiText, roky: roky, dni: dni };
   if (typeof module !== "undefined" && module.exports) module.exports = window.DpbPohladnice;
 })();

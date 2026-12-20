@@ -8,6 +8,8 @@
   var KLUC = "dpb_osoby_csv", KLUC_V = "dpb_uvod_videne", KLUC_P = "dpb_povinne_den";
   var osoby = null, ODD = ";";
   var TRVANIE = 3000;
+  // čas karty: vlastný parameter karty (ms) > pohľadnica podľa dĺžky textu > predvolených 3 s
+  function trvanieKarty(k) { return (k && k.pohl && k.pohl.trvanie) || (k && k.trvanie) || TRVANIE; }
 
   function rozdel(l) { return l.split(ODD).map(function (x) { return x.trim().replace(/^"|"$/g, ""); }); }
   function dm(t) { // DD.MM. alebo DD.MM.RRRR -> {d,m}
@@ -148,7 +150,7 @@
       : '<div class="uvod-karta' + (k.mala ? " mala" : "") + '"><div class="uvod-logo">' + (document.querySelector(".login-logo svg") ? document.querySelector(".login-logo svg").outerHTML : "") + "</div>" +
       '<div class="uvod-em">' + esc(k.em) + "</div>" + (k.cislo ? '<div class="uvod-cislo">' + esc(k.cislo) + "</div>" : '<div class="uvod-nadpis">' + esc(k.nadpis) + "</div>") +
       '<div class="uvod-text">' + esc(k.text).replace(/\n/g, "<br>") + '</div><div class="uvod-pod">Tvoj Dopravný podnik</div></div>';
-    ov.innerHTML = '<div class="uvod-prog"><i style="animation-duration:' + (k.povinna ? k.povinna * 1000 : TRVANIE) + 'ms"></i></div>' +
+    ov.innerHTML = '<div class="uvod-prog"><i style="animation-duration:' + (k.povinna ? k.povinna * 1000 : trvanieKarty(k)) + 'ms"></i></div>' +
       (k.povinna ? "" : '<button type="button" class="uvod-x" aria-label="Zavrieť">✕</button>') +
       telo +
       '<div class="uvod-bodky">' + bodky + '</div>' +
@@ -180,7 +182,7 @@
     };
     ov.querySelector(".uvod-dalej").onclick = dalej;
     ov.querySelector(".uvod-x").onclick = zavri;
-    spustiCas(TRVANIE, dalej);
+    spustiCas(trvanieKarty(k), dalej);
   }
   // Karta „Si s nami už X rokov / dní“ (z dátumu nástupu v OSOBY.csv)
   function kartaPocet(rid) {

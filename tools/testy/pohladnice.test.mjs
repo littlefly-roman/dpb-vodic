@@ -57,4 +57,10 @@ t("pamätné dni majú všetky ukážku", ["podnik-elektricka", "podnik-trolejbu
   const k = P.vsetky(o({ nastup: D(1992, 3, 27), meniny: { d: 27, m: 3 } }), D(2027, 3, 27), { cid: "1", meno: "Eva" }).map((x) => x.prilez);
   t("poradie: osobné, pracovné, mestské, všeobecné", k.join() === "meniny,pracovne-vyrocie,mesto-nazov,velka-noc");
 }
+{ // čas zobrazenia: krátke 6 s, dlhé do 12 s, vlastný parameter má prednosť
+  const kr = P.vsetky(o({ meniny: { d: 5, m: 1 } }), D(2027, 1, 5), { cid: "1", meno: "Eva" })[0];
+  const dl = P.vsetky({}, D(2026, 12, 25), { cid: "1", meno: "Eva" })[0];
+  t("čas karty podľa textu: 7–12 s", kr.trvanie >= 7000 && kr.trvanie <= 12000 && dl.trvanie >= 7000 && dl.trvanie <= 12000);
+  t("vlastný čas karty (parameter) má prednosť", P.trvanie({ k: "a" }, 15) === 15000 && P.trvanie({ k: "a" }) === 7000);
+}
 process.exit(zle ? 1 : 0);
