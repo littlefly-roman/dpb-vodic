@@ -40,11 +40,11 @@ t("Vianoce 24.–26.12., Silvester 31.12., MDŽ 8.3., MDM 19.11.", P.sezonne(D(2
 t("obyčajný deň: nič", P.sezonne(D(2026, 10, 14)).length === 0);
 // sviatky podľa pohlavia
 const mdz = (p) => P.vsetky({}, D(2027, 3, 8), { cid: "1", meno: "Eva", pohlavie: p })[0].riadky;
-t("MDŽ žena: Milá kolegyňa", mdz("z").k === "Milá kolegyňa," && mdz("z").nm === "Medzinárodný deň žien");
-t("MDŽ muž: pripomienka", /pripomíname/.test(mdz("m").k) && mdz("m").nm === "Medzinárodný deň žien");
+t("MDŽ žena: Milá kolegyňa", mdz("z").k === "Milá kolegyňa," && mdz("z").mn === "Medzinárodný deň žien");
+t("MDŽ muž: pripomienka", /pripomíname/.test(mdz("m").k) && mdz("m").mn === "Medzinárodný deň žien");
 t("MDŽ neznáme pohlavie: neutrálne", mdz("").k === "Dnes je");
 const mdm = (p) => P.vsetky({}, D(2026, 11, 19), { cid: "1", meno: "Jan", pohlavie: p })[0].riadky;
 t("MDM muž: Milý kolega; žena: pripomienka", mdm("m").k === "Milý kolega," && /pripomíname/.test(mdm("z").k));
 const dm = (p) => P.vsetky({}, D(2027, 5, 9), { cid: "1", meno: "Eva", pohlavie: p })[0].riadky;
-t("Deň matiek: žena má blahoželanie, muž pripomienku", /Ak si mama/.test(dm("z").mn) && /pripomíname/.test(dm("m").k));
+t("Deň matiek: žena má blahoželanie, muž pripomienku", /Ak si mama/.test(dm("z").sb) && /pripomíname/.test(dm("m").k));
 process.exit(zle ? 1 : 0);

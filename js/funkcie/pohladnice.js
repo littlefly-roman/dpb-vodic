@@ -62,18 +62,18 @@
   function textDniSNami(n, meno) { return zlep({ k: (meno ? meno + ", dnes" : "Dnes") + " si s nami už", nm: "", mn: "", sb: "Vážime si to a ďakujeme Ti" }, cd(n)); }
   function textNar(vek, meno) {
     var sb = "Vieme o tom a prajeme Ti všetko najlepšie";
-    return vek ? zlep({ k: "Dnes máš", nm: "", mn: meno || "", sb: sb }, cr(vek)) : { k: "Dnes máš narodeniny" + (meno ? "," : ""), nm: meno || "", mn: "", sb: sb };
+    return vek ? zlep({ k: "Dnes máš", nm: meno || "", mn: "", sb: sb }, cr(vek)) : { k: "Dnes máš narodeniny" + (meno ? "," : ""), nm: meno || "", mn: "", sb: sb };
   }
   function textZivot(n, meno) { return zlep({ k: (meno ? meno + ", dnes" : "Dnes") + " máš za sebou", nm: "", mn: "života", sb: "Prajeme Ti všetko najlepšie" }, cd(n)); }
   function textMeniny(meno) { return { k: "Dnes máš meniny" + (meno ? "," : ""), nm: meno || "", mn: "Prajeme Ti pekný deň", sb: "a všetko najlepšie" }; }
   function textSviatok(p, meno, poh) {
     var d = DNI_POHLAVIA[p];
     if (d) {
-      if (poh === d[1]) return { k: d[2], nm: d[0], mn: d[3], sb: "" };
-      if (poh) return { k: "Nezabudli sme a pripomíname, že dnes je", nm: d[0], mn: "", sb: "" };
-      return { k: "Dnes je", nm: d[0], mn: "Prajeme pekný deň", sb: "" };   // pohlavie nepoznáme
+      if (poh === d[1]) return { k: d[2], nm: "", mn: d[0], sb: d[3] };
+      if (poh) return { k: "Nezabudli sme a pripomíname, že dnes je", nm: "", mn: d[0], sb: "" };
+      return { k: "Dnes je", nm: "", mn: d[0], sb: "Prajeme pekný deň" };   // pohlavie nepoznáme
     }
-    var s = SVIATKY[p]; return { k: meno ? meno + "," : "", nm: s[0], mn: s[1], sb: "" };
+    var s = SVIATKY[p]; return { k: meno ? meno + "," : "", nm: "", mn: s[0], sb: s[1] };
   }
 
   // osobné pohľadnice: o = {nastup:Date, nar:{d,m}, narRok:number, meniny:{d,m}}, ctx = {cid, meno}
@@ -123,15 +123,19 @@
     vykonaj();
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(vykonaj); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('italic 700 1em "Pohl Cormorant"')]).then(vykonaj, function () {}); } catch (e) {}
   }
+  // veľké riadky (číslo, meno) sa zmenšujú samostatne; bežné riadky (k, mn, sb) majú vždy rovnakú veľkosť
+  // (dlhšia veta sa zalomí)
   function zmesti(el) {
-    var max = el.clientWidth - 72;
-    [].slice.call(el.querySelectorAll(".uvod-pr-k,.uvod-pr-c,.uvod-pr-nm")).forEach(function (n) {
-      n.style.fontSize = "";
-      var px = parseFloat(getComputedStyle(n).fontSize), g = 40;
-      n.style.whiteSpace = "nowrap";
+    var max = el.clientWidth - 72, g = 40;
+    function reset(n) { n.style.fontSize = ""; n.style.whiteSpace = "nowrap"; }
+    function sirka(ns) { return Math.max.apply(null, ns.map(function (n) { return n.offsetWidth; }).concat([0])); }
+    var velke = [].slice.call(el.querySelectorAll(".uvod-pr-c,.uvod-pr-nm"));
+    velke.forEach(function (n) {
+      reset(n); var px = parseFloat(getComputedStyle(n).fontSize);
       while (n.offsetWidth > max && px > 10 && g-- > 0) { px *= 0.94; n.style.fontSize = px + "px"; }
       n.style.whiteSpace = "";
     });
+    // bežné riadky sa nezmenšujú: dlhšia veta sa zalomí a všetky majú vždy rovnakú veľkosť
   }
 
   window.DpbPohladnice = { osobne: osobne, vsetky: vsetky, sezonne: sezonne, peknyPocetDni: peknyPocetDni, velkaNoc: velkaNoc, ukazka: ukazka, html: html, zmestiText: zmestiText, roky: roky, dni: dni };
