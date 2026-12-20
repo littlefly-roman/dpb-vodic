@@ -114,7 +114,7 @@
   // HTML pohľadnice (text sa escapuje); logo sa vkladá zvonka
   function html(r, logo, esc) {
     function riadok(c, t) { return t ? '<div class="uvod-pr-' + c + '">' + esc(t) + "</div>" : ""; }
-    return '<div class="uvod-pohl"><div class="uvod-pr-mid">' + riadok("k", r.k) + riadok("c", r.c) + riadok("u", r.u) + riadok("nm", r.nm) + riadok("mn", r.mn) + riadok("sb", r.sb) + "</div>" +
+    return '<div class="uvod-pohl"><div class="uvod-pr-mid">' + riadok("k", r.k) + riadok("c", r.c ? r.c + (r.u ? "\u00a0" + r.u : "") : "") + riadok("nm", r.nm) + riadok("mn", r.mn) + riadok("sb", r.sb) + "</div>" +
       '<div class="uvod-pr-ft"><span class="uvod-pr-lg">' + (logo || "") + '</span><span class="uvod-pr-wm">DOPRAVNÝ PODNIK<br>BRATISLAVA</span></div></div>';
   }
   // zmenší písmo riadkov, ktoré by sa nezmestili na šírku
@@ -125,7 +125,7 @@
   }
   function zmesti(el) {
     var max = el.clientWidth - 72;
-    [].slice.call(el.querySelectorAll(".uvod-pr-k,.uvod-pr-c,.uvod-pr-u,.uvod-pr-nm,.uvod-pr-mn,.uvod-pr-sb")).forEach(function (n) {
+    [].slice.call(el.querySelectorAll(".uvod-pr-k,.uvod-pr-c,.uvod-pr-nm")).forEach(function (n) {
       n.style.fontSize = "";
       var px = parseFloat(getComputedStyle(n).fontSize), g = 40;
       n.style.whiteSpace = "nowrap";
