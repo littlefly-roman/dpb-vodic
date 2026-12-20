@@ -230,6 +230,19 @@
   user-select: none;
 }
 
+/*pruh načítavania pod ikonami: beží na grafickom vlákne, takže sa hýbe aj keď appka práve spracúva dáta*/
+.mod-ikony.nacitava::before,
+.mod-ikony.nacitava::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  height: 4px;
+  border-radius: 2px;
+}
+.mod-ikony.nacitava::before { left: 40px; width: 140px; background: var(--border); }
+.mod-ikony.nacitava::after { left: 40px; width: 50px; background: var(--red); animation: mod-nacitava 1.1s ease-in-out infinite alternate; will-change: transform; }
+@keyframes mod-nacitava { from { transform: translateX(0); } to { transform: translateX(90px); } }
+
 /*podkladová vrstva zakryje ikonu pod sebou (aj cez okná), vrchná je v farbe značky*/
 
 @media (display-mode: standalone) {
