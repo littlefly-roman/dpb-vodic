@@ -135,8 +135,10 @@
     ov.classList.remove("pauza");
     var bodky = ""; if (karty.length > 1) for (var j = 0; j < karty.length; j++) bodky += "<i" + (j === i ? ' class="on"' : "") + "></i>";
     ov.classList.toggle("pohl", !!k.pohl);
+    ov.classList.toggle("tma", !!k.pohl && (function () { var t = document.documentElement.getAttribute("data-theme"); return t ? t === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); })());
+    var logoSvg = document.querySelector(".login-logo svg") ? document.querySelector(".login-logo svg").outerHTML : "";
     var telo = k.pohl
-      ? '<div class="uvod-pohl"><img src="' + esc(k.pohl.obrazok) + '" alt="" /></div>'
+      ? window.DpbPohladnice.html(k.pohl.riadky, logoSvg, esc)
       : '<div class="uvod-karta' + (k.mala ? " mala" : "") + '"><div class="uvod-logo">' + (document.querySelector(".login-logo svg") ? document.querySelector(".login-logo svg").outerHTML : "") + "</div>" +
       '<div class="uvod-em">' + esc(k.em) + "</div>" + (k.cislo ? '<div class="uvod-cislo">' + esc(k.cislo) + "</div>" : '<div class="uvod-nadpis">' + esc(k.nadpis) + "</div>") +
       '<div class="uvod-text">' + esc(k.text).replace(/\n/g, "<br>") + '</div><div class="uvod-pod">Tvoj Dopravný podnik</div></div>';
@@ -145,7 +147,7 @@
       telo +
       '<div class="uvod-bodky">' + bodky + '</div>' +
       '<div class="uvod-tlac">' + (k.povinna ? "" : '<button type="button" class="uvod-pz">Pozastaviť</button>') + '<button type="button" class="uvod-dalej">' + (i + 1 < karty.length ? "Ďalej ›" : "Zavrieť") + "</button></div>";
-    if (k.pohl && window.DpbPohladnice) { var pe = ov.querySelector(".uvod-pohl"), pim = pe.querySelector("img"), pf = function () { window.DpbPohladnice.vykresliText(pe, k.pohl.obrazok, k.pohl.text); }; if (pim.complete) pf(); else pim.addEventListener("load", pf); }
+    if (k.pohl && window.DpbPohladnice) window.DpbPohladnice.zmestiText(ov.querySelector(".uvod-pohl"));
     if (k.konfety) konfety(ov);
     var dalej = function () { ukaz(karty, i + 1); };
     if (k.povinna) {
@@ -217,16 +219,13 @@
   }
 
   // Ukážky pohľadníc (Profil): všetky varianty vybranej príležitosti, aj keď na dnes nič nepripadá
-  var UKAZKY = { "vianoce": ["Vianoce", ""], "silvester": ["Silvester", ""], "mdz": ["MDŽ", ""], "velka-noc": ["Veľká noc", ""], "den-matiek": ["Deň matiek", ""], "den-otcov": ["Deň otcov", ""], "mdm": ["MDM", ""],
-    "narodeniny": ["Narodeniny (60 rokov)", "60\u00a0rokov"], "meniny": ["Meniny", "@meno"], "pracovne-vyrocie": ["Výročie v DPB (5 rokov)", "5\u00a0rokov"] };
+  var UKAZKY = ["vianoce", "silvester", "mdz", "velka-noc", "den-matiek", "den-otcov", "mdm", "narodeniny", "narodeniny-dni", "meniny", "pracovne-vyrocie", "pracovne-dni"];
   function ukazky(prilez) {
-    var P = window.DpbPohladnice, u = UKAZKY[prilez]; if (!P || !u) return false;
+    var P = window.DpbPohladnice; if (!P || UKAZKY.indexOf(prilez) < 0) return false;
     var rid = window.appState && window.appState.currentDriver, md = (window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {};
-    var text = u[1] === "@meno" ? String(md.meno || "Roman").trim().split(/\s+/)[0] : u[1];
-    var karty = P.varianty(prilez).map(function (f, i) { return { id: "ukazka:" + prilez + i + ":" + Date.now(), pohl: { prilez: prilez, obrazok: f, text: text }, konfety: false }; });
-    if (!karty.length) return false;
+    var r = P.ukazka(prilez, String(md.meno || "").trim().split(/\s+/)[0] || "Roman"); if (!r) return false;
     if (ov) zavri();
-    ukaz(karty, 0);
+    ukaz([{ id: "ukazka:" + prilez + ":" + Date.now(), pohl: { prilez: prilez, riadky: r }, konfety: false }], 0);
     return true;
   }
   document.addEventListener("click", function (e) {
