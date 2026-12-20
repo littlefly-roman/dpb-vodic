@@ -148,12 +148,12 @@
   function roky(n) { return cislo(n) + "\u00a0" + pl(n, "rok", "roky", "rokov"); }
   function dni(n) { return cislo(n) + "\u00a0" + pl(n, "deň", "dni", "dní"); }
 
-  // pekné číslo dní: 3–5 rovnakých číslic (111, 1111, 11111) alebo guľaté číslo (1 000, 5 000, 10 000, 15 000, …)
+  // pekné číslo dní: 3–5 rovnakých číslic (111, 1111, 11111) alebo každé celé tisíce (1 000, 2 000, 3 000, …)
   function peknyPocetDni(n) {
     if (!(n >= 100)) return false;
     var s = String(n);
     if (s.length <= 5 && /^(\d)\1+$/.test(s)) return true;
-    return n === 1000 || (n >= 5000 && n % 5000 === 0);
+    return n >= 1000 && n % 1000 === 0;
   }
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function kluc(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
@@ -211,6 +211,7 @@
     sezonne(d0).forEach(function (p) { var f = variant(p, cid, d0); if (f) out.push({ prilez: p, id: "pohl-" + p + ":" + d0.getFullYear(), obrazok: f, text: "" }); });
     return out;
   }
+  function varianty(p) { return (MANIFEST[p] || []).map(function (f) { return ZAKLAD + f; }); }
   function nastavenie(obrazok) { return OVERLAY[String(obrazok).replace(ZAKLAD, "")] || null; }
 
   // vloží text do už vykresleného prvku pohľadnice (el = .uvod-pohl so šírkou); zmenší písmo, aby sa text zmestil
@@ -225,6 +226,6 @@
     return t;
   }
 
-  window.DpbPohladnice = { osobne: osobne, vsetky: vsetky, sezonne: sezonne, variant: variant, peknyPocetDni: peknyPocetDni, velkaNoc: velkaNoc, nastavenie: nastavenie, vykresliText: vykresliText, roky: roky, dni: dni };
+  window.DpbPohladnice = { varianty: varianty, osobne: osobne, vsetky: vsetky, sezonne: sezonne, variant: variant, peknyPocetDni: peknyPocetDni, velkaNoc: velkaNoc, nastavenie: nastavenie, vykresliText: vykresliText, roky: roky, dni: dni };
   if (typeof module !== "undefined" && module.exports) module.exports = window.DpbPohladnice;
 })();

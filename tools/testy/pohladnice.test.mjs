@@ -13,8 +13,8 @@ t("výročie 5 rokov", v[0].text === "5\u00a0rokov");
 t("1 rok / 2 roky", P.roky(1) === "1\u00a0rok" && P.roky(2) === "2\u00a0roky");
 t("dni: 1 deň, 3 dni, 11 dní", P.dni(1) === "1\u00a0deň" && P.dni(3) === "3\u00a0dni" && P.dni(11) === "11\u00a0dní");
 // pekné dni
-t("pekné: 111, 1111, 11111, 1000, 5000, 10000, 15000", [111, 1111, 11111, 1000, 5000, 10000, 15000].every(P.peknyPocetDni));
-t("nepekné: 110, 1234, 2000, 6000, 100000", [110, 1234, 2000, 6000, 12345].every((n) => !P.peknyPocetDni(n)));
+t("pekné: 111, 1111, 11111, 1000, 5000, 10000, 15000", [111, 1111, 11111, 1000, 2000, 13000, 14000, 15000].every(P.peknyPocetDni));
+t("nepekné: 110, 1234, 2000, 6000, 100000", [110, 1234, 1500, 12345].every((n) => !P.peknyPocetDni(n)));
 const n0 = D(2000, 1, 1), den11111 = new Date(Date.UTC(2000, 0, 1) + 11111 * 86400000);
 v = P.osobne(o({ nastup: n0 }), new Date(den11111.getUTCFullYear(), den11111.getUTCMonth(), den11111.getUTCDate()), { cid: "2" });
 t("11 111 dní s nami (bez rokov)", v.length === 1 && v[0].text === "11\u00a0111\u00a0dní s nami");

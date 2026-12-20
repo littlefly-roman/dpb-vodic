@@ -216,7 +216,22 @@
     return true;
   }
 
+  // Ukážky pohľadníc (Profil): všetky varianty vybranej príležitosti, aj keď na dnes nič nepripadá
+  var UKAZKY = { "vianoce": ["Vianoce", ""], "silvester": ["Silvester", ""], "mdz": ["MDŽ", ""], "velka-noc": ["Veľká noc", ""], "den-matiek": ["Deň matiek", ""], "den-otcov": ["Deň otcov", ""], "mdm": ["MDM", ""],
+    "narodeniny": ["Narodeniny (60 rokov)", "60\u00a0rokov"], "meniny": ["Meniny", "@meno"], "pracovne-vyrocie": ["Výročie v DPB (5 rokov)", "5\u00a0rokov"] };
+  function ukazky(prilez) {
+    var P = window.DpbPohladnice, u = UKAZKY[prilez]; if (!P || !u) return false;
+    var rid = window.appState && window.appState.currentDriver, md = (window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {};
+    var text = u[1] === "@meno" ? String(md.meno || "Roman").trim().split(/\s+/)[0] : u[1];
+    var karty = P.varianty(prilez).map(function (f, i) { return { id: "ukazka:" + prilez + i + ":" + Date.now(), pohl: { prilez: prilez, obrazok: f, text: text }, konfety: false }; });
+    if (!karty.length) return false;
+    if (ov) zavri();
+    ukaz(karty, 0);
+    return true;
+  }
   document.addEventListener("click", function (e) {
+    var ub = e.target && e.target.closest && e.target.closest("#profilUkazkyBtn");
+    if (ub) { var sel = document.getElementById("profilUkazkySel"); if (sel) ukazky(sel.value); return; }
     var b = e.target && e.target.closest && e.target.closest("#profilUvodBtn");
     if (!b) return;
     var rid = window.appState && window.appState.currentDriver;
@@ -224,5 +239,5 @@
   });
 
   try { var u = localStorage.getItem(KLUC); if (u) nastavOsoby(u, false); } catch (e) {}
-  window.DpbUvod = { zobraz: zobraz, znova: znova, nastavOsoby: nastavOsoby, kartyOsobne: kartyOsobne, zozbieraj: zozbieraj, peknyPocet: peknyPocet };
+  window.DpbUvod = { ukazky: ukazky, zobraz: zobraz, znova: znova, nastavOsoby: nastavOsoby, kartyOsobne: kartyOsobne, zozbieraj: zozbieraj, peknyPocet: peknyPocet };
 })();
