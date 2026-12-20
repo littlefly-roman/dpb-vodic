@@ -224,4 +224,15 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   r = krok(z, q, ...pos(3, 100), 8, 36000 + 1095 + 810);
   t("plán o 18 min mimo: bez falošného záznamu o prejdení", !r.preslo);
 }
+
+// diagnostika prejazdu: pri „bez zastavenia“ ostane najmenšia rýchlosť a najmenšia vzdialenosť
+{
+  const q = { i: 1, stala: false, bola: false, zpozd: null };
+  krok(z, q, ...pos(1, -50), 8, 36100); krok(z, q, ...pos(1, -10), 0.9, 36106); krok(z, q, ...pos(1, 35), 4, 36110);
+  const r = krok(z, q, ...pos(1, 100), 8, 36114);
+  t("prejazd: vmin 0,9 m/s a dmin ~10 m", r.preslo && Math.abs(r.preslo.vmin - 0.9) < 1e-9 && r.preslo.dmin > 8 && r.preslo.dmin < 12);
+  const lg = []; pridajPreslo(lg, r.preslo);
+  t("riadok logu ukáže km/h a vzdialenosť", /3,2 km\/h/.test(riadokLogu(lg[0])) && /najbližšie 10 m/.test(riadokLogu(lg[0])));
+  t("csv má stĺpce vmin_kmh a dmin_m", logCsv(lg, "9/9").indexOf("vmin_kmh;dmin_m") > 0);
+}
 console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);

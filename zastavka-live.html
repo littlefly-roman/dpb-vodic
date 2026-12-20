@@ -190,6 +190,9 @@ function krok(zoz, stav, lat, lon, v, now, kurz) {
   }
   if (!stav.stala) {
     if (d0 <= RADIUS) {
+      if (!stav.bola) { stav.vmin = null; stav.dmin = null; }   // diagnostika prejazdu: najmenšia rýchlosť a najmenšia vzdialenosť v okruhu (čísla, nie súradnice)
+      if (v != null && (stav.vmin == null || v < stav.vmin)) stav.vmin = v;
+      if (stav.dmin == null || d0 < stav.dmin) stav.dmin = d0;
       stav.bola = true;
       if (stoji && d0 <= RADIUS_STATIE) { stav.stala = true; stav.dprev = d0; stav.rozbeh = null; if (stav.prichodT == null) stav.prichodT = now; }   // stáli sme pri zastávke: bude obslúžená
       return { text: z.nazov, vzd: d0, odchod: null };
@@ -200,7 +203,7 @@ function krok(zoz, stav, lat, lon, v, now, kurz) {
       if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
       var plP = planOdchod(zoz[iP]);
       // „bez zastavenia“ sa eviduje len keď plán sedí s časom (±15 min): pri spustení stránky po konci jazdy (priradenie ku konečnej, ktorá je už dávno za plánom) by to bol falošný záznam a pokazil by graf
-      if (plP != null && Math.abs(rozdiel(now, plP)) <= 900) return { text: null, vzd: d0, odchod: null, preslo: { i: iP, nazov: zoz[iP].nazov, j: zoz[iP].j, t: now, plan: plP } };
+      if (plP != null && Math.abs(rozdiel(now, plP)) <= 900) return { text: null, vzd: d0, odchod: null, preslo: { i: iP, nazov: zoz[iP].nazov, j: zoz[iP].j, t: now, plan: plP, vmin: stav.vmin, dmin: stav.dmin } };
       return { text: null, vzd: d0, odchod: null };
     }
     return { text: null, vzd: d0, odchod: null };
@@ -249,12 +252,12 @@ function pridajOdchod(log, o) {
   if (l && l.typ === "obsluzena" && l.i === o.i) log[log.length - 1] = e; else log.push(e);
 }
 function pridajPreslo(log, p) {
-  log.push({ typ: "bez zastavenia", i: p.i, j: p.j, nazov: p.nazov, planPrichod: null, prichod: null, planOdchod: p.plan, odchod: p.t, meskPrichod: null, meskOdchod: p.plan != null ? rozdiel(p.t, p.plan) : null, stanie: null });
+  log.push({ typ: "bez zastavenia", i: p.i, j: p.j, nazov: p.nazov, planPrichod: null, prichod: null, planOdchod: p.plan, odchod: p.t, meskPrichod: null, meskOdchod: p.plan != null ? rozdiel(p.t, p.plan) : null, stanie: null, vmin: p.vmin, dmin: p.dmin });
 }
 function pridajPoznamku(log, t, text) { log.push({ typ: "poznamka", nazov: text, odchod: t }); }
 function riadokLogu(e) {
   if (e.typ === "poznamka") return cs(e.odchod) + " · " + e.nazov;
-  if (e.typ === "bez zastavenia") return cs(e.odchod) + " · " + e.nazov + " · prejdená bez zastavenia" + (e.meskOdchod != null ? " (" + mm(e.meskOdchod) + ")" : "");
+  if (e.typ === "bez zastavenia") return cs(e.odchod) + " · " + e.nazov + " · prejdená bez zastavenia" + (e.meskOdchod != null ? " (" + mm(e.meskOdchod) + ")" : "") + (e.vmin != null ? " · najmenšia rýchlosť " + (e.vmin * 3.6).toFixed(1).replace(".", ",") + " km/h" : "") + (e.dmin != null ? ", najbližšie " + Math.round(e.dmin) + " m" : "");
   var h = e.nazov + " · ";
   if (e.prichod != null) h += "príchod " + cs(e.prichod) + (e.planPrichod != null ? " (plán " + cs(e.planPrichod) + ", " + mm(e.meskPrichod) + ")" : "") + " · ";
   h += "odchod " + cs(e.odchod) + (e.planOdchod != null ? " (plán " + cs(e.planOdchod) + ", " + mm(e.meskOdchod) + ")" : "");
@@ -262,10 +265,10 @@ function riadokLogu(e) {
   return h;
 }
 function logCsv(log, kurz) {
-  var hl = "kurz;n;druh;jazda;zastavka;plan_prichod;prichod;mesk_prichod_s;plan_odchod;odchod;mesk_odchod_s;stanie_s";
+  var hl = "kurz;n;druh;jazda;zastavka;plan_prichod;prichod;mesk_prichod_s;plan_odchod;odchod;mesk_odchod_s;stanie_s;vmin_kmh;dmin_m";
   var c = function (x) { return x == null ? "" : cs(x); }, n = function (x) { return x == null ? "" : Math.round(x); };
   return [hl].concat(log.map(function (e, k) {
-    return [kurz, k + 1, e.typ, e.j == null ? "" : e.j + 1, String(e.nazov).replace(/;/g, ","), c(e.planPrichod), c(e.prichod), n(e.meskPrichod), c(e.planOdchod), c(e.odchod), n(e.meskOdchod), n(e.stanie)].join(";");
+    return [kurz, k + 1, e.typ, e.j == null ? "" : e.j + 1, String(e.nazov).replace(/;/g, ","), c(e.planPrichod), c(e.prichod), n(e.meskPrichod), c(e.planOdchod), c(e.odchod), n(e.meskOdchod), n(e.stanie), e.vmin == null ? "" : (e.vmin * 3.6).toFixed(1), n(e.dmin)].join(";");
   })).join("\r\n");
 }
 /* Body grafu: pre každú obslúženú zastávku meškanie pri príchode a pri odchode (sekundy). Úsek medzi zastávkami = rozdiel odchod -> ďalší príchod (jazda),
@@ -363,7 +366,7 @@ async function nacitaj(kurz) {
   if (!z.length) throw new Error("Kurz " + kurz + " som v dnešnom grafikone nenašiel.");
   return z;
 }
-var VERZIA = "19.12. 08:40 (kód nástupišťa, bez falošného „bez zastavenia“)";
+var VERZIA = "20.12. 06:30 (diagnostika prejazdu bez zastavenia)";
 $("verzia").textContent = VERZIA;
 var logy = [], logKurz = "";
 function nakresliLog() {
