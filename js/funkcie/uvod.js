@@ -225,7 +225,7 @@
   }
 
   // Ukážky pohľadníc (Profil): všetky varianty vybranej príležitosti, aj keď na dnes nič nepripadá
-  var UKAZKY = ["vianoce", "silvester", "mdz", "velka-noc", "den-matiek", "den-otcov", "mdm", "narodeniny", "narodeniny-dni", "meniny", "pracovne-vyrocie", "pracovne-dni"];
+  var UKAZKY = ["vianoce", "silvester", "mdz", "velka-noc", "mdm", "narodeniny", "narodeniny-dni", "meniny", "pracovne-vyrocie", "pracovne-dni", "podnik-elektricka", "podnik-trolejbus", "podnik-autobus", "mesto-nazov", "mesto-oslobodenie", "mesto-juraj"];
   function ukazky(prilez) {
     var P = window.DpbPohladnice; if (!P || UKAZKY.indexOf(prilez) < 0) return false;
     var rid = window.appState && window.appState.currentDriver, md = (window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {};

@@ -36,45 +36,60 @@
     if (m === 12 && d === 31) out.push("silvester");
     if (m === 3 && d === 8) out.push("mdz");
     if (v >= -2 && v <= 1) out.push("velka-noc");                       // Veľký piatok až Veľkonočný pondelok
-    if (rozdielDni(nteNedela(r, 4, 2), dnes) === 0) out.push("den-matiek"); // 2. nedeľa v máji
-    if (rozdielDni(nteNedela(r, 5, 3), dnes) === 0) out.push("den-otcov");  // 3. nedeľa v júni
+    // Deň matiek a Deň otcov zatiaľ nie sú: vyžadovali by evidenciu, kto je rodič (osobné údaje)
     if (m === 11 && d === 19) out.push("mdm");                          // Medzinárodný deň mužov
     return out;
   }
   var SVIATKY = {
-    "vianoce": ["Pokojné Vianoce", "Prajeme Ti krásne sviatky"],
-    "silvester": ["Šťastný nový rok", "Prajeme Ti všetko najlepšie"],
-    "velka-noc": ["Veselú Veľkú noc", "Prajeme Ti pekné sviatky"]
+    "vianoce": "pokojné prežitie Vianočných sviatkov",
+    "silvester": "krásne prežitie Silvestra a šťastný nový rok",
+    "velka-noc": "krásne prežitie Veľkonočných sviatkov"
   };
   // sviatky podľa pohlavia: [meno sviatku, komu je určený ("z"/"m")]
-  var DNI_POHLAVIA = {
-    "mdz": ["Medzinárodný deň žien", "z", "Milá kolegyňa,", "Nezabudli sme a prajeme Ti pekný deň"],
-    "mdm": ["Medzinárodný deň mužov", "m", "Milý kolega,", "Nezabudli sme a prajeme Ti pekný deň"],
-    "den-matiek": ["Deň matiek", "z", "Milá kolegyňa,", "Ak si mama, prajeme Ti pekný deň"],
-    "den-otcov": ["Deň otcov", "m", "Milý kolega,", "Ak si otec, prajeme Ti pekný deň"]
+  var DNI_POHLAVIA = { "mdz": "Medzinárodný deň žien", "mdm": "Medzinárodný deň mužov" };
+
+  // pamätné dni podniku a mesta: d.m. + rok udalosti (rok null = bez výročia, len pripomenutie)
+  var PAMATNE = {
+    "podnik-elektricka": { d: 27, m: 8, rok: 1895, co: "prvej električky\ns cestujúcimi v Bratislave" },
+    "podnik-trolejbus": { d: 19, m: 7, rok: 1909, co: "prvej trolejbusovej linky\nPražská – Vydrická dolina" },
+    "podnik-autobus": { d: 10, m: 5, rok: 1927, co: "prvej autobusovej linky M" },
+    "mesto-nazov": { d: 27, m: 3, rok: 1919, co: "zmeny názvu mesta\nz Prešporka na Bratislavu" },
+    "mesto-oslobodenie": { d: 4, m: 4, rok: 1945, co: "oslobodenia Bratislavy" },
+    "mesto-juraj": { d: 24, m: 4, rok: null }
   };
+  function pamatne(dnes) {
+    var out = [];
+    for (var k in PAMATNE) if (PAMATNE[k].d === dnes.getDate() && PAMATNE[k].m === dnes.getMonth() + 1) out.push(k);
+    return out;
+  }
+  function textPamatne(p, rok, meno) {
+    var e = PAMATNE[p], vedel = meno ? "Vedel si, " + meno + "," : "Vedel si,";
+    if (e.rok === null) return { k: vedel + " že dnes je", nm: "deň sv. Juraja,", mn: "kedy sa od 13. storočia volil\nv Prešporku (Bratislave) richtár.", sb: "" };
+    return { k: vedel + " že dnes je", c: cislo(rok - e.rok) + ".", u: "výročie", nm: "", mn: e.co, sb: "" };
+  }
+
   // texty jednotlivých pohľadníc (meno môže chýbať: riadok sa vtedy upraví)
   // číslovka je vždy na vlastnom (veľkom) riadku: c = číslo, u = jednotka pod ním
   function cr(n) { return { c: cislo(n), u: pl(n, "rok", "roky", "rokov") }; }
   function cd(n) { return { c: cislo(n), u: pl(n, "deň", "dni", "dní") }; }
   function zlep(r, x) { for (var k in x) r[k] = x[k]; return r; }
   function textRok(r, meno) { return zlep({ k: "Dnes je to presne", nm: "", mn: meno ? "čo si s nami, " + meno : "čo si s nami", sb: "Vážime si to a ďakujeme Ti" }, cr(r)); }
-  function textDniSNami(n, meno) { return zlep({ k: (meno ? meno + ", dnes" : "Dnes") + " si s nami už", nm: "", mn: "", sb: "Vážime si to a ďakujeme Ti" }, cd(n)); }
+  function textDniSNami(n, meno) { return zlep({ k: (meno ? "Vedel si, " + meno + "," : "Vedel si,") + " že si s nami už", nm: "", mn: "", sb: "Vážime si to a ďakujeme Ti" }, cd(n)); }
   function textNar(vek, meno) {
-    var sb = "Vieme o tom a prajeme Ti všetko najlepšie";
-    return vek ? zlep({ k: "Dnes máš", nm: meno || "", mn: "", sb: sb }, cr(vek)) : { k: "Dnes máš narodeniny" + (meno ? "," : ""), nm: meno || "", mn: "", sb: sb };
+    var sb = "Vieme o tom\na prajeme Ti\nvšetko najlepšie", h = meno ? meno + "." : "";
+    if (!vek) return { h: h, k: "Dnes máš narodeniny.", nm: "", mn: "", sb: sb };
+    var x = zlep({ h: h, k: "Dnes máš", nm: "", mn: "", sb: sb }, cr(vek)); x.u += "."; return x;
   }
-  function textZivot(n, meno) { return zlep({ k: (meno ? meno + ", dnes" : "Dnes") + " máš za sebou", nm: "", mn: "života", sb: "Prajeme Ti všetko najlepšie" }, cd(n)); }
+  function textZivot(n, meno) { return zlep({ k: (meno ? "Vedel si, " + meno + "," : "Vedel si,") + " že si na svete už", nm: "", mn: "", sb: "Prajeme Ti všetko najlepšie" }, cd(n)); }
   function textMeniny(meno) { return { k: "Dnes máš meniny" + (meno ? "," : ""), nm: meno || "", mn: "Prajeme Ti pekný deň", sb: "a všetko najlepšie" }; }
   function textSviatok(p, meno, poh) {
-    var d = DNI_POHLAVIA[p];
-    if (d) {
-      if (poh === d[1]) return { k: d[2], nm: "", mn: d[0], sb: d[3] };
-      if (poh) return { k: "Nezabudli sme a pripomíname, že dnes je", nm: "", mn: d[0], sb: "" };
-      return { k: "Dnes je", nm: "", mn: d[0], sb: "Prajeme pekný deň" };   // pohlavie nepoznáme
+    if (DNI_POHLAVIA[p]) {   // oslovenie podľa pohlavia príjemcu, názov sviatku podľa dňa
+      var os = poh === "z" ? "Milá kolegyňa," : poh === "m" ? "Milý kolega," : "Milý kolega/kolegyňa,";
+      return { k: os + "\nnezabudli sme.", nm: "", mn: "Dnes je\n" + DNI_POHLAVIA[p] + ".", sb: "Prajeme Ti pekný deň." };
     }
-    var s = SVIATKY[p]; return { k: meno ? meno + "," : "", nm: "", mn: s[0], sb: s[1] };
+    var v = "prajeme Ti " + SVIATKY[p]; return { k: meno ? meno + "," : "", nm: "", mn: meno ? v : v.charAt(0).toUpperCase() + v.slice(1), sb: "" };
   }
+
 
   // osobné pohľadnice: o = {nastup:Date, nar:{d,m}, narRok:number, meniny:{d,m}}, ctx = {cid, meno}
   function osobne(o, dnes, ctx) {
@@ -95,9 +110,21 @@
     if (o && je(o.meniny)) dodaj("meniny", "pohl-men", textMeniny(meno));
     return out;
   }
+  function poradie(p) {
+    if (p === "narodeniny" || p === "narodeniny-dni" || p === "meniny") return 1;   // osobné
+    if (p === "pracovne-vyrocie" || p === "pracovne-dni") return 2;               // pracovné
+    if (p.indexOf("podnik-") === 0) return 3;                                      // podnikové
+    if (p.indexOf("mesto-") === 0) return 4;                                       // mestské
+    return 5;                                                                      // všeobecné (sviatky)
+  }
   function vsetky(o, dnes, ctx) {
     var d0 = new Date(dnes.getFullYear(), dnes.getMonth(), dnes.getDate()), out = osobne(o, d0, ctx), meno = (ctx && ctx.meno) ? String(ctx.meno).trim().split(/\s+/)[0] : "";
     sezonne(d0).forEach(function (p) { out.push({ prilez: p, id: "pohl-" + p + ":" + d0.getFullYear(), riadky: textSviatok(p, meno, ctx && ctx.pohlavie) }); });
+    pamatne(d0).forEach(function (p) { out.push({ prilez: p, id: "pohl-" + p + ":" + d0.getFullYear(), riadky: textPamatne(p, d0.getFullYear(), meno) }); });
+    // ak na jeden deň pripadne viac kariet (ukáže sa najviac 3), poradie: osobné, pracovné, podnikové, mestské, všeobecné
+    out.forEach(function (k, i) { k.i = i; });
+    out.sort(function (a, b) { return poradie(a.prilez) - poradie(b.prilez) || a.i - b.i; });
+    out.forEach(function (k) { delete k.i; });
     return out;
   }
   // ukážkové karty pre Profil (každá príležitosť s ukážkovými údajmi)
@@ -108,13 +135,14 @@
     if (prilez === "meniny") return textMeniny(meno);
     if (prilez === "pracovne-vyrocie") return textRok(34, meno);
     if (prilez === "pracovne-dni") return textDniSNami(11111, meno);
+    if (PAMATNE[prilez]) return textPamatne(prilez, new Date().getFullYear(), meno);
     return (SVIATKY[prilez] || DNI_POHLAVIA[prilez]) ? textSviatok(prilez, meno, poh) : null;
   }
 
   // HTML pohľadnice (text sa escapuje); logo sa vkladá zvonka
   function html(r, logo, esc) {
-    function riadok(c, t) { return t ? '<div class="uvod-pr-' + c + '">' + esc(t) + "</div>" : ""; }
-    return '<div class="uvod-pohl"><div class="uvod-pr-mid">' + riadok("k", r.k) + riadok("c", r.c ? r.c + (r.u ? "\u00a0" + r.u : "") : "") + riadok("nm", r.nm) + riadok("mn", r.mn) + riadok("sb", r.sb) + "</div>" +
+    function riadok(c, t) { return t ? '<div class="uvod-pr-' + c + '">' + esc(t).replace(/\n/g, "<br>") + "</div>" : ""; }
+    return '<div class="uvod-pohl"><div class="uvod-pr-mid">' + riadok("nm", r.h) + riadok("k", r.k) + riadok("c", r.c ? r.c + (r.u ? "\u00a0" + r.u : "") : "") + riadok("nm", r.nm) + riadok("mn", r.mn) + riadok("sb", r.sb) + "</div>" +
       '<div class="uvod-pr-ft"><span class="uvod-pr-lg">' + (logo || "") + '</span><span class="uvod-pr-wm">DOPRAVNÝ PODNIK<br>BRATISLAVA</span></div></div>';
   }
   // zmenší písmo riadkov, ktoré by sa nezmestili na šírku
@@ -138,6 +166,6 @@
     // bežné riadky sa nezmenšujú: dlhšia veta sa zalomí a všetky majú vždy rovnakú veľkosť
   }
 
-  window.DpbPohladnice = { osobne: osobne, vsetky: vsetky, sezonne: sezonne, peknyPocetDni: peknyPocetDni, velkaNoc: velkaNoc, ukazka: ukazka, html: html, zmestiText: zmestiText, roky: roky, dni: dni };
+  window.DpbPohladnice = { osobne: osobne, vsetky: vsetky, sezonne: sezonne, pamatne: pamatne, peknyPocetDni: peknyPocetDni, velkaNoc: velkaNoc, ukazka: ukazka, html: html, zmestiText: zmestiText, roky: roky, dni: dni };
   if (typeof module !== "undefined" && module.exports) module.exports = window.DpbPohladnice;
 })();

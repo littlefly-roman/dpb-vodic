@@ -17,17 +17,17 @@ t("pekné: 111, 1111, 11111, 1000, 5000, 10000, 15000", [111, 1111, 11111, 1000,
 t("nepekné: 110, 1234, 2000, 6000, 100000", [110, 1234, 1500, 12345].every((n) => !P.peknyPocetDni(n)));
 const n0 = D(2000, 1, 1), den11111 = new Date(Date.UTC(2000, 0, 1) + 11111 * 86400000);
 v = P.osobne(o({ nastup: n0 }), new Date(den11111.getUTCFullYear(), den11111.getUTCMonth(), den11111.getUTCDate()), { cid: "2" });
-t("11 111 dní s nami (bez rokov)", v.length === 1 && v[0].riadky.c === "11\u00a0111" && v[0].riadky.u === "dní" && /si s nami už/.test(v[0].riadky.k));
+t("11 111 dní s nami (bez rokov)", v.length === 1 && v[0].riadky.c === "11\u00a0111" && v[0].riadky.u === "dní" && /si s nami už/.test(v[0].riadky.k) && /^Vedel si, /.test(v[0].riadky.k));
 t("bežný deň: žiadna pohľadnica", P.osobne(o({ nastup: D(2000, 1, 1) }), D(2026, 3, 15), { cid: "2" }).length === 0);
 t("bez dátumu nástupu: žiadna pohľadnica výročí", P.osobne(o({}), D(2026, 6, 1), { cid: "2" }).length === 0);
 // narodeniny
 v = P.osobne(o({ nar: { d: 5, m: 4 }, narRok: 1966 }), D(2026, 4, 5), { cid: "3" });
-t("narodeniny 60 rokov", v.length === 1 && v[0].prilez === "narodeniny" && v[0].riadky.c === "60" && v[0].riadky.u === "rokov");
+t("narodeniny 60 rokov", v.length === 1 && v[0].prilez === "narodeniny" && v[0].riadky.c === "60" && v[0].riadky.u === "rokov." && v[0].riadky.h === "");
 v = P.osobne(o({ nar: { d: 5, m: 4 }, narRok: 0 }), D(2026, 4, 5), { cid: "3" });
 t("narodeniny bez roka: pohľadnica bez textu", v.length === 1 && v[0].riadky.nm === "");
 const zivot = new Date(Date.UTC(1980, 2, 10) + 20000 * 86400000);
 v = P.osobne(o({ nar: { d: 10, m: 3 }, narRok: 1980 }), new Date(zivot.getUTCFullYear(), zivot.getUTCMonth(), zivot.getUTCDate()), { cid: "3" });
-t("20 000 dní života", v.length === 1 && v[0].riadky.c === "20\u00a0000" && v[0].riadky.mn === "života");
+t("20 000 dní života", v.length === 1 && v[0].riadky.c === "20\u00a0000" && /na svete už/.test(v[0].riadky.k));
 // meniny
 v = P.osobne(o({ meniny: { d: 9, m: 8 } }), D(2026, 8, 9), { cid: "4", meno: "Roman Ján" });
 t("meniny: krstné meno", v.length === 1 && v[0].prilez === "meniny" && v[0].riadky.nm === "Roman");
@@ -35,16 +35,26 @@ v = P.osobne(o({ meniny: { d: 9, m: 8 } }), D(2026, 8, 9), { cid: "4", meno: "" 
 t("meniny bez mena: bez mena", v.length === 1 && v[0].riadky.nm === "");
 // sezónne
 t("Veľká noc 2027: 26.3.–29.3.", [26, 27, 28, 29].every((d) => P.sezonne(D(2027, 3, d)).includes("velka-noc")) && !P.sezonne(D(2027, 3, 25)).includes("velka-noc") && !P.sezonne(D(2027, 3, 30)).includes("velka-noc"));
-t("Deň matiek 9.5.2027, Deň otcov 20.6.2027", P.sezonne(D(2027, 5, 9)).includes("den-matiek") && P.sezonne(D(2027, 6, 20)).includes("den-otcov"));
 t("Vianoce 24.–26.12., Silvester 31.12., MDŽ 8.3., MDM 19.11.", P.sezonne(D(2026, 12, 25)).includes("vianoce") && P.sezonne(D(2026, 12, 31)).includes("silvester") && P.sezonne(D(2027, 3, 8)).includes("mdz") && P.sezonne(D(2026, 11, 19)).includes("mdm"));
 t("obyčajný deň: nič", P.sezonne(D(2026, 10, 14)).length === 0);
-// sviatky podľa pohlavia
-const mdz = (p) => P.vsetky({}, D(2027, 3, 8), { cid: "1", meno: "Eva", pohlavie: p })[0].riadky;
-t("MDŽ žena: Milá kolegyňa", mdz("z").k === "Milá kolegyňa," && mdz("z").mn === "Medzinárodný deň žien");
-t("MDŽ muž: pripomienka", /pripomíname/.test(mdz("m").k) && mdz("m").mn === "Medzinárodný deň žien");
-t("MDŽ neznáme pohlavie: neutrálne", mdz("").k === "Dnes je");
-const mdm = (p) => P.vsetky({}, D(2026, 11, 19), { cid: "1", meno: "Jan", pohlavie: p })[0].riadky;
-t("MDM muž: Milý kolega; žena: pripomienka", mdm("m").k === "Milý kolega," && /pripomíname/.test(mdm("z").k));
-const dm = (p) => P.vsetky({}, D(2027, 5, 9), { cid: "1", meno: "Eva", pohlavie: p })[0].riadky;
-t("Deň matiek: žena má blahoželanie, muž pripomienku", /Ak si mama/.test(dm("z").sb) && /pripomíname/.test(dm("m").k));
+// sviatky: oslovenie podľa pohlavia príjemcu, názov podľa dňa
+const sv = (r, m, d, p) => P.vsetky({}, D(r, m, d), { cid: "1", meno: "Eva", pohlavie: p })[0].riadky;
+t("MDŽ žena: Milá kolegyňa + Medzinárodný deň žien", /^Milá kolegyňa,/.test(sv(2027, 3, 8, "z").k) && /Medzinárodný deň žien/.test(sv(2027, 3, 8, "z").mn));
+t("MDŽ muž: Milý kolega + Medzinárodný deň žien", /^Milý kolega,/.test(sv(2027, 3, 8, "m").k) && /deň žien/.test(sv(2027, 3, 8, "m").mn));
+t("MDM žena: Milá kolegyňa + deň mužov", /^Milá kolegyňa,/.test(sv(2026, 11, 19, "z").k) && /deň mužov/.test(sv(2026, 11, 19, "z").mn));
+t("neznáme pohlavie: Milý kolega/kolegyňa", /^Milý kolega\/kolegyňa,/.test(sv(2027, 3, 8, "").k));
+t("Deň matiek a Deň otcov sa nezobrazujú (nie je evidencia rodičov)", !P.sezonne(D(2027, 5, 9)).includes("den-matiek") && !P.sezonne(D(2027, 6, 20)).includes("den-otcov"));
+// pamätné dni podniku a mesta
+const pm = (r, m, d) => P.vsetky({}, D(r, m, d), { cid: "1", meno: "Eva" });
+t("27.8.2026: 131. výročie prvej električky", pm(2026, 8, 27)[0].riadky.c === "131." && pm(2026, 8, 27)[0].riadky.u === "výročie" && /električky/.test(pm(2026, 8, 27)[0].riadky.mn) && /^Vedel si, Eva, že dnes je/.test(pm(2026, 8, 27)[0].riadky.k));
+t("19.7.2027: 118. výročie trolejbusu", pm(2027, 7, 19)[0].riadky.c === "118." && /trolejbus/.test(pm(2027, 7, 19)[0].riadky.mn));
+t("10.5.2027: 100. výročie autobusovej linky M", pm(2027, 5, 10)[0].riadky.c === "100." && /linky M/.test(pm(2027, 5, 10)[0].riadky.mn));
+t("27.3.2027: 108. výročie názvu Bratislava (popri Veľkej noci)", (() => { const k = pm(2027, 3, 27).find((x) => x.prilez === "mesto-nazov"); return k && k.riadky.c === "108." && /Prešporka/.test(k.riadky.mn); })());
+t("4.4.2027: 82. výročie oslobodenia", pm(2027, 4, 4)[0].riadky.c === "82." && /oslobodenia/.test(pm(2027, 4, 4)[0].riadky.mn));
+t("24.4.: deň sv. Juraja bez čísla", pm(2027, 4, 24)[0].riadky.nm === "deň sv. Juraja," && !pm(2027, 4, 24)[0].riadky.c);
+t("pamätné dni majú všetky ukážku", ["podnik-elektricka", "podnik-trolejbus", "podnik-autobus", "mesto-nazov", "mesto-oslobodenie", "mesto-juraj"].every((p) => P.ukazka(p, "Roman", "")));
+{ // 27.3.2027 = Veľká noc + mesto; meniny 27.3. = osobné; nástup 27.3.1992 = pracovné
+  const k = P.vsetky(o({ nastup: D(1992, 3, 27), meniny: { d: 27, m: 3 } }), D(2027, 3, 27), { cid: "1", meno: "Eva" }).map((x) => x.prilez);
+  t("poradie: osobné, pracovné, mestské, všeobecné", k.join() === "meniny,pracovne-vyrocie,mesto-nazov,velka-noc");
+}
 process.exit(zle ? 1 : 0);
