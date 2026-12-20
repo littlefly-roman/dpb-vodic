@@ -51,7 +51,8 @@
   </details>
 </div>
 
-<div class="pop" style="text-align:center;margin:4px 0 20px">Verzia stránky: <b id="verzia"></b></div>
+<div class="pop" style="text-align:center;margin:4px 0 4px">Verzia stránky: <b id="verzia"></b></div>
+<div class="pop" style="text-align:center;margin:0 0 20px" id="cidlo"></div>
 
 <script src="pwa-manifest.js"></script>
 <script src="js/core/pomocne.js"></script>
@@ -64,6 +65,8 @@ var RADIUS = 60;     // m pred zastávkou, kedy sa ukáže jej názov
 var RADIUS_ODCHOD = 10;   // m: po státí v zastávke a vzdialení sa za tento okruh sa odchod vyhlási (predbežne: ďalšie státie do RADIUS_STATIE ho zruší a rátá sa to posledné)
 var RADIUS_STATIE = 30;   // m: státie ďalej od zastávky (semafor, kolóna pred zastávkou) neráta ako obsluhu
 var SMER_TOL = 90;       // stupne: najviac takto sa môže smer pohybu líšiť od smeru zastávky (oblúk trate); protismer je 180
+var PRAH_VYKYV = 0.12;    // výkyv z otrasového čidla za 1 s: pod tým električka stojí (v zázname z 17.12. nebola pri jazde ani jedna sekunda pod 0,12)
+var MAX_V_VYKYV = 1.5;    // m/s: čidlu veríme len keď GPS rýchlosť nie je vyššia (ochrana pred zvláštnosťou čidla)
 var PRAH_STOJI = 0.3;     // m/s (asi 1 km/h): pod tým električka stojí (šum GPS nad nulou sa nepočíta ako pohyb)
 function vzdial(a1, o1, a2, o2) {
   var R = 6371000, r = Math.PI / 180, dx = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), dy = (a2 - a1) * r;
@@ -138,10 +141,10 @@ function koniecJazdy(zoz, i) {
 /* Sledovanie: stav = { i: ďalšia zastávka, stala: v nej už stála, zpozd: sekundy (+ meškanie) alebo null }.
    v = rýchlosť v m/s (alebo null), now = sekundy od polnoci.
    Vráti { text|null, vzd, odchod: {nazov, odchodT, zpozd, dalsia, dalsiaOdchod, koniec, koniecPrichod} | null (len v kroku odchodu) } */
-function krok(zoz, stav, lat, lon, v, now, kurz) {
+function krok(zoz, stav, lat, lon, v, now, kurz, vykyv) {
   var res = { text: null, vzd: null, odchod: null };
   if (!zoz.length) return res;
-  var stoji = v != null && v < PRAH_STOJI;
+  var stoji = (v != null && v < PRAH_STOJI) || (vykyv != null && vykyv < PRAH_VYKYV && (v == null || v < MAX_V_VYKYV));   // GPS rýchlosť alebo otrasové čidlo (zachytí aj sekundové zastavenie)
   if (stav.i == null) {   // začiatok: najbližšia zastávka v poradí
     // tá istá zastávka sa v kurze opakuje celý deň: z tých na rovnakom mieste sa vyberie jazda, ktorej plán je najbližšie k aktuálnemu času
     var ds = zoz.map(function (z) { return vzdial(lat, lon, z.lat, z.lon); }), bd = Math.min.apply(null, ds), b = ds.indexOf(bd), bc = 1e12;
@@ -190,9 +193,10 @@ function krok(zoz, stav, lat, lon, v, now, kurz) {
   }
   if (!stav.stala) {
     if (d0 <= RADIUS) {
-      if (!stav.bola) { stav.vmin = null; stav.dmin = null; }   // diagnostika prejazdu: najmenšia rýchlosť a najmenšia vzdialenosť v okruhu (čísla, nie súradnice)
+      if (!stav.bola) { stav.vmin = null; stav.dmin = null; stav.vykmin = null; }   // diagnostika prejazdu: najmenšia rýchlosť a najmenšia vzdialenosť v okruhu (čísla, nie súradnice)
       if (v != null && (stav.vmin == null || v < stav.vmin)) stav.vmin = v;
       if (stav.dmin == null || d0 < stav.dmin) stav.dmin = d0;
+      if (vykyv != null && (stav.vykmin == null || vykyv < stav.vykmin)) stav.vykmin = vykyv;
       stav.bola = true;
       if (stoji && d0 <= RADIUS_STATIE) { stav.stala = true; stav.dprev = d0; stav.rozbeh = null; if (stav.prichodT == null) stav.prichodT = now; }   // stáli sme pri zastávke: bude obslúžená
       return { text: z.nazov, vzd: d0, odchod: null };
@@ -203,7 +207,7 @@ function krok(zoz, stav, lat, lon, v, now, kurz) {
       if (stav.i + 1 < zoz.length) { stav.ult = stav.i; stav.i++; d0 = vzdial(lat, lon, zoz[stav.i].lat, zoz[stav.i].lon); }
       var plP = planOdchod(zoz[iP]);
       // „bez zastavenia“ sa eviduje len keď plán sedí s časom (±15 min): pri spustení stránky po konci jazdy (priradenie ku konečnej, ktorá je už dávno za plánom) by to bol falošný záznam a pokazil by graf
-      if (plP != null && Math.abs(rozdiel(now, plP)) <= 900) return { text: null, vzd: d0, odchod: null, preslo: { i: iP, nazov: zoz[iP].nazov, j: zoz[iP].j, t: now, plan: plP, vmin: stav.vmin, dmin: stav.dmin } };
+      if (plP != null && Math.abs(rozdiel(now, plP)) <= 900) return { text: null, vzd: d0, odchod: null, preslo: { i: iP, nazov: zoz[iP].nazov, j: zoz[iP].j, t: now, plan: plP, vmin: stav.vmin, dmin: stav.dmin, vykmin: stav.vykmin } };
       return { text: null, vzd: d0, odchod: null };
     }
     return { text: null, vzd: d0, odchod: null };
@@ -252,12 +256,12 @@ function pridajOdchod(log, o) {
   if (l && l.typ === "obsluzena" && l.i === o.i) log[log.length - 1] = e; else log.push(e);
 }
 function pridajPreslo(log, p) {
-  log.push({ typ: "bez zastavenia", i: p.i, j: p.j, nazov: p.nazov, planPrichod: null, prichod: null, planOdchod: p.plan, odchod: p.t, meskPrichod: null, meskOdchod: p.plan != null ? rozdiel(p.t, p.plan) : null, stanie: null, vmin: p.vmin, dmin: p.dmin });
+  log.push({ typ: "bez zastavenia", i: p.i, j: p.j, nazov: p.nazov, planPrichod: null, prichod: null, planOdchod: p.plan, odchod: p.t, meskPrichod: null, meskOdchod: p.plan != null ? rozdiel(p.t, p.plan) : null, stanie: null, vmin: p.vmin, dmin: p.dmin, vykmin: p.vykmin });
 }
 function pridajPoznamku(log, t, text) { log.push({ typ: "poznamka", nazov: text, odchod: t }); }
 function riadokLogu(e) {
   if (e.typ === "poznamka") return cs(e.odchod) + " · " + e.nazov;
-  if (e.typ === "bez zastavenia") return cs(e.odchod) + " · " + e.nazov + " · prejdená bez zastavenia" + (e.meskOdchod != null ? " (" + mm(e.meskOdchod) + ")" : "") + (e.vmin != null ? " · najmenšia rýchlosť " + (e.vmin * 3.6).toFixed(1).replace(".", ",") + " km/h" : "") + (e.dmin != null ? ", najbližšie " + Math.round(e.dmin) + " m" : "");
+  if (e.typ === "bez zastavenia") return cs(e.odchod) + " · " + e.nazov + " · prejdená bez zastavenia" + (e.meskOdchod != null ? " (" + mm(e.meskOdchod) + ")" : "") + (e.vmin != null ? " · najmenšia rýchlosť " + (e.vmin * 3.6).toFixed(1).replace(".", ",") + " km/h" : "") + (e.dmin != null ? ", najbližšie " + Math.round(e.dmin) + " m" : "") + (e.vykmin != null ? ", najmenší výkyv " + e.vykmin.toFixed(2).replace(".", ",") : "");
   var h = e.nazov + " · ";
   if (e.prichod != null) h += "príchod " + cs(e.prichod) + (e.planPrichod != null ? " (plán " + cs(e.planPrichod) + ", " + mm(e.meskPrichod) + ")" : "") + " · ";
   h += "odchod " + cs(e.odchod) + (e.planOdchod != null ? " (plán " + cs(e.planOdchod) + ", " + mm(e.meskOdchod) + ")" : "");
@@ -265,10 +269,10 @@ function riadokLogu(e) {
   return h;
 }
 function logCsv(log, kurz) {
-  var hl = "kurz;n;druh;jazda;zastavka;plan_prichod;prichod;mesk_prichod_s;plan_odchod;odchod;mesk_odchod_s;stanie_s;vmin_kmh;dmin_m";
+  var hl = "kurz;n;druh;jazda;zastavka;plan_prichod;prichod;mesk_prichod_s;plan_odchod;odchod;mesk_odchod_s;stanie_s;vmin_kmh;dmin_m;vykyv_min";
   var c = function (x) { return x == null ? "" : cs(x); }, n = function (x) { return x == null ? "" : Math.round(x); };
   return [hl].concat(log.map(function (e, k) {
-    return [kurz, k + 1, e.typ, e.j == null ? "" : e.j + 1, String(e.nazov).replace(/;/g, ","), c(e.planPrichod), c(e.prichod), n(e.meskPrichod), c(e.planOdchod), c(e.odchod), n(e.meskOdchod), n(e.stanie), e.vmin == null ? "" : (e.vmin * 3.6).toFixed(1), n(e.dmin)].join(";");
+    return [kurz, k + 1, e.typ, e.j == null ? "" : e.j + 1, String(e.nazov).replace(/;/g, ","), c(e.planPrichod), c(e.prichod), n(e.meskPrichod), c(e.planOdchod), c(e.odchod), n(e.meskOdchod), n(e.stanie), e.vmin == null ? "" : (e.vmin * 3.6).toFixed(1), n(e.dmin), e.vykmin == null ? "" : e.vykmin.toFixed(2)].join(";");
   })).join("\r\n");
 }
 /* Body grafu: pre každú obslúženú zastávku meškanie pri príchode a pri odchode (sekundy). Úsek medzi zastávkami = rozdiel odchod -> ďalší príchod (jazda),
@@ -366,8 +370,28 @@ async function nacitaj(kurz) {
   if (!z.length) throw new Error("Kurz " + kurz + " som v dnešnom grafikone nenašiel.");
   return z;
 }
-var VERZIA = "20.12. 06:30 (diagnostika prejazdu bez zastavenia)";
+var VERZIA = "20.12. 06:50 (otrasové čidlo + diagnostika prejazdu)";
 $("verzia").textContent = VERZIA;
+/* otrasové čidlo: priemerný výkyv za každú sekundu (ako v poloha-zaznam.html); k GPS meraniu sa berie najmenší výkyv od predošlého merania */
+var akcBuf = [], vykBuf = [], cidloOn = false, cidloVyk = null;
+function naPohyb(e) {
+  var a = e.acceleration, ag = e.accelerationIncludingGravity, v;
+  if (a && a.x != null) v = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+  else if (ag && ag.x != null) v = Math.abs(Math.sqrt(ag.x * ag.x + ag.y * ag.y + ag.z * ag.z) - 9.81);
+  else return;
+  akcBuf.push(v);
+}
+setInterval(function () {
+  if (!cidloOn) return;
+  if (akcBuf.length) { var sm = 0; akcBuf.forEach(function (x) { sm += x; }); cidloVyk = sm / akcBuf.length; vykBuf.push(cidloVyk); if (vykBuf.length > 5) vykBuf.shift(); }
+  akcBuf = [];
+  $("cidlo").textContent = "Otrasové čidlo: " + (cidloVyk == null ? "čakám na údaje" : "výkyv " + cidloVyk.toFixed(2).replace(".", ","));
+}, 1000);
+async function povolPohyb() {   // iPhone žiada povolenie ťuknutím; Android ho nepýta
+  if (typeof DeviceMotionEvent === "undefined") return false;
+  if (typeof DeviceMotionEvent.requestPermission === "function") { try { return (await DeviceMotionEvent.requestPermission()) === "granted"; } catch (e) { return false; } }
+  return true;
+}
 var logy = [], logKurz = "";
 function nakresliLog() {
   $("kLog").hidden = !logy.length; $("logN").textContent = logy.length;
@@ -395,7 +419,8 @@ function naGps(p) {
   if (!predSmer || vzdial(predSmer.la, predSmer.lo, la, lo) >= 8) predSmer = { la: la, lo: lo };
   if (smerPoh && t - smerPoh.t < 90) kurzV = smerPoh.s;
   var dt = new Date(p.timestamp), now = dt.getHours() * 3600 + dt.getMinutes() * 60 + dt.getSeconds();
-  var r = krok(zoz, stav, la, lo, vel, now, kurzV);   // len zastávky kurzu v jeho poradí: opačný smer ani iné linky sa nehlásia
+  var vyk = vykBuf.length ? Math.min.apply(null, vykBuf) : null; vykBuf = [];   // najmenší výkyv od predošlého merania GPS
+  var r = krok(zoz, stav, la, lo, vel, now, kurzV, vyk);   // len zastávky kurzu v jeho poradí: opačný smer ani iné linky sa nehlásia
   if (!priradene && stav.i != null && zoz[stav.i]) {   // ukáž, ku ktorej jazde sa stránka priradila (nech je vidieť, či sedí)
     priradene = true;
     var zp = zoz[stav.i], j0 = zoz.filter(function (x) { return x.j === zp.j; })[0], jn = zoz.filter(function (x) { return x.j === zp.jd; });
@@ -424,6 +449,7 @@ function naGps(p) {
   }
 }
 $("bStart").addEventListener("click", async function () {
+  var povolene = povolPohyb();   // hneď na začiatku ťuknutia (iPhone to inak neumožní)
   $("stav").textContent = "Načítavam grafikon…";
   try { zoz = await nacitaj($("kurz").value.trim()); } catch (e) { $("stav").textContent = e.message; return; }
   if (!navigator.geolocation) { $("stav").textContent = "GPS tento prehliadač nedáva."; return; }
@@ -433,14 +459,17 @@ $("bStart").addEventListener("click", async function () {
   stav = { i: null, stala: false, zpozd: null }; pred = null; smerPoh = null; predSmer = null; priradene = false; $("info").innerHTML = "";
   gpsId = navigator.geolocation.watchPosition(naGps, function (e) { $("stav").textContent = "GPS: " + e.message; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  cidloOn = await povolene; akcBuf = []; vykBuf = []; cidloVyk = null;
+  if (cidloOn) window.addEventListener("devicemotion", naPohyb); else $("cidlo").textContent = "Otrasové čidlo: nedostupné (rozhoduje len GPS)";
   $("kNast").hidden = true; $("kLive").hidden = false; $("velke").textContent = "…"; $("velke").className = "n";
 });
 $("bCsv").addEventListener("click", function () { stiahni(menoSuboru("csv"), "\ufeff" + logCsv(logy, logKurz), "text/csv;charset=utf-8"); });
-$("bJson").addEventListener("click", function () { stiahni(menoSuboru("json"), JSON.stringify({ verzia: VERZIA, kurz: logKurz, datum: dnesKluc(), zaznamy: logy }, null, 1), "application/json"); });
+$("bJson").addEventListener("click", function () { stiahni(menoSuboru("json"), JSON.stringify({ verzia: VERZIA, cidlo: cidloOn, kurz: logKurz, datum: dnesKluc(), zaznamy: logy }, null, 1), "application/json"); });
 $("bClr").addEventListener("click", function () { if (confirm("Vymazať celý log?")) { logy = []; nakresliLog(); } });
 $("bNajdi").addEventListener("click", function () { stav = { i: null, stala: false, zpozd: stav.zpozd }; priradene = false; pred = null; });   // znova vyber zastávku podľa polohy a času
 $("bStop").addEventListener("click", function () {
   if (gpsId != null) navigator.geolocation.clearWatch(gpsId); gpsId = null;
+  window.removeEventListener("devicemotion", naPohyb); cidloOn = false;
   try { if (wake) wake.release(); } catch (e) {} wake = null;
   $("kLive").hidden = true; $("kNast").hidden = false; $("stav").textContent = "";
 });

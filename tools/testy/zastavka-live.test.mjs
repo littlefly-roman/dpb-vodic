@@ -235,4 +235,29 @@ t("rýchlosť neznáma (null): nepočíta sa ako státie", (() => { const s4 = {
   t("riadok logu ukáže km/h a vzdialenosť", /3,2 km\/h/.test(riadokLogu(lg[0])) && /najbližšie 10 m/.test(riadokLogu(lg[0])));
   t("csv má stĺpce vmin_kmh a dmin_m", logCsv(lg, "9/9").indexOf("vmin_kmh;dmin_m") > 0);
 }
+
+// otrasové čidlo: sekundové zastavenie, ktoré GPS (0,8 m/s) nezachytí, sa počíta ako státie
+{
+  const q = { i: 1, stala: false, bola: false, zpozd: null };
+  krok(z, q, ...pos(1, -50), 8, 36100, null, 0.5);
+  krok(z, q, ...pos(1, -10), 0.8, 36106, null, 0.05);   // GPS 0,8 m/s, výkyv 0,05
+  t("GPS 0,8 m/s + čidlo ticho = státie, príchod zapísaný", q.stala === true && q.prichodT === 36106);
+  const r = krok(z, q, ...pos(1, 20), 4, 36108, null, 0.6);   // odchádza
+  t("po rozbehu je zastávka obslúžená (odchod zapísaný)", r.odchod && r.odchod.nazov === z[1].nazov && r.odchod.prichodT === 36106);
+  const q2 = { i: 1, stala: false, bola: false, zpozd: null };
+  krok(z, q2, ...pos(1, -50), 8, 36100, null, 0.5);
+  krok(z, q2, ...pos(1, -10), 2.0, 36106, null, 0.05);   // GPS 2 m/s: čidlu neveríme
+  t("GPS 2 m/s: čidlo samo státie nespraví", q2.stala === false);
+  const q3 = { i: 1, stala: false, bola: false, zpozd: null };
+  krok(z, q3, ...pos(1, -10), 0.8, 36106, null, 0.4);
+  t("výkyv 0,4 pri 0,8 m/s: nestojí", q3.stala === false);
+  const q4 = { i: 1, stala: false, bola: false, zpozd: null };
+  krok(z, q4, ...pos(1, -10), 0.8, 36106);   // bez čidla ako doteraz
+  t("bez čidla sa správa ako doteraz", q4.stala === false);
+  const q5 = { i: 1, stala: false, bola: false, zpozd: null };
+  krok(z, q5, ...pos(1, -10), 5, 36146, null, 0.4); krok(z, q5, ...pos(1, 40), 5, 36156, null, 0.37); const r5 = krok(z, q5, ...pos(1, 100), 5, 36160, null, 0.9);
+  t("prejazd: diagnostika nesie aj najmenší výkyv 0,37", r5.preslo && Math.abs(r5.preslo.vykmin - 0.37) < 1e-9);
+  const lg = []; pridajPreslo(lg, r5.preslo);
+  t("riadok logu: najmenší výkyv 0,37", /najmenší výkyv 0,37/.test(riadokLogu(lg[0])) && logCsv(lg, "9/9").indexOf("vykyv_min") > 0);
+}
 console.log(zle ? "\n" + zle + " CHÝB" : "\nVšetko OK"); process.exit(zle ? 1 : 0);
