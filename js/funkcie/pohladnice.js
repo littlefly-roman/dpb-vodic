@@ -44,13 +44,15 @@
   var SVIATKY = {
     "vianoce": ["Pokojné Vianoce", "Prajeme Ti krásne sviatky"],
     "silvester": ["Šťastný nový rok", "Prajeme Ti všetko najlepšie"],
-    "mdz": ["Krásny MDŽ", "Prajeme Ti pekný deň"],
-    "velka-noc": ["Veselú Veľkú noc", "Prajeme Ti pekné sviatky"],
-    "den-matiek": ["Krásny Deň matiek", "Prajeme Ti pekný deň"],
-    "den-otcov": ["Krásny Deň otcov", "Prajeme Ti pekný deň"],
-    "mdm": ["Krásny MDM", "Prajeme Ti pekný deň"]
+    "velka-noc": ["Veselú Veľkú noc", "Prajeme Ti pekné sviatky"]
   };
-
+  // sviatky podľa pohlavia: [meno sviatku, komu je určený ("z"/"m")]
+  var DNI_POHLAVIA = {
+    "mdz": ["Medzinárodný deň žien", "z", "Milá kolegyňa,", "Nezabudli sme a prajeme Ti pekný deň"],
+    "mdm": ["Medzinárodný deň mužov", "m", "Milý kolega,", "Nezabudli sme a prajeme Ti pekný deň"],
+    "den-matiek": ["Deň matiek", "z", "Milá kolegyňa,", "Ak si mama, prajeme Ti pekný deň"],
+    "den-otcov": ["Deň otcov", "m", "Milý kolega,", "Ak si otec, prajeme Ti pekný deň"]
+  };
   // texty jednotlivých pohľadníc (meno môže chýbať: riadok sa vtedy upraví)
   // číslovka je vždy na vlastnom (veľkom) riadku: c = číslo, u = jednotka pod ním
   function cr(n) { return { c: cislo(n), u: pl(n, "rok", "roky", "rokov") }; }
@@ -64,7 +66,15 @@
   }
   function textZivot(n, meno) { return zlep({ k: (meno ? meno + ", dnes" : "Dnes") + " máš za sebou", nm: "", mn: "života", sb: "Prajeme Ti všetko najlepšie" }, cd(n)); }
   function textMeniny(meno) { return { k: "Dnes máš meniny" + (meno ? "," : ""), nm: meno || "", mn: "Prajeme Ti pekný deň", sb: "a všetko najlepšie" }; }
-  function textSviatok(p, meno) { var s = SVIATKY[p]; return { k: meno ? meno + "," : "", nm: s[0], mn: s[1], sb: "" }; }
+  function textSviatok(p, meno, poh) {
+    var d = DNI_POHLAVIA[p];
+    if (d) {
+      if (poh === d[1]) return { k: d[2], nm: d[0], mn: d[3], sb: "" };
+      if (poh) return { k: "Nezabudli sme a pripomíname, že dnes je", nm: d[0], mn: "", sb: "" };
+      return { k: "Dnes je", nm: d[0], mn: "Prajeme pekný deň", sb: "" };   // pohlavie nepoznáme
+    }
+    var s = SVIATKY[p]; return { k: meno ? meno + "," : "", nm: s[0], mn: s[1], sb: "" };
+  }
 
   // osobné pohľadnice: o = {nastup:Date, nar:{d,m}, narRok:number, meniny:{d,m}}, ctx = {cid, meno}
   function osobne(o, dnes, ctx) {
@@ -87,18 +97,18 @@
   }
   function vsetky(o, dnes, ctx) {
     var d0 = new Date(dnes.getFullYear(), dnes.getMonth(), dnes.getDate()), out = osobne(o, d0, ctx), meno = (ctx && ctx.meno) ? String(ctx.meno).trim().split(/\s+/)[0] : "";
-    sezonne(d0).forEach(function (p) { out.push({ prilez: p, id: "pohl-" + p + ":" + d0.getFullYear(), riadky: textSviatok(p, meno) }); });
+    sezonne(d0).forEach(function (p) { out.push({ prilez: p, id: "pohl-" + p + ":" + d0.getFullYear(), riadky: textSviatok(p, meno, ctx && ctx.pohlavie) }); });
     return out;
   }
   // ukážkové karty pre Profil (každá príležitosť s ukážkovými údajmi)
-  function ukazka(prilez, meno) {
+  function ukazka(prilez, meno, poh) {
     meno = meno || "Roman";
     if (prilez === "narodeniny") return textNar(55, meno);
     if (prilez === "narodeniny-dni") return textZivot(20000, meno);
     if (prilez === "meniny") return textMeniny(meno);
     if (prilez === "pracovne-vyrocie") return textRok(34, meno);
     if (prilez === "pracovne-dni") return textDniSNami(11111, meno);
-    return SVIATKY[prilez] ? textSviatok(prilez, meno) : null;
+    return (SVIATKY[prilez] || DNI_POHLAVIA[prilez]) ? textSviatok(prilez, meno, poh) : null;
   }
 
   // HTML pohľadnice (text sa escapuje); logo sa vkladá zvonka

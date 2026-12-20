@@ -90,10 +90,16 @@
     var k = Object.keys(v); if (k.length > 200) k.sort(function (a, b) { return v[a] - v[b]; }).slice(0, k.length - 200).forEach(function (x) { delete v[x]; });
     try { localStorage.setItem(KLUC_V, JSON.stringify(v)); } catch (e) {}
   }
+  // pohlavie z priezviska (ženské slovenské priezviská končia na -á, napr. Muchová); neznáme = ""
+  function pohlavieVodica(rid) {
+    var md = (window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {}, pz = String(md.priezvisko || "").trim().toLowerCase();
+    if (!pz) return "";
+    return /á$/.test(pz) ? "z" : "m";
+  }
   function zozbieraj(rid, dnes, vsetky) {
     var v = vsetky ? {} : videne(), karty = [];
     var o = osoby && osoby[String(parseInt(rid, 10))];
-    var ctx = { cid: String(parseInt(rid, 10)), meno: ((window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {}).meno || "" };
+    var ctx = { pohlavie: pohlavieVodica(rid), cid: String(parseInt(rid, 10)), meno: ((window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {}).meno || "" };
     if (o) karty = kartyOsobne(o, dnes || new Date(), ctx);
     else if (window.DpbPohladnice) karty = kartyOsobne({}, dnes || new Date(), ctx);
     var dnesK = (function (d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); })(dnes || new Date());
@@ -223,7 +229,7 @@
   function ukazky(prilez) {
     var P = window.DpbPohladnice; if (!P || UKAZKY.indexOf(prilez) < 0) return false;
     var rid = window.appState && window.appState.currentDriver, md = (window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {};
-    var r = P.ukazka(prilez, String(md.meno || "").trim().split(/\s+/)[0] || "Roman"); if (!r) return false;
+    var r = P.ukazka(prilez, String(md.meno || "").trim().split(/\s+/)[0] || "Roman", pohlavieVodica(rid)); if (!r) return false;
     if (ov) zavri();
     ukaz([{ id: "ukazka:" + prilez + ":" + Date.now(), pohl: { prilez: prilez, riadky: r }, konfety: false }], 0);
     return true;
