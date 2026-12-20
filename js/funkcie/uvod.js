@@ -34,7 +34,8 @@
       var c = rozdel(ln), g = function (k) { return ix(k) >= 0 ? c[ix(k)] || "" : ""; };
       var id = String(parseInt(g("osobne_cislo"), 10));
       if (!id || id === "NaN") return;
-      m[id] = { nastup: dmr(g("nastup")), nar: dm(g("narod")), meniny: dm(g("meniny")) };
+      var nr = /(\d{4})\s*$/.exec(g("narod") || "");
+      m[id] = { nastup: dmr(g("nastup")), nar: dm(g("narod")), narRok: nr ? +nr[1] : 0, meniny: dm(g("meniny")) };
     });
     osoby = m;
     if (uloz) try { localStorage.setItem(KLUC, text); } catch (e) {}
@@ -53,19 +54,21 @@
   }
 
   // ---- karty pre vodiča na daný deň (čistá funkcia kvôli testom)
-  function kartyOsobne(o, dnes) {
+  function kartyOsobne(o, dnes, ctx) {
     var out = [], d0 = new Date(dnes.getFullYear(), dnes.getMonth(), dnes.getDate());
     var zajtra = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 1);
     var kl = function (k) { return k + ":" + d0.getFullYear() + "-" + (d0.getMonth() + 1) + "-" + d0.getDate(); };
     var je = function (x, dt) { return x && x.d === dt.getDate() && x.m === dt.getMonth() + 1; };
+    var P = !!window.DpbPohladnice;
+    if (P) window.DpbPohladnice.vsetky(o, d0, ctx).forEach(function (p) { out.push({ id: p.id, pohl: p, konfety: false }); });
     if (o.nastup) {
       var r1 = zajtra.getFullYear() - o.nastup.getFullYear();
       if (r1 >= 1 && o.nastup.getDate() === zajtra.getDate() && o.nastup.getMonth() === zajtra.getMonth())
         out.push({ id: kl("rok-pred"), em: "🚋", nadpis: "Zajtra budeš s nami už " + r1 + " " + pl(r1, "rok", "roky", "rokov"), text: "Ďakujeme, že si s nami.", konfety: false });
       var r0 = d0.getFullYear() - o.nastup.getFullYear();
-      if (r0 >= 1 && o.nastup.getDate() === d0.getDate() && o.nastup.getMonth() === d0.getMonth())
+      if (!P && r0 >= 1 && o.nastup.getDate() === d0.getDate() && o.nastup.getMonth() === d0.getMonth())
         out.push({ id: kl("rok"), em: "🎉", cislo: String(r0), text: pl(r0, "rok", "roky", "rokov") + " s nami. Ďakujeme, že si s nami.", konfety: true });
-      else {
+      else if (!P) {
         var dni = Math.round((d0 - o.nastup) / 86400000);
         if (peknyPocet(dni))
           out.push({ id: kl("dni"), em: "✨", nadpis: cislo(dni) + " " + pl(dni, "deň", "dni", "dní"), text: "Ďakujeme, že si s nami už " + cislo(dni) + " " + pl(dni, "deň", "dni", "dní") + ".", konfety: true });
@@ -73,6 +76,7 @@
     }
     [["nar", "narodeniny", "narodeninám", "🎂"], ["meniny", "meniny", "meninám", "🎈"]].forEach(function (a) {
       var x = o[a[0]];
+      if (P && je(x, d0)) return;   // dnešné narodeniny/meniny rieši pohľadnica
       if (je(x, d0)) out.push({ id: kl(a[0]), em: a[3], nadpis: "Všetko najlepšie k " + a[2] + "!", text: "Prajeme ti pevné zdravie a pokojné jazdy.", konfety: true });
       else if (je(x, zajtra)) out.push({ id: kl(a[0] + "-pred"), em: "🎈", nadpis: "Zajtra máš " + a[1], text: "Vopred ti prajeme všetko najlepšie.", konfety: true });
     });
@@ -89,7 +93,9 @@
   function zozbieraj(rid, dnes, vsetky) {
     var v = vsetky ? {} : videne(), karty = [];
     var o = osoby && osoby[String(parseInt(rid, 10))];
-    if (o) karty = kartyOsobne(o, dnes || new Date());
+    var ctx = { cid: String(parseInt(rid, 10)), meno: ((window.DpbMenaDvojica || {})[rid] || (window.DpbMenaDvojica || {})[String(parseInt(rid, 10))] || {}).meno || "" };
+    if (o) karty = kartyOsobne(o, dnes || new Date(), ctx);
+    else if (window.DpbPohladnice) karty = kartyOsobne({}, dnes || new Date(), ctx);
     var dnesK = (function (d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); })(dnes || new Date());
     var pov = []; try { pov = JSON.parse(localStorage.getItem(KLUC_P) || "{}") || {}; } catch (e) {}
     if (window.DpbSpravy) window.DpbSpravy.povinne().forEach(function (s) {
@@ -128,13 +134,18 @@
     if (!ov) { ov = document.createElement("div"); ov.className = "uvod-ov"; document.body.appendChild(ov); }
     ov.classList.remove("pauza");
     var bodky = ""; if (karty.length > 1) for (var j = 0; j < karty.length; j++) bodky += "<i" + (j === i ? ' class="on"' : "") + "></i>";
+    ov.classList.toggle("pohl", !!k.pohl);
+    var telo = k.pohl
+      ? '<div class="uvod-pohl"><img src="' + esc(k.pohl.obrazok) + '" alt="" /></div>'
+      : '<div class="uvod-karta' + (k.mala ? " mala" : "") + '"><div class="uvod-logo">' + (document.querySelector(".login-logo svg") ? document.querySelector(".login-logo svg").outerHTML : "") + "</div>" +
+      '<div class="uvod-em">' + esc(k.em) + "</div>" + (k.cislo ? '<div class="uvod-cislo">' + esc(k.cislo) + "</div>" : '<div class="uvod-nadpis">' + esc(k.nadpis) + "</div>") +
+      '<div class="uvod-text">' + esc(k.text).replace(/\n/g, "<br>") + '</div><div class="uvod-pod">Tvoj Dopravný podnik</div></div>';
     ov.innerHTML = '<div class="uvod-prog"><i style="animation-duration:' + (k.povinna ? k.povinna * 1000 : TRVANIE) + 'ms"></i></div>' +
       (k.povinna ? "" : '<button type="button" class="uvod-x" aria-label="Zavrieť">✕</button>') +
-      '<div class="uvod-karta' + (k.mala ? " mala" : "") + '"><div class="uvod-logo">' + (document.querySelector(".login-logo svg") ? document.querySelector(".login-logo svg").outerHTML : "") + "</div>" +
-      '<div class="uvod-em">' + esc(k.em) + "</div>" + (k.cislo ? '<div class="uvod-cislo">' + esc(k.cislo) + "</div>" : '<div class="uvod-nadpis">' + esc(k.nadpis) + "</div>") +
-      '<div class="uvod-text">' + esc(k.text).replace(/\n/g, "<br>") + '</div><div class="uvod-pod">Tvoj Dopravný podnik</div></div>' +
+      telo +
       '<div class="uvod-bodky">' + bodky + '</div>' +
       '<div class="uvod-tlac">' + (k.povinna ? "" : '<button type="button" class="uvod-pz">Pozastaviť</button>') + '<button type="button" class="uvod-dalej">' + (i + 1 < karty.length ? "Ďalej ›" : "Zavrieť") + "</button></div>";
+    if (k.pohl && window.DpbPohladnice) { var pe = ov.querySelector(".uvod-pohl"), pim = pe.querySelector("img"), pf = function () { window.DpbPohladnice.vykresliText(pe, k.pohl.obrazok, k.pohl.text); }; if (pim.complete) pf(); else pim.addEventListener("load", pf); }
     if (k.konfety) konfety(ov);
     var dalej = function () { ukaz(karty, i + 1); };
     if (k.povinna) {
