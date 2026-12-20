@@ -121,7 +121,7 @@
   function zmestiText(el) {
     var vykonaj = function () { if (el.isConnected) zmesti(el); };
     vykonaj();
-    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(vykonaj); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('1em "Pohl Pinyon"'), document.fonts.load('italic 700 1em "Pohl Cormorant"')]).then(vykonaj, function () {}); } catch (e) {}
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(vykonaj); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('italic 700 1em "Pohl Cormorant"')]).then(vykonaj, function () {}); } catch (e) {}
   }
   function zmesti(el) {
     var max = el.clientWidth - 72;
