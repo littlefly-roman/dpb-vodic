@@ -312,6 +312,14 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       });
       // výhybky tesne za sebou (do 150 m): ďalšie okno sa spustí hneď, ako sa ukáže predchádzajúce (obe sa ukážu postupne)
       vTrase.sort((a, b) => a.t - b.t);
+      // tá istá výhybka zapísaná dvakrát (do 30 m, rovnaká zastávka pred ňou aj smer): ostane tá, ktorá nie je „dojazd“
+      // (napr. za Depo Krasňany 46501 je jedna výhybka: 707; 708 „dojazd Depo Krasňany“ sa popri nej neukazuje)
+      for (let a = vTrase.length - 1; a >= 0; a--) {
+        const w = vTrase[a], sw0 = vyhybky[parseInt(String(w.id).slice(1), 10)], dojazd = !!(sw0 && sw0.dojazd);
+        if (!dojazd) continue;
+        const dup = vTrase.some((q, b) => b !== a && q.ri === w.ri && q.smer === w.smer && VM.dm(q.x.lat, q.x.lon, w.x.lat, w.x.lon) <= 30);
+        if (dup) vTrase.splice(a, 1);
+      }
       vTrase.forEach((w, n) => {
         w.skup = w.id + "@" + w.cas;   // skupina je jedna jazda (rovnaká výhybka v iných spojoch je iná skupina)
         if (n > 0) {
