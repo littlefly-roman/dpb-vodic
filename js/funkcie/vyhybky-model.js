@@ -40,7 +40,8 @@
     return sw.vetvy.every(function (b) { return b.ciel === "centrum"; }) ? { "safarikovo nam": 1, "jesenskeho": 1 } : { "centrum": 1 };
   }
   // Zastávky, cez ktoré sa pri danom prechode prechádza bez zastavenia a v grafikone nie sú (podľa Romana)
-  var VIRTUALNE = { "017301>008001": ["045501"], "008002>017302": ["045502"] };   // Krížna → Blumentál a späť: prechádza sa cez Vazovovú
+  var VIRTUALNE = { "017301>008001": ["045501"], "008002>017302": ["045502"],   // Krížna → Blumentál a späť: prechádza sa cez Vazovovú
+    "015602>091002": ["046501"] };   // dojazd Komisárky → Dp Krasňany: prechádza sa popri zastávke Depo Krasňany (46501) a výhybka za ňou ide na Dp Krasňany
   function vloz(kody) {
     var o = [];
     kody.forEach(function (k, i) {

@@ -289,7 +289,17 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       spoj.zastavky.forEach((z, q) => {
         zs.push(z);
         const nx = spoj.zastavky[q + 1];
-        (nx && VM.vloz([z.kod, nx.kod]).slice(1, -1) || []).forEach((kv) => zs.push({ kod: kv, time: z.time, virtual: true }));
+        (nx && VM.vloz([z.kod, nx.kod]).slice(1, -1) || []).forEach((kv) => {
+          // čas prechodu = podľa vzdialenosti medzi zastávkami (pri dlhom úseku, napr. dojazd do vozovne, by čas odchodu bol o minúty skorší)
+          let tv = z.time;
+          const a = sek(z.time), b2 = sek(nx.time);
+          if (a != null && b2 != null && polohy[z.kod] && polohy[kv] && polohy[nx.kod]) {
+            const d1 = VM.dm(polohy[z.kod][0], polohy[z.kod][1], polohy[kv][0], polohy[kv][1]), d2 = VM.dm(polohy[kv][0], polohy[kv][1], polohy[nx.kod][0], polohy[nx.kod][1]);
+            let bb = b2; if (bb < a) bb += 86400;
+            if (d1 + d2 > 0) tv = Math.floor((a + (bb - a) * d1 / (d1 + d2)) % 86400);
+          }
+          zs.push({ kod: kv, time: tv, virtual: true });
+        });
       });
       const trasa = zs.map((z) => stanice[z.kod] || z.kod), vTrase = [];
       // výjazd z depa (jazda z Dp/Depo na 1–2 zastávky): električka štartuje z haly a výhybkou prejde ešte pred prvou zastávkou,
