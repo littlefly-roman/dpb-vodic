@@ -3,6 +3,9 @@
    pípa sama. Zvuky (res/raw/odpocet_<krok>.wav) sú rovnaké ako tie, čo appka generuje v odpocet.js. */
 (function () {
   "use strict";
+  // VYPNUTE: natívne (telefónové) upozornenia sú zatiaľ vypnuté, lebo Android ich pri šetrení batérie oneskoruje.
+  // Appka pípa len sama, keď je spustená a zobrazená. Kód ostáva pripravený na neskôr (stačí prepnúť na false).
+  var VYPNUTE = true;
   var ID0 = 1000000;               // naše notifikácie majú id od tejto hodnoty
   var KROKY = [180, 120, 90, 60, 30, 0];
   var rad = Promise.resolve();     // volania idú po jednom (bez preteky pri rýchlych zmenách plánu)
@@ -31,7 +34,7 @@
         var pend = await p.getPending();
         var stare = (pend.notifications || []).filter(function (n) { return n.id >= ID0; }).map(function (n) { return { id: n.id }; });
         if (stare.length) await p.cancel({ notifications: stare });
-        if (!zvuk || !polozky.length) return;
+        if (VYPNUTE || !zvuk || !polozky.length) return;
         var pr = await p.checkPermissions();
         if (pr.display !== "granted") pr = await p.requestPermissions();
         if (pr.display !== "granted") return;
@@ -57,9 +60,12 @@
   }
   /* appka je na očiach a pípne sama – natívne upozornenie tohto kroku sa zruší, aby nezaznelo dvakrát */
   function potlac(depSek, st) {
-    var p = ln(); if (!p) return;
+    var p = ln(); if (!p || VYPNUTE) return;
     rad = rad.then(function () { return p.cancel({ notifications: [{ id: idPre(depSek, st) }] }); }).catch(function () {});
   }
+
+  // pri štarte zruší už naplánované natívne upozornenia z predošlých verzií
+  if (VYPNUTE && ln()) setTimeout(function () { synchronizuj([], false); }, 2000);
 
   window.DpbNatUpozornenia = { dostupne: function () { return !!ln(); }, synchronizuj: synchronizuj, potlac: potlac, _idPre: idPre };
 })();
