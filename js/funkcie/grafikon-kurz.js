@@ -294,7 +294,10 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       const trasa = zs.map((z) => stanice[z.kod] || z.kod), vTrase = [];
       // výjazd z depa (jazda z Dp/Depo na 1–2 zastávky): električka štartuje z haly a výhybkou prejde ešte pred prvou zastávkou,
       // preto sa pri nej nekontroluje, či výhybka leží „za“ zastávkou v smere jazdy
-      const vyjazdDepo = spoj.zastavky.length <= 2 && /^(dp|depo)\b/i.test(String(stanice[spoj.zastavky[0].kod] || ""));
+      const jeDepoN = (z) => /^(dp|depo)\b/i.test(String(stanice[z.kod] || ""));
+      const vyjazdDepo = spoj.zastavky.length <= 2 && jeDepoN(spoj.zastavky[0]);
+      // príjazd do depa (jazda na 1–2 zastávky, ktorá končí v depe): príjazdové výhybky vodič neprestavuje, nezobrazujú sa
+      if (spoj.zastavky.length <= 2 && !jeDepoN(spoj.zastavky[0]) && jeDepoN(spoj.zastavky[spoj.zastavky.length - 1])) return;
       vyhybky.forEach((sw, k) => {
         const r = VM.zhoda(sw, trasa, znamN, zs.map((z) => (!vyjazdDepo && polohy[z.kod] ? { lat: polohy[z.kod][0], lon: polohy[z.kod][1], kod: z.kod } : null)));
         if (r.i == null) return;
