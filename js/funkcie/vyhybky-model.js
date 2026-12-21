@@ -171,7 +171,7 @@
     return res;
   }
   // Krok stavu polohy (jedno GPS meranie). st = {videl, odisiel}; vráti true, keď sa má okno ukázať.
-  var R_ZAST = 30, R_VYH = 90;
+  var R_ZAST = 30, R_VYH = 100;
   function dm(a, b, c, d) {
     var p = Math.PI / 180, x = (d - b) * p * Math.cos((a + c) / 2 * p), y = (c - a) * p;
     return 6371000 * Math.hypot(x, y);
@@ -183,7 +183,7 @@
     if (dz <= R_ZAST) st.videl = 1;                            // pri zastávke pred výhybkou (správny smer jazdy)
     if (!st.videl) return false;
     var d = dm(lat, lon, sw.lat, sw.lon), blizi = st.d == null || d <= st.d + 3; st.d = d;
-    return d <= R_VYH && blizi;                                // odišla zo zastávky, približuje sa a je 90 m pred výhybkou
+    return d <= R_VYH && blizi;                                // odišla zo zastávky, približuje sa a je 100 m pred výhybkou
   }
   var R_PO = 30;
   // Smer výhybky v oknách a itinerári: vlastné názvy (kľúč = normalizovaný text z popisu) a jednotné medzery

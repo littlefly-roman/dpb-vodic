@@ -122,7 +122,7 @@
         if (a.vyhybka) {
           // výhybka sa ukáže pri odchode: najprv musí byť pri zastávke, potom sa od nej vzdialiť
           if (a.x && window.VYHYBKY_MODEL) {
-            // známa poloha výhybky: okno ~90 m pred ňou, ak električka predtým prešla zastávkou pred výhybkou (správny smer)
+            // známa poloha výhybky: okno ~100 m pred ňou, ak električka predtým prešla zastávkou pred výhybkou (správny smer)
             var st = videne[kc] || (videne[kc] = {});
             var predch = a.pozadu && ukazane[key + "|" + a.cas + a.pozadu];   // výhybka tesne za predchádzajúcou: ukáže sa hneď po nej
             if (!predch && !window.VYHYBKY_MODEL.krok(st, a.pred, a.x, c.latitude, c.longitude)) return;
@@ -270,7 +270,7 @@
       var st = stavPrep(), pv = vyhybkyPovolene(), polVyh = st.vyh && NAST.spust !== "cas", polObr = st.obr && NAST.spust !== "cas";
       var pop = "font-size:0.8125rem;color:var(--text-3);margin:8px 0 6px";
       var h = (bezNadpisu ? "" : '<div class="employer-detail-row"><span>Itinerár a upozornenia</span><span></span></div>') +
-        (pv ? prepinac("polVyh", "Výhybky podľa polohy", polVyh, "Okno „Nastav cestu“ sa ukáže asi 90 m pred výhybkou. Poloha ostáva len v telefóne.") : "") +
+        (pv ? prepinac("polVyh", "Výhybky podľa polohy", polVyh, "Okno „Nastav cestu“ sa ukáže asi 100 m pred výhybkou. Poloha ostáva len v telefóne.") : "") +
         prepinac("polObr", "Obratiská podľa polohy", polObr, "Okno sa ukáže po príchode na konečnú pred obratiskom.");
       if (I) {
         h += prepinac("it", "Itinerár v CP služby", I.nast("zap"), "Do zoznamu zastávok pridá obratiská, výhybky, prestávky a striedanie. Vypnutý: CP služby je len zoznam zastávok.");

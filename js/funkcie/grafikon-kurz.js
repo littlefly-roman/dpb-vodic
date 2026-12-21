@@ -272,7 +272,7 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       out.push({ t, cas: Math.floor(tt / 3600) + ":" + String(Math.floor((tt % 3600) / 60)).padStart(2, "0") + ":" + String(tt % 60).padStart(2, "0"), nazov, kolaj, pred: pp, pred0: pp0 });
     });
     // Výhybky: polohy a popisy z data/vyhybky.json (označené na mape); vetvu určuje trasa jazdy (zastávky za výhybkou).
-    // Okno sa ukáže ~90 m pred výhybkou (rozhoduje obratisko.js podľa polohy), v časovom režime pri odchode zo zastávky pred výhybkou.
+    // Okno sa ukáže ~100 m pred výhybkou (rozhoduje obratisko.js podľa polohy), v časovom režime pri odchode zo zastávky pred výhybkou.
     const VM = window.VYHYBKY_MODEL;
     let vyhybky = [];
     try {
