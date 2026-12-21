@@ -299,9 +299,9 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       vyhybky.forEach((sw, k) => {
         const r = VM.zhoda(sw, trasa, znamN, zs.map((z) => (!vyjazdDepo && polohy[z.kod] ? { lat: polohy[z.kod][0], lon: polohy[z.kod][1], kod: z.kod } : null)));
         if (r.i == null) return;
-        // výhybky pri depe Krasňany (705–712): vodič prestavuje len tie proti hrotu: 705, 707 a 709; ostatné sa nezobrazujú
-        const cs = parseInt(sw.cislo, 10);
-        if (cs >= 705 && cs <= 712 && cs !== 705 && cs !== 707 && cs !== 709) return;
+        // popis „zastávka; vetva A/vetva B“ = výhybka proti hrotu pri jazde zo zastávky (tú vodič prestavuje);
+        // „dojazd …“ je príjazdová výhybka do vozovne, tú vodič neprestavuje
+        if (sw.dojazd) return;
         const z = zs[r.i];
         if (!polohy[z.kod]) return;
         let t = sek(z.time);
