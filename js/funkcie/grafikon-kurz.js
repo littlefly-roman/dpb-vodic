@@ -296,11 +296,12 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       // preto sa pri nej nekontroluje, či výhybka leží „za“ zastávkou v smere jazdy
       const jeDepoN = (z) => /^(dp|depo)\b/i.test(String(stanice[z.kod] || ""));
       const vyjazdDepo = spoj.zastavky.length <= 2 && jeDepoN(spoj.zastavky[0]);
-      // príjazd do depa (jazda na 1–2 zastávky, ktorá končí v depe): príjazdové výhybky vodič neprestavuje, nezobrazujú sa
-      if (spoj.zastavky.length <= 2 && !jeDepoN(spoj.zastavky[0]) && jeDepoN(spoj.zastavky[spoj.zastavky.length - 1])) return;
       vyhybky.forEach((sw, k) => {
         const r = VM.zhoda(sw, trasa, znamN, zs.map((z) => (!vyjazdDepo && polohy[z.kod] ? { lat: polohy[z.kod][0], lon: polohy[z.kod][1], kod: z.kod } : null)));
         if (r.i == null) return;
+        // výhybky pri depe Krasňany (705–712): vodič prestavuje len tie proti hrotu: 705, 707 a 709; ostatné sa nezobrazujú
+        const cs = parseInt(sw.cislo, 10);
+        if (cs >= 705 && cs <= 712 && cs !== 705 && cs !== 707 && cs !== 709) return;
         const z = zs[r.i];
         if (!polohy[z.kod]) return;
         let t = sek(z.time);
@@ -315,14 +316,6 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
       });
       // výhybky tesne za sebou (do 150 m): ďalšie okno sa spustí hneď, ako sa ukáže predchádzajúce (obe sa ukážu postupne)
       vTrase.sort((a, b) => a.t - b.t);
-      // tá istá výhybka zapísaná dvakrát (do 30 m, rovnaká zastávka pred ňou aj smer): ostane tá, ktorá nie je „dojazd“
-      // (napr. za Depo Krasňany 46501 je jedna výhybka: 707; 708 „dojazd Depo Krasňany“ sa popri nej neukazuje)
-      for (let a = vTrase.length - 1; a >= 0; a--) {
-        const w = vTrase[a], sw0 = vyhybky[parseInt(String(w.id).slice(1), 10)], dojazd = !!(sw0 && sw0.dojazd);
-        if (!dojazd) continue;
-        const dup = vTrase.some((q, b) => b !== a && q.ri === w.ri && q.smer === w.smer && VM.dm(q.x.lat, q.x.lon, w.x.lat, w.x.lon) <= 30);
-        if (dup) vTrase.splice(a, 1);
-      }
       vTrase.forEach((w, n) => {
         w.skup = w.id + "@" + w.cas;   // skupina je jedna jazda (rovnaká výhybka v iných spojoch je iná skupina)
         if (n > 0) {
