@@ -69,9 +69,10 @@
         for (var i = 0; i < riadky.length; i++) { if (riadky[i].t > x.t) { po = riadky[i].r; break; } pred = riadky[i].r; }
         var d = document.createElement("div");
         if (druh === "vyhybka" || druh === "obratisko") {
-          if (!pred) return;
+          if (!pred && !po) return;
           d.className = "it-sub" + (druh === "obratisko" ? " ob" : "");
           d.textContent = (druh === "vyhybka" ? "⤳ " : "⟲ ") + window.DpbVycvikKroky.itText(x).hlavny;
+          if (!pred) { po.parentNode.insertBefore(d, po); return; }   // pred prvou zastávkou (napr. výjazd z depa): riadok ide nad ňu
           var kam = pred.nextSibling; while (kam && kam.classList && kam.classList.contains("it-sub")) kam = kam.nextSibling;
           pred.parentNode.insertBefore(d, kam);
           return;
