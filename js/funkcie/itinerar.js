@@ -66,7 +66,17 @@
         if (!st[druh]) return;
         if (["obratisko", "vyhybka", "prestavka", "striedanie"].indexOf(druh) < 0) return;
         var pred = null, po = null;
-        for (var i = 0; i < riadky.length; i++) { if (riadky[i].t > x.t) { po = riadky[i].r; break; } pred = riadky[i].r; }
+        var predI = -1;
+        for (var i = 0; i < riadky.length; i++) { if (riadky[i].t > x.t) { po = riadky[i].r; break; } pred = riadky[i].r; predI = i; }
+        // viac zastávok s rovnakým časom (napr. Dp a Depo Krasňany o 14:36): výhybka patrí pod tú, ktorej názov sedí
+        if (pred && x.miesto && (druh === "vyhybka" || druh === "obratisko")) {
+          var nm = function (t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); };
+          var cielNm = nm(x.miesto);
+          for (var q = predI; q >= 0 && riadky[q].t === riadky[predI].t; q--) {
+            var sn = riadky[q].r.querySelector(".g-stop");
+            if (sn && nm(sn.textContent) === cielNm) { pred = riadky[q].r; break; }
+          }
+        }
         var d = document.createElement("div");
         if (druh === "vyhybka" || druh === "obratisko") {
           if (!pred && !po) return;

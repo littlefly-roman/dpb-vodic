@@ -292,8 +292,11 @@ window.obratiskaKurzu = async function (kurz, dateKey, od, do_) {
         (nx && VM.vloz([z.kod, nx.kod]).slice(1, -1) || []).forEach((kv) => zs.push({ kod: kv, time: z.time, virtual: true }));
       });
       const trasa = zs.map((z) => stanice[z.kod] || z.kod), vTrase = [];
+      // výjazd z depa (jazda z Dp/Depo na 1–2 zastávky): električka štartuje z haly a výhybkou prejde ešte pred prvou zastávkou,
+      // preto sa pri nej nekontroluje, či výhybka leží „za“ zastávkou v smere jazdy
+      const vyjazdDepo = spoj.zastavky.length <= 2 && /^(dp|depo)\b/i.test(String(stanice[spoj.zastavky[0].kod] || ""));
       vyhybky.forEach((sw, k) => {
-        const r = VM.zhoda(sw, trasa, znamN, zs.map((z) => (polohy[z.kod] ? { lat: polohy[z.kod][0], lon: polohy[z.kod][1], kod: z.kod } : null)));
+        const r = VM.zhoda(sw, trasa, znamN, zs.map((z) => (!vyjazdDepo && polohy[z.kod] ? { lat: polohy[z.kod][0], lon: polohy[z.kod][1], kod: z.kod } : null)));
         if (r.i == null) return;
         const z = zs[r.i];
         if (!polohy[z.kod]) return;
