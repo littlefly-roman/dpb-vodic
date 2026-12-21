@@ -99,12 +99,9 @@
   }
   // bez polohy (čas): záznam zmizne 90 s po čase zastávky pred výhybkou
   function vyhybkyCas() {
-    if (!okno || !okno.vyh) return;
+    if (!okno || !okno.vyh || (gps.last && Date.now() - gps.t < 20000)) return;
     var n = okno.vyh.length;
-    // s čerstvou polohou rozhoduje poloha (meškanie), ale časová poistka platí vždy: vodič mohol vystúpiť pred výhybkou
-    var gpsZije = !!(gps.last && Date.now() - gps.t < 20000);
-    var medza = -900;
-    okno.vyh = okno.vyh.filter(function (r) { return zostava(r.cas) >= (gpsZije ? medza : (r.tunel ? -200 : -90)); });
+    okno.vyh = okno.vyh.filter(function (r) { return zostava(r.cas) >= (r.tunel ? -200 : -90); });
     if (okno.vyh.length !== n) kresliVyh();
   }
   function naPolohe() {
