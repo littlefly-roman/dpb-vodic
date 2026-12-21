@@ -191,6 +191,11 @@
         '<div style="font-size:' + (v.length > 1 ? "1.5rem" : "1.75rem") + ';font-weight:800;line-height:1.15;margin:4px 0 0">Smer ' + window.DpbPomocne.esc(r.smer || "") + '</div></div>';
     });
     box.innerHTML = h;
+    // vodič mohol vystúpiť pred výhybkou: okno sa dá zavrieť tlačidlom alebo ťuknutím mimo okna
+    var z = el("button", "width:100%;min-height:44px;margin-top:14px;border-radius:12px;border:0;background:var(--surface-2);color:var(--text-1);font:inherit;font-size:0.9375rem;font-weight:600;cursor:pointer", "Zavrieť");
+    z.type = "button"; z.className = "obr-zavriet";
+    z.addEventListener("click", zavriOkno);
+    box.appendChild(z);
   }
   function naplnBox(box, p) {
     if (p.vyhybka) { kresliVyh(); return; }
@@ -229,6 +234,7 @@
       var wrap = el("div", "width:100%;max-width:440px;display:flex;flex-direction:column");
       wrap.appendChild(box); ov.appendChild(wrap); document.body.appendChild(ov);
       okno = { ov: ov, box: box, vyh: vyh };
+      if (vyh) ov.addEventListener("click", function (e) { if (e.target === ov) zavriOkno(); });   // ťuknutie mimo okna výhybky ho zavrie
     }
     if (vyh) kresliVyh();
   }
@@ -248,6 +254,7 @@
     radius(okno.box, "20px");
     wrap.appendChild(okno.box); ov.appendChild(wrap); document.body.appendChild(ov);
     okno.ov = ov;
+    if (okno.vyh) ov.addEventListener("click", function (e) { if (e.target === ov) zavriOkno(); });
   }
 
   // ── nastavenia (dlhé podržanie) ──
