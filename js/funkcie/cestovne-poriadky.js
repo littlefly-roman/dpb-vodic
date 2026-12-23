@@ -65,7 +65,7 @@
           modal.classList.remove("active");
           var strTime = "";
           try {
-            if (window.RAW && typ) {
+            if (window.RAW && typ != null) {
               var seen = {};
               Object.keys(window.RAW.models).forEach(function (rid) {
                 (window.RAW.models[rid] || []).forEach(function (d) {
@@ -120,7 +120,7 @@
         (function () {
           var btn = document.getElementById("cpBtnSluzobny");
           if (!btn || !sluzPanel) return;
-          var TYPY = { 1: "Pracovný deň", 2: "Sobota", 3: "Nedeľa", 4: "Prázdniny" };
+          var TYPY = { 1: "Pracovný deň", 2: "Sobota", 3: "Nedeľa", 4: "Prázdniny", 0: "Štedrý deň", 9: "Silvester" };
           var H = 44, RIADKY = 5;
           var box = null, zoznam = null, kolesa = null, info = null, otvorBtn = null;
           var vyber = { typ: null, trak: null, linka: null, kurz: null };
